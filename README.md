@@ -12,7 +12,7 @@ The app can be hosted as static files. A host necessarily receives ordinary web-
 
 ## Run locally
 
-Open `index.html` directly for the standalone experience, or serve the folder locally:
+Open `index.html` directly from the "metron" folder for the standalone experience, or serve the folder locally:
 
 ```bash
 python3 -m http.server 8000
