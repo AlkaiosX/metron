@@ -20,14 +20,6 @@ python3 -m http.server 8000
 
 Then open `http://localhost:8000`.
 
-## GitHub Pages
-
-1. Push this folder to your `AlkaiosX/metron` repository.
-2. In GitHub: **Settings → Pages → Build and deployment → Deploy from a branch**.
-3. Select **main** and **/(root)**, then Save.
-4. GitHub will publish it at `https://alkaiosx.github.io/metron/` (unless you connect a custom domain).
-
-The service worker and manifest use relative paths, so the project works under the `/metron/` GitHub Pages path.
 
 ## Offline use
 
