@@ -3,6 +3,14 @@
 <p align="center"><img src="static/metron-logo.jpeg" alt="Metron logo" width="160"></p>
 
 **Find your rhythm. Keep your measure.**
+## Open Metron
+
+You can use Metron directly in your browser through GitHub Pages:
+
+**https://alkaiosx.github.io/metron/**
+
+No account is required. Your plans, history, feedback, and learning data stay on your device.
+
 
 Metron is a lightweight, local-first productivity planner with Minimal and Full day-planning modes, focus rhythms, timers, configurable alarms, optional movement reminders, and an on-device feedback-learning planner.
 
