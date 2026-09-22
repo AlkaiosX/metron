@@ -1,0 +1,1489 @@
+
+'use strict';
+/* Metron account edition. Database saving lives in cloud.js.
+   Method/source links open external pages only when clicked.
+   Timer state is based on a deadline, rather than trusting background intervals.
+   Only committed focus time + the live active segment are counted in totals. */
+const STORAGE_KEY='thesisday.account.'+ThesisCloud.user.id+'.workspace';
+const REFINED_STORAGE_KEY='thesisday.workspace.v4';
+const PREVIOUS_STORAGE_KEY='thesisday.workspace.v3';
+const OLDER_STORAGE_KEY='thesisday.workspace.v2';
+const LEGACY_STORAGE_KEY='thesisday.workspace.v1';
+const TYPE_LABELS={writing:'Writing',analysis:'Analysis / coding',reading:'Targeted reading',planning:'Planning / review',admin:'Admin',break:'Break',relax:'Relaxation',cooking:'Cooking / meals',exercise:'Exercise',life:'Life / errands',other:'Activity'};
+const FOCUS_TYPES=new Set(['writing','analysis','reading','planning']);
+const ICONS={menu:'<path d="M4 6h16M4 12h16M4 18h16"/>','phone-off':'<path d="M8 3h8a2 2 0 0 1 2 2v10M6 9v10a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2M10 17h4M3 3l18 18"/>',layers:'<path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5"/>',logo:'<path d="M5 5h5v14H5zM14 5h5v6h-5zM14 15h5v4h-5z" fill="currentColor" stroke="none"/>',sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>',calendar:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 11h18m-13 4h2m4 0h2"/>',database:'<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v7c0 4 16 4 16 0V5M4 12v7c0 4 16 4 16 0v-7"/>',plus:'<path d="M12 5v14M5 12h14"/>',check:'<path d="m5 12 4 4L19 6"/>',circle:'<circle cx="12" cy="12" r="8"/>',edit:'<path d="m15 5 4 4M4 20l5-1L20 8a2.8 2.8 0 0 0-4-4L5 15l-1 5Z"/>','chevron-left':'<path d="m14 6-6 6 6 6"/>','chevron-right':'<path d="m9 6 6 6-6 6"/>',play:'<path d="m8 5 11 7-11 7V5Z" fill="currentColor" stroke="none"/>',pause:'<path d="M7 5h3v14H7zm7 0h3v14h-3z" fill="currentColor" stroke="none"/>',reset:'<path d="M4 10a8 8 0 1 1 1 9M4 4v6h6"/>',expand:'<path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/>',collapse:'<path d="M3 8h5V3m8 0v5h5M8 21v-5H3m18 0h-5v5"/>',coffee:'<path d="M4 8h13v7a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V8Zm13 1h2a3 3 0 0 1 0 6h-2M7 2v3m4-3v3m4-3v3"/>',compass:'<circle cx="12" cy="12" r="9"/><path d="m16 8-2 6-6 2 2-6 6-2Z"/>',copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M15 8V4H4v11h4"/>',archive:'<rect x="3" y="3" width="18" height="5" rx="1"/><path d="M5 8v13h14V8m-10 4h6"/>',x:'<path d="m6 6 12 12M6 18 18 6"/>',trash:'<path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/>',up:'<path d="M12 20V4m-6 6 6-6 6 6"/>',down:'<path d="M12 4v16m-6-6 6 6 6-6"/>',download:'<path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/>',upload:'<path d="M12 16V4m-5 5 5-5 5 5M4 16v5h16v-5"/>'};
+Object.assign(ICONS,{"leaf": "<path d=\"M20 3C12 3 4 6 4 13c0 5 7 7 11 3 3-3 4-8 5-13Z\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M3 22c2-8 6-11 12-15\" stroke=\"currentColor\"/><path d=\"M7 16c2-4 4-6 8-9\" stroke=\"#f8faf8\" stroke-width=\"1\"/>", "grid": "<rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"1.3\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"1.3\"/><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1.3\"/><rect x=\"14\" y=\"14\" width=\"7\" height=\"7\" rx=\"1.3\"/>", "habit": "<path d=\"m4 13 5 5L20 5\"/><path d=\"M20 12a8 8 0 1 1-8-8\"/>", "chart": "<rect x=\"4\" y=\"13\" width=\"3\" height=\"8\" rx=\"1\"/><rect x=\"10.5\" y=\"8\" width=\"3\" height=\"13\" rx=\"1\"/><rect x=\"17\" y=\"3\" width=\"3\" height=\"18\" rx=\"1\"/>", "note": "<path d=\"M14 3H5v18h14V8l-5-5Zm0 0v5h5M8 12h8m-8 4h6\"/>", "book": "<path d=\"M12 5v15M3 4h5a5 5 0 0 1 4 2 5 5 0 0 1 4-2h5v15h-5a5 5 0 0 0-4 2 5 5 0 0 0-4-2H3V4Z\"/>", "clock": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7v5h4\"/>", "flame": "<path d=\"M13 2s1 5-3 8c0-3-2-4-2-4s-5 6-4 11c1 7 15 7 16-1 1-4-2-8-4-10 0 4-2 6-2 6s2-6-1-10Z\" fill=\"currentColor\" stroke=\"none\"/>", "check-badge": "<circle cx=\"12\" cy=\"12\" r=\"9\" fill=\"currentColor\" stroke=\"none\"/><path d=\"m8 12 3 3 5-6\" stroke=\"white\" stroke-width=\"2\"/>", "search": "<circle cx=\"10.5\" cy=\"10.5\" r=\"6.5\"/><path d=\"m16 16 5 5\"/>", "settings": "<path d=\"m9 3 1-1h4l1 3 3 1 3 2-1 3v3l1 3-3 2-3 1-1 2h-4l-1-3-3-1-3-2 1-3v-3L3 7l3-2 3-1Z\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>", "more": "<circle cx=\"5\" cy=\"12\" r=\"1\" fill=\"currentColor\"/><circle cx=\"12\" cy=\"12\" r=\"1\" fill=\"currentColor\"/><circle cx=\"19\" cy=\"12\" r=\"1\" fill=\"currentColor\"/>", "grip": "<path d=\"M8 5h.01M8 10h.01M8 15h.01M8 20h.01M14 5h.01M14 10h.01M14 15h.01M14 20h.01\" stroke-width=\"2.5\"/>", "info": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 11v6m0-10v.1\"/>", "chevron-down": "<path d=\"m6 9 6 6 6-6\"/>", "code": "<path d=\"m8 7-5 5 5 5m8-10 5 5-5 5M14 4l-4 16\"/>"});
+Object.assign(ICONS,{
+ bell:'<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>',
+ 'bell-off':'<path d="M9 3.8A6 6 0 0 1 18 8c0 2.4.3 4 .8 5.2M6 8c0 7-3 7-3 9h14M10 21h4M3 3l18 18"/>'
+});
+const $=id=>document.getElementById(id);
+const icon=name=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name]||ICONS.circle}</svg>`;
+const escapeHtml=value=>String(value).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+const uid=()=>globalThis.crypto?.randomUUID?.()||'id-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
+function dateKey(d=new Date()){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
+function dateObj(key){return new Date(`${key}T12:00:00`);}
+function validDate(key){return typeof key==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(key)&&key>='1900-01-01'&&key<='2200-12-31'&&!isNaN(dateObj(key))&&dateKey(dateObj(key))===key;}
+function shiftDate(key,offset){const d=dateObj(key);d.setDate(d.getDate()+offset);return dateKey(d);}
+function monday(key){const d=dateObj(key);d.setDate(d.getDate()-((d.getDay()+6)%7));return dateKey(d);}
+function prettyDate(key,options){return dateObj(key).toLocaleDateString('en-GB',options);}
+function duration(ms){const mins=Math.floor(Math.max(0,ms)/60000);if(ms>0&&mins===0)return '<1m';return mins>=60?`${Math.floor(mins/60)}h${mins%60?' '+mins%60+'m':''}`:`${mins}m`;}
+function clock(ms){const s=Math.ceil(Math.max(0,ms)/1000);return `${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;}
+function cleanText(value,max=5000){return typeof value==='string'?value.slice(0,max):'';}
+function finiteNumber(value,min,max,fallback){return typeof value==='number'&&Number.isFinite(value)?Math.min(max,Math.max(min,value)):fallback;}
+const defaultPlan=()=>[
+ {title:'Focused work',type:'writing',minutes:90,output:'Make progress on one clearly defined piece of work.'},
+ {title:'Step away from the screen',type:'break',minutes:15,output:'Take a proper break. No email or extra tasks.'},
+ {title:'Continue what matters',type:'analysis',minutes:90,output:'One task, with a clear place to start.'}
+];
+function freshBlock(spec){return {id:uid(),startMinute:null,lockedSlot:null,title:spec.title,type:spec.type,minutes:spec.minutes,output:spec.output||'',entryAction:spec.entryAction||'',remainingMs:spec.minutes*60000,trackedMs:0,done:false,completedAt:null};}
+/* Schema 3 (backward-compatible with v1/v2): scheduled-day history is separate from outputs and timer totals.
+   Legacy v1 data is read but never overwritten by this edition. */
+const WEEKDAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const FRICTION_LABELS = {clear:'Nothing in particular',unclear:'Unclear next action',large:'Task too large',distraction:'Distractions',energy:'Low energy / too much planned',cue:'Cue did not fit',other:'Something else'};
+function freshRoutine() {
+ return {configured:false,startedOn:dateKey(),identity:'I am someone who makes time for what matters.',cue:'put my morning coffee on the desk',time:'09:00',location:'at my desk',action:'Open my work and take one small step.',entryMinutes:2,prep:['Work file open','Phone away; email closed'],enjoyment:'my favourite instrumental playlist',reward:'Step outside with a fresh drink.',timeGoalMinutes:null,dashboardHabits:defaultQuickHabits(),schedule:[{from:dateKey(),days:[1,2,3,4,5]}]};
+}
+function normalizeRoutine(raw) {
+ const r=freshRoutine(); if(!raw||typeof raw!=='object')return r;
+ for(const key of ['identity','cue','location','action','enjoyment','reward']) if(typeof raw[key]==='string')r[key]=cleanText(raw[key],key==='cue'?180:key==='location'?120:240).trim();
+ if(!r.identity)r.identity=freshRoutine().identity;if(!r.cue)r.cue=freshRoutine().cue;if(!r.action)r.action=freshRoutine().action;
+ r.timeGoalMinutes=normalizeTimeGoal(raw.timeGoalMinutes);
+ r.dashboardHabits=normalizeQuickHabits(raw.dashboardHabits);
+ r.configured=raw.configured===true;r.startedOn=validDate(raw.startedOn)&&raw.startedOn<=dateKey()?raw.startedOn:dateKey();
+ r.time=typeof raw.time==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(raw.time)?raw.time:'';
+ r.entryMinutes=raw.entryMinutes===1?1:2;
+ if(Array.isArray(raw.prep))r.prep=[cleanText(raw.prep[0],120),cleanText(raw.prep[1],120)];
+ if(Array.isArray(raw.schedule)) {
+  const byDate=new Map();
+  for(const x of raw.schedule.slice(0,2000))if(x&&validDate(x.from)&&Array.isArray(x.days))byDate.set(x.from,{from:x.from,days:[...new Set(x.days.filter(n=>Number.isInteger(n)&&n>=0&&n<=6))].sort()});
+  if(byDate.size)r.schedule=[...byDate.values()].sort((a,b)=>a.from.localeCompare(b.from));
+ }
+ if(!r.schedule.some(x=>x.from<=r.startedOn))r.schedule.unshift({from:r.startedOn,days:[1,2,3,4,5]});
+ return r;
+}
+function freshHabit(minutes=2) {
+ return {confirmedAt:null,action:'',evidence:'',mode:'auto',prep:[false,false],entryMinutes:minutes===1?1:2,remainingMs:(minutes===1?1:2)*60000,entryTrackedMs:0,resetReady:false,friction:''};
+}
+function normalizeHabit(raw,minutes=2,key=dateKey()) {
+ const h=freshHabit(minutes);if(!raw||typeof raw!=='object')return h;
+ h.entryMinutes=raw.entryMinutes===1?1:raw.entryMinutes===2?2:h.entryMinutes;
+ h.remainingMs=finiteNumber(raw.remainingMs,0,h.entryMinutes*60000,h.entryMinutes*60000);h.entryTrackedMs=finiteNumber(raw.entryTrackedMs,0,1e12,0);
+ h.confirmedAt=key<=dateKey()&&typeof raw.confirmedAt==='number'&&Number.isFinite(raw.confirmedAt)&&raw.confirmedAt>0&&raw.confirmedAt<=Date.now()+60000?raw.confirmedAt:null;
+ h.action=cleanText(raw.action,240);h.evidence=cleanText(raw.evidence,300);h.mode=['work','rest'].includes(raw.mode)?raw.mode:'auto';
+ h.prep=[raw.prep?.[0]===true,raw.prep?.[1]===true];h.resetReady=raw.resetReady===true;h.friction=Object.hasOwn(FRICTION_LABELS,raw.friction)?raw.friction:'';
+ return h;
+}
+function normalizeEntryTimer(raw,target) {
+ if(!raw||!validDate(raw.date)||raw.date>dateKey()||target.timer)return null;
+ const h=target.days[raw.date]?.habit;
+ if(!h||typeof raw.startedAt!=='number'||typeof raw.deadline!=='number'||!Number.isFinite(raw.startedAt)||!Number.isFinite(raw.deadline)||raw.startedAt<=0||raw.startedAt>Date.now()+60000||raw.deadline<=raw.startedAt)return null;
+ if(raw.deadline-raw.startedAt>h.entryMinutes*60000+1||Math.abs((raw.deadline-raw.startedAt)-h.remainingMs)>2)return null;
+ return {date:raw.date,startedAt:raw.startedAt,deadline:raw.deadline};
+}
+
+function freshState(){return {planner:MetronCore.normalizePlanner(),app:'thesisday',version:4,ui:normalizeWorkspaceUI(),template:defaultPlan(),days:{},weeks:{},parking:[],timer:null,entryTimer:null,routine:freshRoutine()};}
+/* Imported data is whitelisted, bounded, and rendered as text (never raw HTML). */
+function normalizeState(raw){
+ if(!raw||raw.app!=='thesisday'||![1,2,3,4].includes(raw.version)||!raw.days||typeof raw.days!=='object'||Array.isArray(raw.days))throw new Error('This is not a supported Metron backup.');
+ const out=freshState();out.assistant=MetronPlannerEngine.normalize(raw.assistant);out.planner=MetronCore.normalizePlanner(raw.planner);out.routine=normalizeRoutine(raw.routine);out.ui=normalizeWorkspaceUI(raw.ui);
+ function spec(b){if(!b||typeof b!=='object')throw new Error('Invalid block in backup.');return {title:cleanText(b.title,120).trim()||'Untitled block',type:Object.hasOwn(TYPE_LABELS,b.type)?b.type:'writing',minutes:Math.round(finiteNumber(b.minutes,1,720,45)),output:cleanText(b.output,500),entryAction:cleanText(b.entryAction,240)};}
+ if(Array.isArray(raw.template)&&raw.template.length<=MetronCore.MAX_BLOCKS)out.template=raw.template.map(spec);
+ const dayKeys=Object.keys(raw.days);if(dayKeys.length>2000)throw new Error('This backup contains too many days.');
+ for(const key of dayKeys){
+  if(!validDate(key))continue;const d=raw.days[key];if(!d||typeof d!=='object'||!Array.isArray(d.blocks)||d.blocks.length>MetronCore.MAX_BLOCKS)throw new Error('Invalid daily plan in backup.');
+  const ids=new Set();const blocks=d.blocks.map(b=>{const s=spec(b);let id=cleanText(b.id,100);if(!/^[\w-]+$/.test(id)||ids.has(id))id=uid();ids.add(id);const done=b.done===true;return {...s,id,activityId:typeof b.activityId==='string'&&/^[\w-]{1,100}$/.test(b.activityId)?b.activityId:null,startMinute:normalizedMinute(b.startMinute),lockedSlot:normalizeLockedSlot(b.lockedSlot),remainingMs:done?0:finiteNumber(b.remainingMs,0,s.minutes*60000,s.minutes*60000),trackedMs:finiteNumber(b.trackedMs,0,1e12,0),actualStartedAt:finiteNumber(b.actualStartedAt,0,1e15,0),actualStoppedAt:finiteNumber(b.actualStoppedAt,0,1e15,0),done,completedAt:typeof b.completedAt==='number'&&Number.isFinite(b.completedAt)?b.completedAt:null};});
+  out.days[key]={care:{anchorMs:finiteNumber(d.care?.anchorMs,-1e9,1e12,0),breakId:cleanText(d.care?.breakId,100)||null},priorities:normalizePriorities(d.priorities),quickChecks:normalizeQuickChecks(d.quickChecks),timelineStart:validTime(d.timelineStart)?d.timelineStart:(out.routine.time||'09:00'),deliverable:cleanText(d.deliverable,600),section:cleanText(d.section,180),doneMeans:cleanText(d.doneMeans,300),deliverableDone:d.deliverableDone===true&&!!cleanText(d.deliverable,600).trim(),progress:cleanText(d.progress,4000),blocker:cleanText(d.blocker,4000),nextAction:cleanText(d.nextAction,2000),habit:normalizeHabit(d.habit,out.routine.entryMinutes,key),timeGoalMinutes:normalizeTimeGoal(d.timeGoalMinutes),manualSessions:normalizeManualSessions(d.manualSessions,key),blocks,selectedId:blocks.some(b=>b.id===d.selectedId)?d.selectedId:(blocks.find(b=>!b.done)||blocks[0])?.id||null};
+ freezeWorkedSchedule(out.days[key],key,out);
+ }
+ if(raw.weeks&&typeof raw.weeks==='object'&&!Array.isArray(raw.weeks))for(const [key,w]of Object.entries(raw.weeks)){if(validDate(key)&&w&&typeof w==='object')out.weeks[key]={goal:cleanText(w.goal,500),reflection:cleanText(w.reflection,5000),change:cleanText(w.change,5000),next:cleanText(w.next,2000)};}
+ if(Array.isArray(raw.parking))out.parking=raw.parking.slice(0,1000).filter(p=>p&&typeof p.text==='string'&&p.text.trim()).map(p=>({id:typeof p.id==='string'&&/^[\w-]{1,100}$/.test(p.id)?p.id:uid(),text:cleanText(p.text,500),tag:['idea','reference','todo'].includes(p.tag)?p.tag:'idea',createdAt:finiteNumber(p.createdAt,0,1e15,Date.now())}));
+ const t=raw.timer;
+ if(t&&validDate(t.date)){
+  const b=out.days[t.date]?.blocks.find(b=>b.id===t.blockId);
+  if(b&&!b.done&&typeof t.startedAt==='number'&&typeof t.deadline==='number'&&Number.isFinite(t.startedAt)&&Number.isFinite(t.deadline)&&t.startedAt>0&&t.startedAt<=Date.now()+60000&&t.deadline>t.startedAt&&t.deadline-t.startedAt<=b.minutes*60000+1&&Math.abs((t.deadline-t.startedAt)-b.remainingMs)<=2)out.timer={date:t.date,blockId:b.id,startedAt:t.startedAt,deadline:t.deadline};
+ }
+ out.entryTimer=normalizeEntryTimer(raw.entryTimer,out);
+ return out;
+}
+
+let storageOK=true,loadWarning='',saveBlocked=false,recoveryRaw='';let state;
+try { state=ThesisCloud.initialData?normalizeState(ThesisCloud.initialData):freshState(); }
+catch(error) { state=freshState(); saveBlocked=true; recoveryRaw=JSON.stringify(ThesisCloud.initialData); loadWarning='Saved workspace could not be read. Export the recovery copy before replacing it.'; }
+let currentDate=dateKey(),weekStart=monday(currentDate),currentView='daily',editId=null,pendingMove=0,carryAction='',toastTimeout,audioContext;
+let editDate=null,sequenceDate=null,sequenceSubmitting=false,lastWallDate=dateKey(),observedWallDate=dateKey();
+let expandedBlockId=null,segmentAnchor=monday(currentDate),segmentAnchorDate=currentDate,captureTag='idea',draggedBlockId=null;
+function getDay(key=currentDate){if(!state.days[key]){const blocks=state.template.map(freshBlock);state.days[key]={priorities:[],quickChecks:[],timelineStart:state.routine.time||'09:00',deliverable:'',section:'',doneMeans:'',deliverableDone:false,progress:'',blocker:'',nextAction:'',habit:freshHabit(state.routine.entryMinutes),timeGoalMinutes:state.routine.timeGoalMinutes,manualSessions:[],blocks,selectedId:blocks[0]?.id||null};}return state.days[key];}
+function getWeek(key=weekStart){return state.weeks[key]||(state.weeks[key]={goal:'',reflection:'',change:'',next:''});}
+function getSelected(){const day=getDay();return day.blocks.find(b=>b.id===day.selectedId)||null;}
+function updateSaveStatus(){ThesisCloud.status();}
+function save(){
+ if(ThesisCloud.locked)return;
+ syncSessionAlarm();renderSoundControls();
+ if(saveBlocked){updateSaveStatus();return;}
+ ThesisCloud.queue(state);storageOK=ThesisCloud.cacheOK;updateSaveStatus();window.Metron?.changed();window.MetronAI?.changed();
+}
+function toast(message){$('toast').textContent=message;$('toast').classList.add('show');clearTimeout(toastTimeout);toastTimeout=setTimeout(()=>$('toast').classList.remove('show'),4200);}
+function runningFor(b,key=currentDate){return !!b&&state.timer?.date===key&&state.timer.blockId===b.id;}
+function liveElapsed(t=state.timer,now=Date.now()){return t?Math.min(Math.max(0,now-t.startedAt),Math.max(0,t.deadline-t.startedAt)):0;}
+function remaining(b,key=currentDate){return runningFor(b,key)?Math.max(0,state.timer.deadline-Date.now()):b.remainingMs;}
+function blockTime(b,key){return b.trackedMs+(runningFor(b,key)?liveElapsed():0);}
+function focusTime(d,key){return d.blocks.reduce((total,b)=>total+(FOCUS_TYPES.has(b.type)?blockTime(b,key):0),0)+manualFocusTime(d);}
+/* Commit an active segment exactly once. Returns the completed block, if any. */
+function settleTimer({forcePause=false,target=state}={}){
+ const t=target.timer;if(!t)return null;const b=target.days[t.date]?.blocks.find(x=>x.id===t.blockId);if(!b){target.timer=null;return null;}
+ if(!b.lockedSlot){const slot=scheduleSlots(target.days[t.date],t.date,target).find(s=>s.id===b.id);if(slot)b.lockedSlot={start:slot.start,end:slot.end};}
+ const now=Date.now();if(!forcePause&&now<t.deadline)return null;
+ const consumed=liveElapsed(t,now);if(target.assistant?.consent?.enabled)b.actualStoppedAt=Math.min(now,t.deadline);b.trackedMs+=consumed;b.remainingMs=Math.max(0,t.deadline-t.startedAt-consumed);target.timer=null;
+ if(b.remainingMs<=0){b.done=true;b.completedAt=Math.min(now,t.deadline);return b;}return null;
+}
+/* End-of-session sound is scheduled against the audio clock, not the UI tick.
+   There are no external sound files, continuous silent loops or notification permissions.
+   Pausing, editing, changing sessions or muting cancels the pending cue. */
+let scheduledEndSound=null,previewSound=null,remoteAlarmTimer=false,lastSessionNotice=null;
+const activeEndSounds=new Set();
+const MAX_SOUND_LATENESS_MS=60000;
+function sessionAlarmInfo(timer=state.timer,kind='block'){
+ if(!timer)return null;
+ return {...timer,kind,key:[kind,timer.date,timer.blockId||'entry',timer.startedAt,timer.deadline].join('|')};
+}
+function activeAlarmInfo(){return state.entryTimer?sessionAlarmInfo(state.entryTimer,'entry'):sessionAlarmInfo();}
+function audioSupported(){return !!(window.AudioContext||window.webkitAudioContext);}
+function stopEndSound(sound){
+ if(!sound)return;
+ for(const {oscillator,gain} of sound.nodes){try{gain.disconnect();oscillator.stop();oscillator.disconnect();}catch(_){}}
+ activeEndSounds.delete(sound);
+}
+function cancelScheduledEndSound(){stopEndSound(scheduledEndSound);scheduledEndSound=null;}
+function clearSessionNotice(){
+ lastSessionNotice=null;document.body.classList.remove('session-ended','entry-ended');
+ if($('sessionEndLive'))$('sessionEndLive').textContent='';
+}
+function createChimeNodes(context,start,volume,kind=state.ui.alarmSound,repeats=state.ui.alarmRepeats){
+ const nodes=[],level=.42*Math.max(0,Math.min(100,volume))/100;
+ const patterns={bell:[880,1174.66,1567.98],chime:[523.25,659.25,783.99],digital:[1046.5,1046.5,1318.5],bowl:[261.63,392]};
+ try{
+  for(let repeat=0;repeat<repeats;repeat++)for(const [i,hz] of (patterns[kind]||patterns.bell).entries()){
+   const oscillator=context.createOscillator(),gain=context.createGain(),at=start+repeat*2.2+i*.26;
+   nodes.push({oscillator,gain});oscillator.type=kind==='digital'?'triangle':'sine';oscillator.frequency.setValueAtTime(hz,at);
+   gain.gain.setValueAtTime(0,at);gain.gain.linearRampToValueAtTime(level,at+.018);
+   gain.gain.exponentialRampToValueAtTime(.0001,at+(kind==='digital'?.22:1.15));gain.gain.linearRampToValueAtTime(0,at+1.2);
+   oscillator.connect(gain);gain.connect(context.destination);oscillator.start(at);oscillator.stop(at+1.24);
+  }
+  return nodes;
+ }catch(error){stopEndSound({nodes});throw error;}
+}
+function scheduleEndSound(info=null,delaySeconds=0,volume=state.ui.endSoundVolume,kind=state.ui.alarmSound,repeats=state.ui.alarmRepeats){
+ if(!audioContext||audioContext.state!=='running'||volume<=0)return null;
+ try{
+  const start=audioContext.currentTime+Math.max(.015,delaySeconds);
+  const sound={key:info?.key||null,start,volume,kind,repeats,context:audioContext,nodes:createChimeNodes(audioContext,start,volume,kind,repeats)};
+  activeEndSounds.add(sound);
+  let ended=0;
+  for(const node of sound.nodes)node.oscillator.onended=()=>{
+   try{node.oscillator.disconnect();node.gain.disconnect();}catch(_){}
+   if(++ended===sound.nodes.length)activeEndSounds.delete(sound);
+  };
+  return sound;
+ }catch(_){return null;}
+}
+function syncSessionAlarm(){
+ const info=activeAlarmInfo();
+ if(info)clearSessionNotice();
+ if(!state.ui.endSoundEnabled){
+  cancelScheduledEndSound();
+  for(const sound of [...activeEndSounds])if(sound!==previewSound)stopEndSound(sound);
+  return;
+ }
+ if(!info||remoteAlarmTimer||!audioContext||audioContext.state!=='running'){
+  cancelScheduledEndSound();return;
+ }
+ const delay=(info.deadline-Date.now())/1000;
+ if(scheduledEndSound?.key===info.key&&scheduledEndSound.volume===state.ui.endSoundVolume&&scheduledEndSound.kind===state.ui.alarmSound&&scheduledEndSound.repeats===state.ui.alarmRepeats){
+  // Correct for a suspended audio clock or a changed wall clock, without replaying a cue.
+  const drift=scheduledEndSound.start-audioContext.currentTime-delay;
+  if(delay<=0||Math.abs(drift)<1)return;
+ }
+ cancelScheduledEndSound();
+ if(delay>0)scheduledEndSound=scheduleEndSound(info,delay);
+}
+function initAudio(){
+ try{
+  const C=window.AudioContext||window.webkitAudioContext;
+  if(!C){renderSoundControls();return Promise.resolve(false);}
+  if(!audioContext||audioContext.state==='closed'){
+   audioContext=new C();
+   audioContext.addEventListener('statechange',()=>{syncSessionAlarm();renderSoundControls();});
+  }
+  const ready=()=>{syncSessionAlarm();renderSoundControls();return audioContext.state==='running';};
+  if(audioContext.state==='running')return Promise.resolve(ready());
+  return audioContext.resume().then(ready).catch(()=>{renderSoundControls();return false;});
+ }catch(_){renderSoundControls();return Promise.resolve(false);}
+}
+function armSessionAudio(){
+ remoteAlarmTimer=false;clearSessionNotice();
+ if(state.ui.endSoundEnabled)initAudio();
+}
+function finishSessionSound(info){
+ // Detach a due cue BEFORE save() reconciles the now-empty timer. Otherwise the
+ // render tick can cancel a cue just as the first note is about to sound.
+ if(!info)return;
+ const sound=scheduledEndSound?.key===info.key?scheduledEndSound:null;
+ if(sound)scheduledEndSound=null;
+ const stale=Date.now()-info.deadline>MAX_SOUND_LATENESS_MS;
+ if(stale||remoteAlarmTimer||!state.ui.endSoundEnabled){stopEndSound(sound);return;}
+ if(sound&&sound.context.state==='running'&&sound.start-sound.context.currentTime<.3)return;
+ stopEndSound(sound);
+ if(audioContext?.state==='running')scheduleEndSound(info,0);
+}
+function signalSessionEnd(info,block=null){
+ const title=info.kind==='entry'?'Entry timer complete':block?.type==='break'?'Break complete':'Session complete';
+ const text=info.kind==='entry'?'Entry timer complete. Confirm the action only if you did it.':`${title}: ${block?.title||'Your block'}. Take a moment before starting the next block.`;
+ lastSessionNotice={...info,title};
+ $('sessionEndLive').textContent=text;renderSessionNotice();
+}
+function renderSessionNotice(){
+ if(!lastSessionNotice)return;
+ const info=lastSessionNotice;
+ if(state.timer||state.entryTimer){clearSessionNotice();return;}
+ const block=info.kind==='block'?state.days[info.date]?.blocks.find(b=>b.id===info.blockId):null;
+ if(info.kind==='block'&&!block?.done){clearSessionNotice();return;}
+ document.title=info.title+' — Metron';
+ const selected=info.kind==='block'&&currentDate===info.date&&getSelected()?.id===info.blockId;
+ document.body.classList.toggle('session-ended',selected);
+ document.body.classList.toggle('entry-ended',info.kind==='entry');
+ if(selected){$('minimalState').textContent=info.title;$('timerState').textContent=info.title.toUpperCase();}
+}
+function renderSoundControls(){
+ const supported=audioSupported(),enabled=state.ui.endSoundEnabled,waiting=enabled&&!!activeAlarmInfo()&&!remoteAlarmTimer&&audioContext?.state!=='running';
+ for(const button of document.querySelectorAll('[data-sound-toggle]')){
+  const glyph=enabled?'bell':'bell-off';
+  if(button.dataset.glyph!==glyph){button.innerHTML=icon(glyph);button.dataset.glyph=glyph;}
+  button.setAttribute('aria-pressed',String(enabled));button.disabled=!supported;
+  button.classList.toggle('sound-needs-gesture',waiting);
+  button.title=!supported?'Audio unavailable in this browser. Visual end cues remain on.':enabled?`End chime on · ${state.ui.endSoundVolume}%. Click to mute.${waiting?' Click once in the page to enable audio.':''}${remoteAlarmTimer?' This timer’s sound is handled in its starting tab.':''}`:'End chime muted. Click to turn on.';
+ }
+}
+function fillSoundSettings(){
+ $('endSoundEnabledInput').checked=state.ui.endSoundEnabled;
+ $('dmAlarmSound').value=state.ui.alarmSound;$('dmAlarmRepeats').value=state.ui.alarmRepeats;window.Metron?.fillSettings();
+ $('endSoundVolumeInput').value=state.ui.endSoundVolume;
+ $('endSoundVolumeValue').textContent=state.ui.endSoundVolume+'%';
+ $('testSessionChime').disabled=!audioSupported();
+ $('endSoundFeedback').textContent=audioSupported()?'An audible, finite alarm. Choose a voice, volume, and up to three plays.':'Audio is not available in this browser. The visual end cue still works.';
+}
+function bindSessionSound(){
+ document.querySelectorAll('[data-sound-toggle]').forEach(button=>button.addEventListener('click',()=>{
+  state.ui.endSoundEnabled=!state.ui.endSoundEnabled;
+  if(state.ui.endSoundEnabled)initAudio();else{stopEndSound(previewSound);previewSound=null;}
+  save();toast(state.ui.endSoundEnabled?'End-of-session chime on.':'Sound muted. Visual end cues stay on.');
+ }));
+ $('endSoundVolumeInput').addEventListener('input',event=>{$('endSoundVolumeValue').textContent=event.target.value+'%';});
+ $('testSessionChime').addEventListener('click',async()=>{
+  const level=Number($('endSoundVolumeInput').value);
+  $('endSoundFeedback').textContent='Enabling audio…';
+  const ready=await initAudio();
+  if(!$('workspaceSettings').open)return;
+  stopEndSound(previewSound);previewSound=null;
+  if(ready)previewSound=scheduleEndSound(null,0,level,$('dmAlarmSound').value,Number($('dmAlarmRepeats').value));
+  $('endSoundFeedback').textContent=level===0?'Volume is 0%. The preview is muted.':previewSound?`Playing a preview at ${level}%. Adjust your device volume if needed.`:'Sound is blocked or unavailable. Check browser sound permissions; the visual cue remains on.';
+ });
+ $('workspaceSettings').addEventListener('close',()=>{stopEndSound(previewSound);previewSound=null;});
+ // Browsers require a gesture after reload before a restored timer can sound.
+ const unlock=()=>{if(state.ui.endSoundEnabled&&activeAlarmInfo()&&!remoteAlarmTimer&&audioContext?.state!=='running')initAudio();};
+ document.addEventListener('pointerdown',unlock,{capture:true,passive:true});
+ document.addEventListener('keydown',unlock,{capture:true});
+ renderSoundControls();
+}
+function pauseTimer(quiet=false){if(!state.timer)return;const finished=settleTimer({forcePause:true});save();if(finished&&!quiet)toast(`Finished: ${finished.title}`);}
+function setDate(key){if(validDate(key)&&key!==currentDate){pauseEntry();if($('entryDialog').open)closeEntry();}if(!validDate(key)){toast('Choose a valid date.');return;}if(state.timer&&key!==currentDate){pauseTimer(true);toast('Timer paused. Each day keeps its own plan and progress.');}currentDate=key;calendarMonth=key.slice(0,7)+'-01';weekStart=monday(key);getDay();save();renderDaily();renderTimer();renderWorkspaceNotice();}
+function setView(view){
+ const item=MINIMAL_VIEWS.find(x=>x[0]===view);if(!item)return;
+ if(view!=='daily'&&document.body.classList.contains('focus-mode'))toggleFocus();
+ currentView=view;updateDesignNavigation(view);window.Metron?.refreshMode();
+ for(const [key,tab,panel] of MINIMAL_VIEWS){const active=key===view;$(panel).hidden=!active;$(tab).setAttribute('aria-selected',String(active));$(tab).tabIndex=active?0:-1;}
+ if(view==='weekly')renderWeekly();else if(view==='system')renderSystem();else renderDaily();
+}
+
+function renderDaily(){
+ const d=getDay();$('dateHeading').textContent=prettyDate(currentDate,{weekday:'long',day:'numeric',month:'long',year:'numeric'});$('datePicker').value=currentDate;$('todayButton').disabled=currentDate===dateKey();
+ for(const [id,key]of [['deliverable','deliverable'],['thesisSection','section'],['doneMeans','doneMeans'],['progressNote','progress'],['blockerNote','blocker'],['nextAction','nextAction']])$(id).value=d[key];
+ updateDeliverableStatus();const previous=Object.keys(state.days).filter(k=>k<currentDate&&state.days[k].nextAction.trim()).sort().pop();carryAction=previous?state.days[previous].nextAction:'';$('carryNote').hidden=!carryAction||!!d.deliverable.trim();if(carryAction)$('carryText').textContent=`From ${prettyDate(previous,{day:'numeric',month:'short'})}: ${carryAction}`;
+ renderBlocks();renderTimer();renderStats();renderParking();renderHabits();renderSageDashboard();renderMinimalHome();
+}
+function updateDeliverableStatus(){const d=getDay();$('deliverableDone').checked=d.deliverableDone;$('deliverableCard').classList.toggle('completed-output',d.deliverableDone);$('deliverableBadge').textContent=d.deliverableDone?'FINISHED':'THE DAY’S PRIORITY';}
+function renderBlocks(){
+ const d=getDay();
+ if(!d.blocks.some(b=>b.id===d.selectedId))d.selectedId=(d.blocks.find(b=>!b.done)||d.blocks[0])?.id||null;
+ const timer=$('designTimer'),restoreFocus=timer?.contains(document.activeElement)?document.activeElement.id:null;
+ if(timer)$('timerGarage').append(timer);
+ const slots=scheduleSlots(d);let minutes=slots.length?slots.at(-1).end:timeToMinutes(d.timelineStart)+getHabit().entryMinutes;
+ $('blockList').innerHTML=d.blocks.length?d.blocks.map((b,i)=>{
+   const {start,end}=slots[i];
+   const active=b.id===d.selectedId;
+   const expanded=active&&(expandedBlockId===b.id||runningFor(b));
+   const status=b.done?'Complete':runningFor(b)?'In progress':b.remainingMs<b.minutes*60000?'Paused':'Planned';
+   const glyph=b.type==='break'?'coffee':b.type==='analysis'?'chart':b.type==='reading'?'book':b.type==='planning'?'compass':b.type==='admin'?'note':'note';
+   const label=b.done?'Done':runningFor(b)?'Pause':b.remainingMs<b.minutes*60000?'Resume':'Start';
+   return `${b.startMinute!==null&&b.startMinute!==undefined?`<div class="session-divider">${icon('clock')}<span>${i?'New session':'Session starts'} · ${timelineTime(start)}</span></div>`:''}<div class="timeline-step plan-step ${expanded?'selected expanded':''} ${b.done?'done':''} ${b.type==='break'?'block-break':''}" data-id="${b.id}" data-type="${b.type}">
+     <div class="step-card"><div class="block-row">
+       <button class="drag-handle" draggable="${hasWorked(b)?'false':'true'}" data-drag-id="${b.id}" aria-label="Reorder ${escapeHtml(b.title)}. Use the up and down arrow keys, or open its editor." title="${hasWorked(b)?'Started or completed block: schedule kept':'Drag to reorder · arrow keys also work'}">${icon('grip')}</button>
+       <span class="block-kind kind-${b.type}" aria-hidden="true">${icon(glyph)}</span>
+       <button class="plan-time" data-action="edit" title="Edit ${b.minutes}-minute block" aria-label="Edit planned time for ${escapeHtml(b.title)}"><span>${timelineTime(start)}<span class="time-dash"> – </span>${timelineTime(end)}</span><small>${b.minutes} min · ${status}</small></button>
+       <button class="block-select" data-action="select" aria-expanded="${expanded}" aria-label="Show timer for ${escapeHtml(b.title)}"><span class="block-title">${escapeHtml(b.title)}</span><span class="block-output">${escapeHtml(b.output||TYPE_LABELS[b.type])}</span></button>
+       <button class="plan-start ${b.done?'is-done':''}" data-action="${b.done?'select':'start'}" aria-label="${label} ${escapeHtml(b.title)}" ${currentDate!==dateKey()&&!b.done&&!runningFor(b)?'disabled':''}>${icon(b.done?'check':runningFor(b)?'pause':'play')}<span>${label}</span></button>
+       <button class="icon-btn plan-edit" data-action="edit" title="Edit, reorder or remove block" aria-label="Edit ${escapeHtml(b.title)}">${icon('more')}</button>
+     </div>
+     ${expanded?'<div id="selectedTimerMount"></div>':''}
+     </div></div>`;
+ }).join(''):'<div class="empty-blocks">Begin with one block.<br><span>Add your own, or choose a rhythm below.</span></div>';
+ const focus=d.blocks.filter(b=>FOCUS_TYPES.has(b.type)).reduce((sum,b)=>sum+b.minutes,0),breaks=d.blocks.filter(b=>b.type==='break').reduce((sum,b)=>sum+b.minutes,0),admin=d.blocks.filter(b=>b.type==='admin').reduce((sum,b)=>sum+b.minutes,0);
+ $('planTotal').textContent=`${duration(focus*60000)} focus${breaks?' · '+duration(breaks*60000)+' breaks':''}${admin?' · '+duration(admin*60000)+' admin':''}`;
+ $('saveTemplate').disabled=d.blocks.length===0;
+ if(document.activeElement!==$('timelineStart'))$('timelineStart').value=d.timelineStart||state.routine.time||'09:00';
+ $('wrapPlanTime').textContent=plainTimelineTime(minutes);
+ $('timelinePlanLabel').textContent=`${d.blocks.length} block${d.blocks.length===1?'':'s'} · finish ${plainTimelineTime(minutes)}`;
+ updatePreparationStep();mountDesignTimer();renderHabits();if(restoreFocus)$(restoreFocus)?.focus({preventScroll:true});renderMinimalPlan();
+}
+
+function nextUnfinished(){const d=getDay(),index=d.blocks.findIndex(b=>b.id===d.selectedId);return d.blocks.slice(index+1).find(b=>!b.done)||d.blocks.slice(0,index).find(b=>!b.done);}
+function renderTimer(){
+ const b=getSelected(),isRunning=runningFor(b),ms=b?remaining(b):0;
+ $('timerTitle').textContent=b?b.title:'Add a block to get started';$('timerCategory').textContent=b?`${TYPE_LABELS[b.type]} · BLOCK ${String(getDay().blocks.indexOf(b)+1).padStart(2,'0')}`:'YOUR FOCUS SPACE';$('timerDigits').textContent=b?clock(ms):'00:00';
+ const progress=b?b.done?100:Math.min(100,Math.max(0,(1-ms/(b.minutes*60000))*100)):0;$('timerRing').style.setProperty('--progress',`${progress}%`);$('timerRing').setAttribute('aria-valuenow',String(Math.round(progress)));
+ $('timerState').textContent=!b?'NO BLOCK SELECTED':b.done?'BLOCK COMPLETE':isRunning?b.type==='break'?'TAKE A PROPER BREAK':'STAY WITH THIS ONE TASK':ms<b.minutes*60000?'PAUSED · PICK UP HERE':'READY WHEN YOU ARE';
+ const primaryText=!b?'Add a block':b.done?nextUnfinished()?(currentDate!==dateKey()?'Select next block':nextUnfinished().type==='break'?'Start next break':'Start next focus'):'All blocks complete':isRunning?'Pause':ms<b.minutes*60000?'Resume block':b.type==='break'?'Start break':b.type==='admin'?'Start block':'Start focus';
+ $('timerToggle').innerHTML=icon(isRunning?'pause':b?.done?'chevron-right':'play')+`<span id="timerToggleText">${primaryText}</span>`;$('timerToggle').disabled=!!b&&b.done&&!nextUnfinished();$('resetTimer').disabled=!b;$('completeTimer').disabled=!b||b.done;
+ $('timerFootnote').textContent=b?.done?'Save your result before moving on.':b?.output||'One block at a time. No automatic starts.';
+ $('runningPill').hidden=!state.timer;if(state.timer)$('runningText').textContent=clock(Math.max(0,state.timer.deadline-Date.now()));
+ document.title=isRunning?`${clock(ms)} · ${b.title} — Metron`:'Metron — Focus';updateInlineTimer();renderPairing();renderPhoneReminder();tickEntryUI();renderMinimalTimerState();renderSoundControls();renderSessionNotice();
+}
+function renderStats(){const d=getDay(),f=d.blocks.filter(b=>FOCUS_TYPES.has(b.type));$('blocksStat').textContent=`${f.filter(b=>b.done).length} / ${f.length}`;$('timeStat').textContent=duration(focusTime(d,currentDate));$('plannedStat').textContent=duration(f.reduce((s,b)=>s+b.minutes*60000,0));renderTimeProgress();updateCalendarCells();updateSageMetrics();renderSegmentWeek();updateMinimalTime();}
+function renderParking(){const list=state.parking;$('parkList').innerHTML=list.map(p=>`<li class="park-item"><span>${escapeHtml(p.text)}</span><button class="icon-btn" data-park-id="${p.id}" aria-label="Remove parked idea: ${escapeHtml(p.text)}" title="Remove idea">${icon('x')}</button></li>`).join('');$('parkEmpty').hidden=!!list.length;$('parkCount').textContent=list.length?`${list.length} PARKED`:'PARKING LOT';}
+function renderWeekly(){
+ const w=getWeek(),end=shiftDate(weekStart,6);$('weekRange').textContent=`${prettyDate(weekStart,{day:'numeric',month:'short'})} – ${prettyDate(end,{day:'numeric',month:'short',year:'numeric'})}`;$('thisWeek').disabled=weekStart===monday(dateKey());
+ for(const [id,key]of [['weekGoal','goal'],['weekReflection','reflection'],['weekChange','change'],['weekNext','next']])if(document.activeElement!==$(id))$(id).value=w[key];
+ renderWeeklyStats();$('weekRows').innerHTML=Array.from({length:7},(_,i)=>{const key=shiftDate(weekStart,i),d=state.days[key];return `<tr><td><button class="day-link" data-date="${key}">${prettyDate(key,{weekday:'short'})}<span class="week-day-number">${prettyDate(key,{day:'numeric',month:'short'})}</span></button></td><td><span class="table-habit" data-week-habit="${key}"></span>${d?.deliverable?escapeHtml(d.deliverable):'<span class="subtle">No deliverable set</span>'}${d?.deliverableDone?'<span class="table-done">✓ In the project</span>':''}</td><td data-week-time="${key}"></td></tr>`;}).join('');renderWeeklyHabits();paintWeeklyTime();
+}
+function renderWeeklyStats(){let outputs=0,time=0,blocks=0;for(let i=0;i<7;i++){const key=shiftDate(weekStart,i),d=state.days[key];if(!d)continue;outputs+=d.deliverableDone?1:0;time+=focusTime(d,key);blocks+=d.blocks.filter(b=>b.done&&FOCUS_TYPES.has(b.type)).length;}$('weekOutputs').textContent=outputs;$('weekTime').textContent=duration(time);$('weekBlocks').textContent=blocks;paintWeeklyTime();}
+function selectBlock(id){const b=getDay().blocks.find(x=>x.id===id);if(!b)return;if(state.timer&&!runningFor(b)){pauseTimer(true);toast('Previous block paused.');}getDay().selectedId=id;save();renderBlocks();renderTimer();renderStats();}
+function toggleTimer(){
+ expandedBlockId=getSelected()?.id||null;pauseEntry();
+ let b=getSelected();if(!b){openBlock();return;}
+ if(runningFor(b)){pauseTimer();renderBlocks();renderTimer();renderStats();return;}
+ if(b.done){const n=nextUnfinished();if(n){selectBlock(n.id);if(currentDate===dateKey())toggleTimer();}return;}
+ if(currentDate!==dateKey()){toast('Start or resume timers on today’s plan. Past work can be recorded manually.');return;}
+ if(state.timer)pauseTimer(true);freezeWorkedSchedule(getDay());freezeBlockSlot(b);
+ if(b.remainingMs<=0){b.done=true;b.completedAt=Date.now();save();renderBlocks();renderTimer();renderStats();toast('The countdown is already complete. Use Restart to run it again.');return;}
+ const now=Date.now();if(state.assistant?.consent?.enabled&&!b.actualStartedAt)b.actualStartedAt=now;state.timer={date:currentDate,blockId:b.id,startedAt:now,deadline:now+b.remainingMs};armSessionAudio();save();renderBlocks();renderTimer();renderStats();
+}
+function completeBlock(id){const b=getDay().blocks.find(x=>x.id===id);if(!b)return;freezeWorkedSchedule(getDay());freezeBlockSlot(b);const wasDone=b.done;if(runningFor(b))pauseTimer(true);if(wasDone){b.done=false;b.completedAt=null;b.remainingMs=b.minutes*60000;toast('Block reopened. The countdown is reset; logged time is kept.');}else{b.done=true;b.remainingMs=0;b.completedAt=Date.now();toast(b.type==='break'?'Break completed.':`Completed: ${b.title}`);}save();renderBlocks();renderTimer();renderStats();}
+async function restartBlock(){const b=getSelected(),workspace=state,day=currentDate;if(!b)return;const ok=await confirmAction('Restart this block?',`The countdown will return to ${b.minutes} minutes. Previously logged time is kept. The block will be marked unfinished.`,'Restart');if(!ok||state!==workspace||day!==currentDate)return;if(runningFor(b))pauseTimer(true);b.done=false;b.completedAt=null;b.remainingMs=b.minutes*60000;save();renderBlocks();renderTimer();renderStats();toast('Countdown restarted. Logged time retained.');}
+function openBlock(id=null){
+ const grouped=id&&getDay().blocks.find(b=>b.id===id);if(grouped?.activityId&&window.Metron){window.Metron.openActivity(grouped.activityId);return;}
+
+ const d=getDay();if(!id&&d.blocks.length>=MetronCore.MAX_BLOCKS){toast('A daily plan can contain up to 160 intervals.');return;}
+ editId=id;editDate=currentDate;pendingMove=0;const b=id?d.blocks.find(b=>b.id===id):null;if(id&&!b)return;
+ freezeWorkedSchedule(d);
+ if(b&&runningFor(b)){pauseTimer(true);renderTimer();renderBlocks();renderStats();toast('Timer paused while you edit this block.');}
+ $('blockDialogTitle').textContent=b?'Edit focus block':'Add a focus block';
+ $('blockTitle').value=b?.title||'';$('blockMinutes').value=b?.minutes||45;$('blockType').value=b?.type||'writing';
+ $('blockOutput').value=b?.output||'';$('blockEntry').value=b?.entryAction||'';
+ $('blockMinutes').disabled=!!b?.done;$('blockType').disabled=!!b&&hasWorked(b);
+ $('durationChips').hidden=!!b?.done;$('blockQuickChoices').closest('.single-block-quick').hidden=!!b&&hasWorked(b);
+ $('blockHistoryNote').hidden=!b||!hasWorked(b);
+ $('blockHistoryNote').textContent=b?.done?'Completed block: its time slot, duration and activity type are kept as history. You can still edit the name and output.':b&&hasWorked(b)?'Started block: its start stays fixed. Changing the duration keeps elapsed countdown time; the activity type is locked to protect time totals.':'';
+ $('deleteBlock').hidden=!b;$('reorderTools').hidden=!b;$('blockError').hidden=true;
+ updateMoveTools();setupStartChooser('block',b);$('blockDialog').showModal();
+}
+function updateMoveTools(){
+ const blocks=getDay().blocks,from=blocks.findIndex(b=>b.id===editId),index=from+pendingMove;
+ $('blockPosition').textContent=from<0?'':hasWorked(blocks[from])?'Started / completed blocks stay in place':`Position ${index+1} of ${blocks.length}`;
+ $('moveBlockUp').disabled=!canReorderBlock(from,index-1);$('moveBlockDown').disabled=!canReorderBlock(from,index+1);
+ if($('blockStartChooser'))updateStartChooser('block');
+}
+function saveBlock(event){
+ event.preventDefault();const error=message=>{$('blockError').textContent=message;$('blockError').hidden=false;};
+ if(editDate!==currentDate){error('The selected day changed. Close this editor and try again.');return;}
+ const title=$('blockTitle').value.trim(),minutes=Number($('blockMinutes').value),type=$('blockType').value,output=$('blockOutput').value.trim(),entryAction=$('blockEntry').value.trim();
+ if(!title||!Number.isInteger(minutes)||minutes<1||minutes>360||!Object.hasOwn(TYPE_LABELS,type)){error('Enter a name and a whole-number duration between 1 and 360 minutes.');return;}
+ const d=getDay();freezeWorkedSchedule(d);
+ if(editId){
+  const index=d.blocks.findIndex(b=>b.id===editId);if(index<0){error('This block no longer exists. Close the editor and try again.');return;}
+  const b=d.blocks[index],worked=hasWorked(b),choice=worked?null:ensureStartChoice('block',minutes,startCandidates('block'));
+  if(choice?.error){error(choice.error);return;}
+  const candidate={...d,blocks:d.blocks.map(x=>({...x}))},future=candidate.blocks[index];
+  if(!b.done)future.minutes=minutes;
+  if(pendingMove&&canReorderBlock(index,index+pendingMove))reorderWithAnchors(candidate,index,index+pendingMove);
+  if(!worked)future.startMinute=choice.anchor;
+  const collision=newScheduleConflict(candidate,d);
+  if(collision){error(`This edit would overlap “${collision.a.title}” and “${collision.b.title}”. Adjust the later session start or use a shorter duration.`);return;}
+  if(!b.done&&b.minutes!==minutes){
+   const used=Math.max(0,b.minutes*60000-b.remainingMs);b.remainingMs=Math.max(0,minutes*60000-used);
+   if(used>0&&b.remainingMs===0){b.done=true;b.completedAt=Date.now();if(b.lockedSlot)b.lockedSlot.end=b.lockedSlot.start+minutes;}
+  }
+  Object.assign(b,{title,minutes:b.done&&$('blockMinutes').disabled?b.minutes:minutes,type:worked?b.type:type,output,entryAction});
+  if(pendingMove&&canReorderBlock(index,index+pendingMove))reorderWithAnchors(d,index,index+pendingMove);
+  if(!worked)b.startMinute=choice.anchor;
+ }else{
+  if(d.blocks.length>=MetronCore.MAX_BLOCKS){error('A daily plan can contain up to 160 intervals.');return;}
+  const choice=ensureStartChoice('block',minutes,d.blocks);if(choice.error){error(choice.error);return;}
+  const noPending=d.blocks.every(b=>b.done),b=freshBlock({title,minutes,type,output,entryAction});b.startMinute=choice.anchor;d.blocks.push(b);
+  if(!d.selectedId||noPending||getSelected()?.done){d.selectedId=b.id;expandedBlockId=null;}
+ }
+ save();$('blockDialog').close();renderBlocks();renderTimer();renderStats();toast(editId?'Block updated. Recorded time is unchanged.':'Block added at the chosen time. Press Start when ready.');
+}
+async function deleteEditedBlock(){const workspace=state,date=currentDate,d=getDay(),b=d.blocks.find(x=>x.id===editId);if(!b)return;const ok=await confirmAction('Delete this block?',`“${b.title}” and its recorded time will be removed from this day.`,'Delete');if(!ok||state!==workspace||date!==currentDate)return;if(runningFor(b))pauseTimer(true);d.blocks=d.blocks.filter(x=>x.id!==b.id);if(d.selectedId===b.id)d.selectedId=(d.blocks.find(x=>!x.done)||d.blocks[0])?.id||null;save();$('blockDialog').close();renderDaily();toast('Block deleted.');}
+function confirmAction(title,message,accept='Continue'){
+ return new Promise(resolve=>{
+  const dialog=$('confirmDialog');if(dialog.open){resolve(false);return;}
+  $('confirmTitle').textContent=title;$('confirmMessage').textContent=message;$('confirmAccept').textContent=accept;
+  let finished=false;
+  function done(value){
+   if(finished)return;finished=true;
+   $('confirmAccept').removeEventListener('click',yes);$('confirmCancel').removeEventListener('click',no);dialog.removeEventListener('cancel',cancel);dialog.removeEventListener('close',closed);
+   if(dialog.open)dialog.close();resolve(value);
+  }
+  const yes=()=>done(true),no=()=>done(false),cancel=e=>{e.preventDefault();done(false);},closed=()=>done(false);
+  $('confirmAccept').addEventListener('click',yes);$('confirmCancel').addEventListener('click',no);dialog.addEventListener('cancel',cancel);dialog.addEventListener('close',closed);
+  dialog.showModal();$('confirmCancel').focus();
+ });
+}
+function toggleFocus(){
+ const dialog=$('designFocusDialog');
+ if(dialog.open){dialog.close();return;}
+ document.body.classList.add('focus-mode');
+ $('focusViewButton').setAttribute('aria-label','Exit focus view');
+ $('focusViewButton').title='Exit focus view';
+ $('focusViewButton').innerHTML=icon('collapse');
+ mountDesignTimer();dialog.showModal();$('timerToggle').focus();
+}
+function exportWorkspace(){const copy=JSON.parse(JSON.stringify(state));settleTimer({forcePause:true,target:copy});settleEntry({forcePause:true,target:copy});copy.exportedAt=new Date().toISOString();const blob=new Blob([JSON.stringify(copy,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`metron-backup-${dateKey()}.json`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('Backup exported. It contains your full workspace.');}
+async function importWorkspace(event){const input=event.target,file=input.files?.[0];if(!file)return;try{if(file.size>12*1024*1024)throw new Error('The backup is too large (maximum 12 MB).');const imported=normalizeState(JSON.parse(await file.text()));settleTimer({forcePause:true,target:imported});settleEntry({forcePause:true,target:imported});const ok=await confirmAction('Replace your workspace?','This replaces all current plans, notes, and recorded time with the backup. Export your current workspace first to keep a separate copy.','Restore backup');if(!ok)return;state=imported;saveBlocked=false;recoveryRaw='';systemDirty=false;editId=null;expandedBlockId=null;currentDate=dateKey();calendarMonth=currentDate.slice(0,7)+'-01';weekStart=monday(currentDate);getDay();save();$('dataDialog').close();setView('daily');renderWorkspaceNotice();toast('Workspace restored. All timers are paused.');}catch(e){toast(e instanceof SyntaxError?'The selected file is not valid JSON.':e.message||'The backup could not be read.');}finally{input.value='';}}
+async function clearWorkspace(){const ok=await confirmAction('Clear all saved work?','Every plan, handover, parked idea, and recorded timer in your account will be removed and synced to your other devices. Export a backup first to keep your work.','Clear workspace');if(!ok)return;state=freshState();saveBlocked=false;recoveryRaw='';systemDirty=false;editId=null;expandedBlockId=null;currentDate=dateKey();calendarMonth=currentDate.slice(0,7)+'-01';weekStart=monday(currentDate);getDay();save();$('dataDialog').close();setView('daily');renderWorkspaceNotice();toast('Workspace cleared. The starter plan is ready.');}
+function tick(){
+ window.Metron?.tick();
+ if(ThesisCloud.locked)return;
+ if(dateKey()!==observedWallDate){lastWallDate=observedWallDate;observedWallDate=dateKey();renderWorkspaceNotice();$('todayButton').disabled=currentDate===dateKey();}
+ if($('blockDialog').open)updateStartChooser('block');if($('libraryDialog').open)updateStartChooser('sequence');
+ const endingEntry=sessionAlarmInfo(state.entryTimer,'entry'),endingBlock=sessionAlarmInfo(state.timer);
+ const entryFinished=settleEntry();if(entryFinished){finishSessionSound(endingEntry);save();renderEntry();renderHabits();renderTimer();signalSessionEnd(endingEntry);toast('Entry timer ended. Confirm the action only if you did it.');}
+ const finished=settleTimer();if(finished){finishSessionSound(endingBlock);save();renderBlocks();renderStats();if(currentView==='weekly')renderWeekly();signalSessionEnd(endingBlock,finished);toast(finished.type==='break'?'Break complete. Start the next block when you are ready.':`Session complete: ${finished.title}. Take a moment before moving on.`);}
+ // Avoid replacing a focused button during a keyboard press; update only dynamic values.
+ const b=getSelected(),ms=b?remaining(b):0,isRunning=runningFor(b);$('timerDigits').textContent=b?clock(ms):'00:00';
+ const progress=b?b.done?100:Math.min(100,Math.max(0,(1-ms/(b.minutes*60000))*100)):0;$('timerRing').style.setProperty('--progress',`${progress}%`);$('timerRing').setAttribute('aria-valuenow',String(Math.round(progress)));
+ if(finished)renderTimer();$('runningPill').hidden=!state.timer;if(state.timer)$('runningText').textContent=clock(Math.max(0,state.timer.deadline-Date.now()));
+ if(isRunning)document.title=`${clock(ms)} · ${b.title} — Metron`;updateInlineTimer();renderStats();if(currentView==='weekly')renderWeeklyStats();tickEntryUI();syncSessionAlarm();renderSoundControls();renderSessionNotice();
+}
+/* Habit UI and entry timer. Expiring a timer NEVER confirms a behaviour.
+   Entry time is stored separately and is not counted again as focus time. */
+let entryContext=null,systemDirty=false;
+function getHabit(key=currentDate){const d=getDay(key);return d.habit||(d.habit=freshHabit(state.routine.entryMinutes));}
+function scheduleDays(key=dateKey(),routine=state.routine){const revisions=routine.schedule.filter(x=>x.from<=key);return (revisions[revisions.length-1]||routine.schedule[0]).days;}
+function isPlanned(key){const h=state.days[key]?.habit;if(h?.mode==='rest')return false;if(h?.mode==='work')return true;return key>=state.routine.startedOn&&scheduleDays(key).includes(dateObj(key).getDay());}
+function hasCheckIn(key){return !!state.days[key]?.habit?.confirmedAt&&key<=dateKey();}
+function habitStatus(key){
+ if(key>dateKey())return {class:'future',label:'Future plan',mark:'·'};
+ if(hasCheckIn(key))return {class:'checked',label:'Checked in',mark:'✓'};
+ if(key<state.routine.startedOn)return {class:'untracked',label:'Before tracking began',mark:'·'};
+ if(!isPlanned(key))return {class:'rest',label:'Rest / time off',mark:'—'};
+ return key===dateKey()?{class:'pending',label:'Not checked in yet',mark:'○'}:{class:'unlogged',label:'No check-in recorded',mark:'·'};
+}
+function routineRun(asOf=currentDate){
+ let n=0,k=asOf>dateKey()?dateKey():asOf;
+ if(k===dateKey()&&!hasCheckIn(k))k=shiftDate(k,-1);
+ for(let i=0;i<2000&&k>=state.routine.startedOn;i++,k=shiftDate(k,-1)){if(!isPlanned(k))continue;if(!hasCheckIn(k))break;n++;}return n;
+}
+function previousPlanned(key){for(let i=1,k=shiftDate(key,-1);i<=2000&&k>=state.routine.startedOn;i++,k=shiftDate(k,-1))if(isPlanned(k))return k;return null;}
+function currentEntryAction(){const b=getSelected();return b&&FOCUS_TYPES.has(b.type)&&b.entryAction?.trim()?b.entryAction.trim():state.routine.action;}
+function cueText(){const r=state.routine;return `After I ${r.cue}${r.time?' · usually '+r.time:''}${r.location?' · '+r.location:''}`;}
+function renderHabits(){
+ const h=getHabit(),r=state.routine,done=hasCheckIn(currentDate),future=currentDate>dateKey(),planned=isPlanned(currentDate);
+ $('identitySummary').textContent=r.identity;$('editSystem').firstChild.textContent=r.configured?'Edit your system ':'Personalise the defaults ';
+ $('cueSummary').textContent=cueText();$('tinyActionSummary').textContent=currentEntryAction();
+ $('habitBadge').textContent=done?'SHOWED UP':future?'FUTURE PLAN':!planned?'REST IS PLANNED':`${h.entryMinutes}-MINUTE ENTRY`;
+ document.querySelector('.habit-card').classList.toggle('confirmed',done);
+ $('prepChecks').innerHTML=r.prep.map((text,i)=>text?`<label class="prep-chip"><input type="checkbox" data-prep="${i}" ${h.prep[i]?'checked':''}>${escapeHtml(text)}</label>`:'').join('');
+ $('startTiny').disabled=currentDate!==dateKey();$('logTiny').disabled=future;$('logTiny').hidden=done;$('undoTiny').hidden=!done;
+ $('startTinyLabel').textContent=state.entryTimer?.date===currentDate?'Return':done?'Start again':h.remainingMs>0&&h.remainingMs<h.entryMinutes*60000?'Resume':'Start small';
+ $('habitNote').textContent=done?`Check-in recorded${h.evidence?': '+h.evidence:'.' } A check-in is not a finished output.`:future?'Plan ahead here. You can record the action on that day.':currentDate!==dateKey()?'You can record a past action using “I already did it”. Timers are for today.':!planned?'No check-in is expected on a rest day. Working anyway is optional.':'Do the action, then record it. A running timer alone is not a check-in.';
+ $('dayMode').value=h.mode;$('dayModeHint').textContent=planned?'Included in planned-day counts.':'Rest does not break your planned-day run.';
+ $('resetReady').checked=h.resetReady;$('frictionToday').value=h.friction;
+ const previous=previousPlanned(currentDate),recover=currentDate===dateKey()&&planned&&!done&&!!previous&&!hasCheckIn(previous);
+ $('recoveryBanner').hidden=!recover;if(recover)$('recoveryText').textContent=`No check-in was recorded on ${prettyDate(previous,{weekday:'short',day:'numeric',month:'short'})}. Resume with the tiny action; no extra work is added.`;
+ renderRhythm();renderPairing();updatePreparationStep();renderExtraHabitChips();updateSageMetrics();renderSegmentWeek();renderMinimalPlan();
+}
+function renderRhythm(){
+ const isMonth=calendarMode==='month',run=routineRun();
+ $('calendarMonthView').setAttribute('aria-pressed',String(isMonth));$('calendarFortnightView').setAttribute('aria-pressed',String(!isMonth));
+ $('calendarWeekdays').hidden=!isMonth;document.querySelector('.calendar-arrows').hidden=!isMonth;
+ let start,count;
+ if(isMonth){const first=dateObj(calendarMonth),offset=(first.getDay()+6)%7,last=new Date(first.getFullYear(),first.getMonth()+1,0);start=shiftDate(calendarMonth,-offset);count=Math.ceil((offset+last.getDate())/7)*7;$('rhythmRange').textContent=prettyDate(calendarMonth,{month:'long',year:'numeric'});}
+ else{start=shiftDate(currentDate,-13);count=14;$('rhythmRange').textContent=`${prettyDate(start,{day:'numeric',month:'short'})} – ${prettyDate(currentDate,{day:'numeric',month:'short'})}`;}
+ $('rhythmRun').textContent=run?`${run} PLANNED-DAY RUN`:'YOUR RHYTHM';
+ $('rhythmGrid').innerHTML=Array.from({length:count},(_,i)=>{
+  const key=shiftDate(start,i);if(!validDate(key))return '<span></span>';
+  return `<button class="rhythm-cell ${isMonth&&key.slice(0,7)!==calendarMonth.slice(0,7)?'outside-month':''}" data-habit-date="${key}"><span class="day-fill" aria-hidden="true"></span>${isMonth?'':`<span class="rhythm-day">${WEEKDAYS[dateObj(key).getDay()]}</span>`}<span class="day-number">${dateObj(key).getDate()}</span><span class="day-time"></span><span class="cell-mark"></span></button>`;
+ }).join('');
+ updateCalendarCells();
+}
+function updateCalendarCells(){
+ const nodes=$('rhythmGrid').querySelectorAll('[data-habit-date]');if(!nodes.length)return;
+ let count=0,total=0;
+ nodes.forEach(el=>{
+  const key=el.dataset.habitDate,s=habitStatus(key),d=state.days[key],ms=showingUpTime(d,key),guide=timeGuideMs(d,key),pct=percentOf(ms,guide),outside=calendarMode==='month'&&key.slice(0,7)!==calendarMonth.slice(0,7);
+  el.className=`rhythm-cell ${s.class} ${key===dateKey()?'today':''} ${outside?'outside-month':''} ${ms>0?'has-time':''}`;
+  el.style.setProperty('--day-fill',pct+'%');el.querySelector('.day-time').textContent=ms>0?calendarMinutes(ms):s.class==='rest'?'rest':key>dateKey()?'·':'0m';
+  el.querySelector('.cell-mark').textContent=hasCheckIn(key)?'✓':s.class==='rest'?'—':'';
+  const label=`${prettyDate(key,{weekday:'long',day:'numeric',month:'long',year:'numeric'})}: ${duration(ms)} recorded, ${duration(guide)} guide. ${s.label}.`;
+  el.title=label;el.setAttribute('aria-label',label);if(key===currentDate)el.setAttribute('aria-current','date');else el.removeAttribute('aria-current');
+  if(!outside){total+=ms;if(hasCheckIn(key))count++;}
+ });
+ $('rhythmSummary').textContent=`${count} check-in${count===1?'':'s'} · ${duration(total)} recorded in this view. Minutes show recorded effort, not the quality of the work.`;
+}
+
+function renderPairing(){
+ const b=getSelected(),done=!!b?.done&&FOCUS_TYPES.has(b.type),r=state.routine;
+ const text=done?r.reward:r.enjoyment;$('workPairing').hidden=!text||!b||!FOCUS_TYPES.has(b.type);$('workPairing').classList.toggle('reward-visible',done);
+ $('workPairing').innerHTML=`<b>${done?'YOUR PLANNED REWARD':'ENJOY WHILE YOU WORK'}</b>${escapeHtml(text)}`;
+}
+function renderWeeklyHabits(){
+ let expected=0,checked=0,extra=0,ready=0;const friction={};
+ for(let i=0;i<7;i++){
+  const key=shiftDate(weekStart,i),d=state.days[key],has=hasCheckIn(key);if(key>dateKey())continue;
+  if(isPlanned(key)&&(key<dateKey()||has)){expected++;if(has)checked++;}else if(has)extra++;
+  if(d?.habit?.resetReady)ready++;if(d?.habit?.friction)friction[d.habit.friction]=(friction[d.habit.friction]||0)+1;
+ }
+ $('weekHabitCount').textContent=`${checked} / ${expected}`;$('weekResetCount').textContent=`${ready} day${ready===1?'':'s'}`;
+ $('weekHabitNote').textContent=(expected?'Elapsed planned days. Today counts after check-in.':'No elapsed planned days yet.')+(extra?` Plus ${extra} optional check-in${extra===1?'':'s'}.`:'');
+ const top=Object.entries(friction).filter(([key])=>key!=='clear').sort((a,b)=>b[1]-a[1])[0];
+ const advice={unclear:'Write the exact first action in the handover, and leave the relevant file ready.',large:'Shrink the entry to one sentence or one concrete inspection. Keep the full deliverable separate.',distraction:'Make the distraction harder to reach before starting: put the phone away or close email.',energy:'Try a shorter focus block or fewer blocks. Keep a genuinely small entry and planned rest.',cue:'Move the cue to a reliable event in your day. The usual time is editable.',other:'Use the handover notes to choose one practical change for the next planned day.'};
+ $('weekSuggestion').textContent=top?`Most recorded obstacle: ${FRICTION_LABELS[top[0]].toLowerCase()} (${top[1]} day${top[1]===1?'':'s'}). ${advice[top[0]]}`:friction.clear?'No starting obstacle was reported on the logged days. Keep what fits; there is no automatic increase in block length.':'Record a starting obstacle in your handover. Use the review to change one part of the routine, not to add more tasks.';
+ document.querySelectorAll('[data-week-habit]').forEach(el=>{const s=habitStatus(el.dataset.weekHabit);el.textContent=`${s.mark} ${s.label}`;el.className=`table-habit ${s.class}`;});
+}
+function settleEntry({forcePause=false,target=state}={}){
+ const t=target.entryTimer;if(!t)return null;const h=target.days[t.date]?.habit;
+ if(!h){target.entryTimer=null;return null;}
+ const now=Date.now();if(!forcePause&&now<t.deadline)return null;
+ const elapsed=liveElapsed(t,now);h.entryTrackedMs+=elapsed;h.remainingMs=Math.max(0,t.deadline-t.startedAt-elapsed);target.entryTimer=null;
+ return h.remainingMs<=0?t.date:null;
+}
+function pauseEntry(){if(!state.entryTimer)return;settleEntry({forcePause:true});save();}
+function openEntry(start=false){
+ if(currentDate>dateKey()){toast('Future days are for planning. Record the action when that day arrives.');return;}
+ if(start&&currentDate!==dateKey()){toast('Entry timers run on today’s plan only.');return;}
+ if(document.body.classList.contains('focus-mode'))toggleFocus();
+ if(state.timer)pauseTimer(true);
+ if(state.entryTimer&&state.entryTimer.date!==currentDate)pauseEntry();
+ entryContext={date:currentDate,action:currentEntryAction()};$('entryEvidence').value=getHabit().evidence;
+ if(!$('entryDialog').open)$('entryDialog').showModal();
+ if(start&&!state.entryTimer)toggleEntry();else renderEntry();renderTimer();tickEntryUI();
+}
+function renderEntry(){
+ if(!entryContext)return;const h=getHabit(entryContext.date),running=state.entryTimer?.date===entryContext.date,done=hasCheckIn(entryContext.date);
+ $('entryAction').textContent=entryContext.action;$('entryCue').textContent=cueText();$('entryModeLabel').textContent=done?'ALREADY CHECKED IN':`${h.entryMinutes}-MINUTE ENTRY`;
+ $('entryClock').textContent=clock(running?Math.max(0,state.entryTimer.deadline-Date.now()):h.remainingMs);
+ $('entryToggle').textContent=running?'Pause entry timer':h.remainingMs===0?'Restart entry timer':h.remainingMs<h.entryMinutes*60000?'Resume entry timer':'Start entry timer';
+ $('entryToggle').disabled=entryContext.date!==dateKey();
+ $('entryTimerHint').textContent=h.remainingMs===0&&!running?'The timer ended. Record the action only if you actually did it.':'The timer is optional. You may finish the action before the countdown ends.';
+ $('entrySuccess').hidden=!done;$('entryContinue').textContent=done?'Continue to focus':'I did it — continue to focus';$('entryStop').textContent=done?'Done for now':'I did it — stop here';
+ $('entryContinue').disabled=entryContext.date!==dateKey();
+}
+function toggleEntry(){
+ if(!entryContext||entryContext.date!==dateKey())return;
+ const h=getHabit(entryContext.date);
+ if(state.entryTimer){pauseEntry();}else{if(state.timer)pauseTimer(true);if(h.remainingMs<=0)h.remainingMs=h.entryMinutes*60000;const now=Date.now();state.entryTimer={date:entryContext.date,startedAt:now,deadline:now+h.remainingMs};armSessionAudio();save();}
+ renderEntry();renderTimer();renderHabits();tickEntryUI();
+}
+function closeEntry(){pauseEntry();if($('entryDialog').open)$('entryDialog').close();entryContext=null;renderTimer();renderHabits();tickEntryUI();}
+function finishEntry(continueFocus=false){
+ if(!entryContext||entryContext.date>dateKey())return;
+ const key=entryContext.date,h=getHabit(key);pauseEntry();
+ if(!h.confirmedAt){h.confirmedAt=Date.now();h.action=entryContext.action;h.evidence=$('entryEvidence').value.trim().slice(0,300);}
+ save();closeEntry();toast('Action recorded. One check-in, separate from your work output.');
+ if(continueFocus&&key===dateKey()){
+  const d=getDay(),b=getSelected();const candidate=b&&!b.done&&FOCUS_TYPES.has(b.type)?b:d.blocks.find(x=>!x.done&&FOCUS_TYPES.has(x.type));
+  if(candidate){selectBlock(candidate.id);toggleTimer();}else{toast('Check-in recorded. Add or reopen a focus block when you are ready.');}
+ }
+}
+async function undoHabit(){
+ const ok=await confirmAction('Undo this check-in?','Only the habit check-in is removed. Your blocks, focus time, and deliverable are kept.','Undo check-in');if(!ok)return;
+ const h=getHabit();h.confirmedAt=null;h.action='';h.evidence='';save();renderHabits();toast('Habit check-in removed. Thesis work is unchanged.');
+}
+function tickEntryUI(){
+ const t=state.entryTimer;document.body.classList.toggle('entry-active',!!t);
+ if(t){const text=clock(Math.max(0,t.deadline-Date.now()));$('runningPill').hidden=false;$('runningText').textContent=text;document.title=`${text} · Tiny action — Metron`;if($('entryDialog').open&&entryContext?.date===t.date)$('entryClock').textContent=text;}
+}
+function renderSystem(){
+ if(systemDirty)return;
+ const r=state.routine;systemDirty=false;
+ for(const [id,key]of [['habitIdentity','identity'],['habitCue','cue'],['habitTime','time'],['habitLocation','location'],['habitAction','action'],['habitMinutes','entryMinutes'],['habitEnjoyment','enjoyment'],['habitReward','reward']])$(id).value=r[key];
+ $('habitPrep1').value=r.prep[0];$('habitPrep2').value=r.prep[1];
+ syncAllHabitChoices();setGoalControls('habitTimeGoal',r.timeGoalMinutes);$('starterFeedback').hidden=true;document.querySelectorAll('[data-routine-pack]').forEach(el=>el.classList.remove('active'));
+ $('weekdayPicker').innerHTML=[1,2,3,4,5,6,0].map(day=>`<label><input type="checkbox" value="${day}" ${scheduleDays().includes(day)?'checked':''} aria-label="${['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][day]}"><span>${WEEKDAYS[day]}</span></label>`).join('');
+ $('systemError').hidden=true;$('systemSaveHint').textContent=r.configured?'Changes take effect after you save. Existing focus blocks keep their lengths.':'Defaults are ready to use. Change only what will help.';
+}
+function saveSystem(event){
+ event.preventDefault();const identity=$('habitIdentity').value.trim(),cue=$('habitCue').value.trim(),action=$('habitAction').value.trim();
+ const days=[...$('weekdayPicker').querySelectorAll('input:checked')].map(el=>Number(el.value)).sort();
+ if(!identity||!cue||!action){$('systemError').textContent='Set an identity, an existing cue, and a small entry action.';$('systemError').hidden=false;return;}
+ const goal=readGoalControls('habitTimeGoal');if(goal===false){$('systemError').textContent='Use a whole-number time guide between 1 and 1,440 minutes.';$('systemError').hidden=false;return;}
+ pauseEntry();const r=state.routine;r.configured=true;r.timeGoalMinutes=goal;
+ for(const [id,key]of [['habitIdentity','identity'],['habitCue','cue'],['habitTime','time'],['habitLocation','location'],['habitAction','action'],['habitEnjoyment','enjoyment'],['habitReward','reward']])r[key]=$(id).value.trim();
+ r.entryMinutes=Number($('habitMinutes').value)===1?1:2;r.prep=[$('habitPrep1').value.trim(),$('habitPrep2').value.trim()];
+ if(JSON.stringify(scheduleDays())!==JSON.stringify(days)){r.schedule=r.schedule.filter(x=>x.from!==dateKey());r.schedule.push({from:dateKey(),days});r.schedule.sort((a,b)=>a.from.localeCompare(b.from));}
+ const h=getHabit(dateKey());if(!h.entryTrackedMs&&!h.confirmedAt){h.entryMinutes=r.entryMinutes;h.remainingMs=r.entryMinutes*60000;}
+ systemDirty=false;save();$('systemError').hidden=true;setDate(dateKey());setView('daily');window.scrollTo({top:0,behavior:'smooth'});toast('System saved. Your full focus blocks are unchanged.');
+}
+function bindHabits(){
+ $('systemTab').addEventListener('click',()=>setView('system'));
+ for(const id of ['editSystem','adjustSystem'])$(id).addEventListener('click',()=>{setView('system');window.scrollTo({top:0,behavior:'smooth'});});
+ $('cancelSystem').addEventListener('click',()=>{systemDirty=false;setDate(dateKey());setView('daily');});
+ $('systemForm').addEventListener('submit',saveSystem);$('systemForm').addEventListener('input',()=>{systemDirty=true;$('systemSaveHint').textContent='Unsaved changes — use “Save my system” to apply them.';});
+ $('startTiny').addEventListener('click',()=>openEntry(true));$('recoveryStart').addEventListener('click',()=>openEntry(true));$('logTiny').addEventListener('click',()=>openEntry(false));$('undoTiny').addEventListener('click',undoHabit);
+ $('entryToggle').addEventListener('click',toggleEntry);$('entryContinue').addEventListener('click',()=>finishEntry(true));$('entryStop').addEventListener('click',()=>finishEntry(false));$('closeEntry').addEventListener('click',closeEntry);
+ $('entryDialog').addEventListener('cancel',e=>{e.preventDefault();closeEntry();});
+ $('prepChecks').addEventListener('change',e=>{if(e.target.matches('[data-prep]')){getHabit().prep[Number(e.target.dataset.prep)]=e.target.checked;save();}});
+ $('dayMode').addEventListener('change',e=>{getHabit().mode=e.target.value;save();renderHabits();});
+ $('resetReady').addEventListener('change',e=>{getHabit().resetReady=e.target.checked;save();});$('frictionToday').addEventListener('change',e=>{getHabit().friction=e.target.value;save();});
+ $('rhythmGrid').addEventListener('click',e=>{const el=e.target.closest('[data-habit-date]');if(el)setDate(el.dataset.habitDate);});
+ for(const id of ['methodButton','footerMethod'])$(id).addEventListener('click',()=>$('methodDialog').showModal());$('closeMethod').addEventListener('click',()=>$('methodDialog').close());
+
+}
+
+/* Version 3 additions: choices, sequence builder, separate time guide, and calendar fill.
+   Minutes never imply a check-in, a completed block, or a deliverable. */
+function normalizeTimeGoal(value){return Number.isInteger(value)&&value>=1&&value<=1440?value:null;}
+function normalizeManualSessions(raw,key){
+ if(!Array.isArray(raw)||key>dateKey())return [];
+ return raw.slice(0,1000).filter(x=>x&&typeof x.ms==='number'&&Number.isFinite(x.ms)&&x.ms>0).map(x=>({id:uid(),ms:finiteNumber(x.ms,1,720*60000,0),label:cleanText(x.label,180).trim()||'Untimed focused work',createdAt:finiteNumber(x.createdAt,0,Date.now(),Date.now())}));
+}
+function manualFocusTime(d){return (d?.manualSessions||[]).reduce((sum,x)=>sum+x.ms,0);}
+function tinyTime(d,key){return (d?.habit?.entryTrackedMs||0)+(state.entryTimer?.date===key?liveElapsed(state.entryTimer):0);}
+function showingUpTime(d,key){return d?focusTime(d,key)+tinyTime(d,key):0;}
+function timeGuideMs(d,key){
+ const custom=d?d.timeGoalMinutes:state.routine.timeGoalMinutes;
+ if(normalizeTimeGoal(custom)!==null)return custom*60000;
+ const blocks=d?.blocks||state.template;
+ const planned=blocks.reduce((sum,b)=>sum+(FOCUS_TYPES.has(b.type)?b.minutes:0),0);
+ return Math.max(1,planned||(d?.habit?.entryMinutes||state.routine.entryMinutes))*60000;
+}
+function percentOf(ms,guide){return Math.max(0,Math.min(100,ms/Math.max(1,guide)*100));}
+function calendarMinutes(ms){if(ms<=0)return '0m';if(ms<60000)return '<1m';const m=Math.floor(ms/60000);return m>=1000?duration(ms).replace(' ',''):m+'m';}
+let calendarMode='month',calendarMonth=currentDate.slice(0,7)+'-01';
+function renderTimeProgress(){
+ const d=getDay(),total=showingUpTime(d,currentDate),guide=timeGuideMs(d,currentDate),pct=percentOf(total,guide),tiny=tinyTime(d,currentDate),manual=manualFocusTime(d);
+ $('showingUpAmount').textContent=duration(total);
+ $('timeGuideLabel').textContent=`of ${duration(guide)} ${d.timeGoalMinutes===null?'plan-linked':'daily'} guide`;
+ $('timeBreakdown').textContent=`${duration(tiny)} tiny starts · ${duration(focusTime(d,currentDate))} focused work${manual?' ('+duration(manual)+' manual)':''}`;
+ $('timePercent').textContent=total>0&&pct<1?'<1%':Math.floor(total/guide*100)+'%';
+ $('dailyTimeFill').style.width=pct+'%';
+ $('dailyTimeMeter').setAttribute('aria-valuenow',String(Math.round(pct*10)/10));
+ $('dailyTimeMeter').setAttribute('aria-valuetext',`${duration(total)} recorded against a ${duration(guide)} guide`);
+ $('timeProgressNote').textContent=currentDate>dateKey()?'A future plan. Time can be recorded on that day.':!isPlanned(currentDate)?'Rest day: the guide is optional. No catch-up work is expected.':total>=guide?'Guide reached. Extra time stays recorded; more is not automatically better.':'Time is feedback, not a test. Your tiny action still counts on its own.';
+ $('openTimeLog').disabled=currentDate>dateKey();updateMinimalTime();
+}
+function renderPhoneReminder(){
+ const b=getSelected();$('phoneFocus').hidden=!b;
+ $('phoneFocusTitle').textContent=b?.type==='break'?'Keep this break phone-free.':'Do not check your phone!';
+ $('phoneFocusNote').textContent=b?.type==='break'?'Stand up, stretch, get water. Let the task rest.':b?.done?'Save your result. Take the break you planned.':'Out of reach. Notifications off. Stay with this task.';
+}
+function paintWeeklyTime(){
+ document.querySelectorAll('[data-week-time]').forEach(el=>{
+  const key=el.dataset.weekTime,d=state.days[key],ms=showingUpTime(d,key),guide=timeGuideMs(d,key);
+  if(!el.querySelector('.week-time-number'))el.innerHTML='<span class="week-time-number"></span><span class="week-time-guide"></span><div class="week-time-meter" role="progressbar" aria-label="Time toward this day’s guide" aria-valuemin="0" aria-valuemax="100"><span></span></div>';
+  el.querySelector('.week-time-number').textContent=d?duration(ms):'—';el.querySelector('.week-time-guide').textContent='of '+duration(guide);
+  const meter=el.querySelector('.week-time-meter');meter.firstElementChild.style.width=percentOf(ms,guide)+'%';meter.setAttribute('aria-valuenow',String(Math.round(percentOf(ms,guide)*10)/10));meter.setAttribute('aria-valuetext',`${duration(ms)} recorded of ${duration(guide)} guide`);
+ });
+}
+const HABIT_CHOICES={
+ habitIdentity:{required:true,options:[
+  ['Return and finish useful work','I am someone who makes time for what matters.'],
+  ['Write before I feel ready','I am a researcher who writes before the wording feels perfect.'],
+  ['Test one clear hypothesis at a time','I am a researcher who tests one clear hypothesis at a time.'],
+  ['Keep a small, repeatable promise','I am someone who keeps a small, repeatable promise to the project.']]},
+ habitCue:{required:true,options:[
+  ['After I put my coffee on the desk','put my morning coffee on the desk'],
+  ['After I sit down at my work desk','sit down at my work desk'],
+  ['After I finish breakfast','finish breakfast'],
+  ['After I return from lunch','return from lunch']]},
+ habitLocation:{options:[['At my desk','at my desk'],['At the university library','at the university library'],['At my campus workspace','at my campus workspace'],['In a quiet room at home','in a quiet room at home'],['No location prompt','']]},
+ habitEnjoyment:{options:[['Instrumental playlist','my favourite instrumental playlist'],['Coffee or tea, with the phone away','a coffee or tea with my phone out of reach'],['Quiet and noise-cancelling headphones','quiet with my noise-cancelling headphones'],['Daylight and a comfortable workspace','daylight and a comfortable workspace'],['No extra pairing','']]},
+ habitReward:{options:[['A fresh drink outside','Step outside with a fresh drink.'],['A short walk, without the phone','Take a short walk without my phone.'],['Stretch and enjoy a snack','Stretch and enjoy a snack.'],['A quiet screen-free break','Take a quiet, screen-free break.'],['No reward reminder','']]},
+ habitAction:{required:true,options:[['Write one rough sentence','Open my work and take one small step.'],['Read the last paragraph','Open the project and read the last paragraph.'],['Write the next model test','Open the model and write down the next test.'],['Read the handover and open one file','Read yesterday’s next action and open the relevant file.']]},
+ habitPrep1:{options:[['Work file open','Work file open'],['Relevant model and last run ready','Relevant model and last run ready'],['Next action visible on the desk','Next action visible on the desk'],['One paper open, everything else closed','One paper open, everything else closed'],['No preparation checklist item','']]},
+ habitPrep2:{options:[['Phone away; email closed','Phone away; email closed'],['Phone in another room','Phone in another room'],['Phone in a bag; Do Not Disturb on','Phone in a bag; Do Not Disturb on'],['Email, chat and unrelated tabs closed','Email, chat and unrelated tabs closed'],['No extra checklist item','']]}
+};
+const customChoiceDrafts={};
+function buildHabitChoices(){
+ for(const [id,config]of Object.entries(HABIT_CHOICES)){
+  $(id+'Choice').innerHTML=config.options.map(([label],i)=>`<option value="${i}">${escapeHtml(label)}</option>`).join('')+'<option value="other">Other / write your own…</option>';
+  $(id+'Choice').addEventListener('change',()=>{
+   const select=$(id+'Choice'),input=$(id),custom=select.value==='other';
+   if(custom){input.value=customChoiceDrafts[id]??input.value;$(id+'Custom').hidden=false;input.required=!!config.required;input.focus();}
+   else{if(!$(id+'Custom').hidden)customChoiceDrafts[id]=input.value;input.value=config.options[Number(select.value)][1];$(id+'Custom').hidden=true;input.required=false;}
+   markSystemDirty();
+  });
+ }
+}
+function syncHabitChoice(id){
+ const config=HABIT_CHOICES[id],value=$(id).value,index=config.options.findIndex(x=>x[1]===value),isOther=index<0;
+ $(id+'Choice').value=isOther?'other':String(index);$(id+'Custom').hidden=!isOther;$(id).required=isOther&&!!config.required;
+ if(isOther)customChoiceDrafts[id]=value;
+}
+function syncAllHabitChoices(){for(const id of Object.keys(HABIT_CHOICES))syncHabitChoice(id);}
+function markSystemDirty(){systemDirty=true;$('systemSaveHint').textContent='Unsaved changes — use “Save my system” to apply them.';}
+const ROUTINE_PACKS={
+ writing:{name:'Writing day',habitIdentity:'I am a researcher who writes before the wording feels perfect.',habitCue:'put my morning coffee on the desk',habitLocation:'at my desk',habitAction:'Open my work and take one small step.',habitPrep1:'Work file open',habitPrep2:'Phone in another room',habitEnjoyment:'my favourite instrumental playlist',habitReward:'Step outside with a fresh drink.'},
+ analysis:{name:'Analysis day',habitIdentity:'I am a researcher who tests one clear hypothesis at a time.',habitCue:'sit down at my work desk',habitLocation:'at my desk',habitAction:'Open the model and write down the next test.',habitPrep1:'Relevant model and last run ready',habitPrep2:'Phone in a bag; Do Not Disturb on',habitEnjoyment:'quiet with my noise-cancelling headphones',habitReward:'Take a short walk without my phone.'},
+ gentle:{name:'A gentler start',habitIdentity:'I am someone who keeps a small, repeatable promise to the project.',habitCue:'sit down at my work desk',habitLocation:'at my desk',habitAction:'Read yesterday’s next action and open the relevant file.',habitPrep1:'Next action visible on the desk',habitPrep2:'Phone away; email closed',habitEnjoyment:'a coffee or tea with my phone out of reach',habitReward:'Take a quiet, screen-free break.'}
+};
+function applyRoutinePack(key){
+ const pack=ROUTINE_PACKS[key];if(!pack)return;
+ for(const id of Object.keys(HABIT_CHOICES))$(id).value=pack[id];
+ syncAllHabitChoices();$('habitMinutes').value=key==='gentle'?'1':'2';markSystemDirty();
+ document.querySelectorAll('[data-routine-pack]').forEach(el=>el.classList.toggle('active',el.dataset.routinePack===key));
+ $('starterFeedback').hidden=false;$('starterFeedback').textContent=`${pack.name} selected. Your schedule, time guide and focus blocks are unchanged. Save to apply the routine.`;
+}
+function goalControlIds(prefix){return prefix==='habitTimeGoal'?['habitTimeGoal','habitTimeGoalCustom','habitTimeGoalMinutes']:['dayTimeGuide','dayTimeGuideCustom','dayTimeGuideMinutes'];}
+function setGoalControls(prefix,goal){
+ const [selectId,customId,numberId]=goalControlIds(prefix),select=$(selectId);
+ if(goal===null||goal===undefined)select.value='plan';else if([...select.options].some(x=>x.value===String(goal)))select.value=String(goal);else select.value='custom';
+ $(numberId).value=goal||120;$(customId).hidden=select.value!=='custom';$(numberId).required=select.value==='custom';$(numberId).disabled=select.value!=='custom';
+}
+function goalChoiceChanged(prefix){const [selectId,customId,numberId]=goalControlIds(prefix);$(customId).hidden=$(selectId).value!=='custom';$(numberId).required=$(selectId).value==='custom';$(numberId).disabled=$(selectId).value!=='custom';if(!$(customId).hidden)$(numberId).focus();}
+function readGoalControls(prefix){const [selectId,,numberId]=goalControlIds(prefix),value=$(selectId).value;if(value==='plan')return null;const n=Number(value==='custom'?$(numberId).value:value);return normalizeTimeGoal(n)===null?false:n;}
+function openTimeGuide(){
+ setGoalControls('dayTimeGuide',getDay().timeGoalMinutes);$('guideAsDefault').checked=false;$('timeGuideError').hidden=true;
+ $('timeGuideDate').textContent=prettyDate(currentDate,{weekday:'long',day:'numeric',month:'long',year:'numeric'});$('timeGuideDialog').showModal();
+}
+function saveTimeGuide(event){
+ event.preventDefault();const guide=readGoalControls('dayTimeGuide');if(guide===false){$('timeGuideError').textContent='Enter a whole number from 1 to 1,440 minutes.';$('timeGuideError').hidden=false;return;}
+ getDay().timeGoalMinutes=guide;if($('guideAsDefault').checked)state.routine.timeGoalMinutes=guide;
+ save();$('timeGuideDialog').close();renderTimeProgress();renderRhythm();toast('Time guide saved. Check-ins and other days are unchanged.');
+}
+function openTimeLog(){
+ if(currentDate>dateKey()){toast('Time can only be logged for today or a past day.');return;}
+ $('timeLogDate').textContent=prettyDate(currentDate,{weekday:'long',day:'numeric',month:'long',year:'numeric'});$('manualMinutes').value=25;$('manualLabel').value='';$('manualTimeError').hidden=true;renderManualLog();$('timeLogDialog').showModal();
+}
+function renderManualLog(){
+ const logs=getDay().manualSessions||[];
+ $('manualLogList').innerHTML=logs.length?logs.map(x=>`<div class="manual-log-row"><span>${escapeHtml(x.label)}</span><strong>${duration(x.ms)}</strong><button type="button" class="icon-btn" data-remove-time="${escapeHtml(x.id)}" aria-label="Remove time entry: ${escapeHtml(x.label)}">${icon('trash')}</button></div>`).join(''):'<p>No manual entries. Timers are recorded separately and automatically.</p>';
+}
+function saveManualTime(event){
+ event.preventDefault();const mins=Number($('manualMinutes').value);
+ if(currentDate>dateKey()||!Number.isInteger(mins)||mins<1||mins>720){$('manualTimeError').textContent='Use 1–720 whole minutes, for today or a past date.';$('manualTimeError').hidden=false;return;}
+ const d=getDay();d.manualSessions=d.manualSessions||[];if(d.manualSessions.length>=1000){toast('This day has too many manual entries.');return;}
+ d.manualSessions.push({id:uid(),ms:mins*60000,label:$('manualLabel').value.trim().slice(0,180)||'Untimed focused work',createdAt:Date.now()});save();renderStats();renderRhythm();$('timeLogDialog').close();toast('Untimed work recorded. No check-in or output was marked complete.');
+}
+const SINGLE_BLOCKS=[
+ {label:'Writing · 25m',title:'Draft one useful paragraph',type:'writing',minutes:25,output:'Put a rough paragraph into the named project section.',entryAction:'Open my work and take one small step.'},
+ {label:'Figure · 45m',title:'Finish a figure and caption',type:'writing',minutes:45,output:'Save one project figure and draft its caption.',entryAction:'Open the figure and write its main message.'},
+ {label:'Model test · 45m',title:'Run one bounded model test',type:'analysis',minutes:45,output:'Test one hypothesis and record the result.',entryAction:'Open the model and write down the next test.'},
+ {label:'Reading · 15m',title:'Read for one specific question',type:'reading',minutes:15,output:'Answer one question and record its source.',entryAction:'Open the paper and write the question to answer.'},
+ {label:'Handover · 10m',title:'Write tomorrow’s handover',type:'planning',minutes:10,output:'Record the result, blocker and exact next action.',entryAction:'Write the next action in one sentence.'},
+ {label:'Admin · 15m',title:'Batch email and admin',type:'admin',minutes:15,output:'Handle necessary messages without starting new research tasks.',entryAction:''},
+ {label:'Break · 5m',title:'Take a screen-free break',type:'break',minutes:5,output:'Stand up, stretch and get water. Keep the phone away.',entryAction:''}
+];
+const SEQUENCE_PRESETS={pomodoro:{name:'Pomodoro-inspired',work:25,short:5,long:15,rounds:4,every:4,final:true},long:{name:'Longer focus',work:50,short:10,long:20,rounds:2,every:4,final:true},gentle:{name:'Gentle start',work:15,short:5,long:10,rounds:2,every:4,final:true},deep:{name:'Deep work',work:90,short:15,long:20,rounds:2,every:4,final:false}};
+let sequencePreset='pomodoro';
+function openLibrary(){
+ sequenceDate=currentDate;editId=null;freezeWorkedSchedule(getDay());$('libraryError').hidden=true;$('cycleTask').value='';$('cycleAsDefault').checked=false;
+ const mode=getDay().blocks.some(b=>hasWorked(b))?'append':'replace';document.querySelector(`[name="sequenceApply"][value="${mode}"]`).checked=true;
+ chooseSequencePreset(sequencePreset);setupStartChooser('sequence');$('libraryDialog').showModal();
+}
+function chooseSequencePreset(key){
+ const p=SEQUENCE_PRESETS[key];if(!p)return;sequencePreset=key;
+ for(const [id,prop]of [['cycleWork','work'],['cycleShort','short'],['cycleLong','long'],['cycleRounds','rounds'],['cycleEvery','every']])$(id).value=p[prop];$('cycleFinalBreak').checked=p.final;
+ document.querySelectorAll('[data-sequence]').forEach(el=>{el.classList.toggle('active',el.dataset.sequence===key);el.setAttribute('aria-pressed',String(el.dataset.sequence===key));});$('sequenceModeLabel').textContent=p.name+' preset';renderSequencePreview();
+}
+function sequenceSpec(){
+ const work=Number($('cycleWork').value),short=Number($('cycleShort').value),long=Number($('cycleLong').value),rounds=Number($('cycleRounds').value),every=Number($('cycleEvery').value),type=$('cycleType').value;
+ if(![[work,1,360],[short,1,120],[long,1,120],[rounds,1,12],[every,1,12]].every(([n,min,max])=>Number.isInteger(n)&&n>=min&&n<=max)||!FOCUS_TYPES.has(type))return null;
+ const output=$('cycleTask').value.trim().slice(0,500)||'Move one small part of today’s deliverable forward.',arr=[];
+ const entries={writing:'Open my work and take one small step.',analysis:'Open the model and write down the next test.',reading:'Open one relevant source and write the question to answer.',planning:'Write the first action for this block.'};
+ for(let i=1;i<=rounds;i++){
+  arr.push({title:`${TYPE_LABELS[type].split(' / ')[0]} focus · ${i} of ${rounds}`,type,minutes:work,output,entryAction:entries[type]});
+  if(i<rounds||$('cycleFinalBreak').checked){const isLong=i%every===0;arr.push({title:`${isLong?'Long':'Short'} break · after round ${i}`,type:'break',minutes:isLong?long:short,output:isLong?'Step away from the desk. Walk, stretch or eat. Keep it phone-free.':'Stand up, stretch and get water. Do not check your phone.',entryAction:''});}
+ }
+ return arr;
+}
+function renderSequencePreview(custom=false){
+ if(custom){$('sequenceModeLabel').textContent='Custom sequence';document.querySelectorAll('[data-sequence]').forEach(el=>{el.classList.remove('active');el.setAttribute('aria-pressed','false');});}
+ const seq=sequenceSpec();$('libraryError').hidden=true;
+ if(!seq){$('sequenceTotal').textContent='Set valid whole-minute durations.';$('sequenceTimeline').innerHTML='';return;}
+ const f=seq.filter(b=>FOCUS_TYPES.has(b.type)).reduce((s,b)=>s+b.minutes,0),rest=seq.filter(b=>b.type==='break').reduce((s,b)=>s+b.minutes,0);
+ $('sequenceTotal').textContent=`${duration(f*60000)} focus · ${duration(rest*60000)} breaks`;
+ $('sequenceTimeline').innerHTML=seq.map(b=>`<div class="sequence-unit ${b.type==='break'?'break-unit':''}" title="${escapeHtml(b.title)}: ${b.minutes} minutes"><strong>${b.minutes}m</strong><small>${b.type==='break'?'break':'focus'}</small></div>`).join('');
+}
+async function applySequence(event){
+ event.preventDefault();if(sequenceSubmitting)return;
+ const fail=message=>{$('libraryError').textContent=message;$('libraryError').hidden=false;};
+ if(sequenceDate!==currentDate){fail('The selected day changed. Reopen the block library.');return;}
+ const seq=sequenceSpec();if(!seq){fail('Check the durations and rounds. Use whole numbers within the displayed limits.');return;}
+ const workspace=state,date=currentDate,d=getDay(),mode=document.querySelector('[name="sequenceApply"]:checked').value;
+ freezeWorkedSchedule(d);let preserved=mode==='append'?d.blocks:d.blocks.filter(b=>hasWorked(b)||b.activityId);
+ if(preserved.length+seq.length>MetronCore.MAX_BLOCKS){fail(`This would make ${preserved.length+seq.length} blocks. Use fewer rounds or remove an untouched block (maximum 160).`);return;}
+ let choice=ensureStartChoice('sequence',seq.reduce((s,b)=>s+b.minutes,0),preserved);if(choice.error){fail(choice.error);return;}
+ sequenceSubmitting=true;const submit=$('libraryForm').querySelector('button[type="submit"]');submit.disabled=true;
+ try{
+  if(mode==='replace'&&d.blocks.length>preserved.length){
+   const ok=await confirmAction('Replace the untouched blocks?',`${d.blocks.length-preserved.length} unstarted block(s) will be replaced. ${preserved.length} completed or started block(s), their schedule and recorded time will be kept.`,'Replace untouched');
+   if(!ok)return;
+  }
+  if(state!==workspace||date!==currentDate||!$('libraryDialog').open)return;
+  // Re-read Start now at confirmation, not at the time the dialog opened.
+  choice=ensureStartChoice('sequence',seq.reduce((s,b)=>s+b.minutes,0),preserved);if(choice.error){fail(choice.error);return;}
+  if(state.timer)pauseTimer(true);pauseEntry();freezeWorkedSchedule(d);preserved=mode==='append'?d.blocks:d.blocks.filter(b=>hasWorked(b)||b.activityId);
+  const added=seq.map(freshBlock);added[0].startMinute=choice.anchor;d.blocks=[...preserved,...added];d.selectedId=added[0].id;expandedBlockId=null;
+  if($('cycleAsDefault').checked)state.template=seq;
+  save();$('libraryDialog').close();renderDaily();toast('Sequence added at the chosen start. Earlier work is kept; each timer starts only when you choose.');
+ }finally{sequenceSubmitting=false;submit.disabled=false;}
+}
+function applySinglePreset(index){const b=SINGLE_BLOCKS[index];if(!b)return;$('blockTitle').value=b.title;$('blockMinutes').value=b.minutes;$('blockType').value=b.type;$('blockOutput').value=b.output;$('blockEntry').value=b.entryAction;}
+function moveCalendarMonth(offset){
+ const d=dateObj(calendarMonth);d.setMonth(d.getMonth()+offset);const key=dateKey(d);if(!validDate(key))return;calendarMonth=key;renderRhythm();
+}
+function bindUpgrades(){
+ buildHabitChoices();
+ document.querySelectorAll('[data-routine-pack]').forEach(el=>el.addEventListener('click',()=>applyRoutinePack(el.dataset.routinePack)));
+ $('habitTimeGoal').addEventListener('change',()=>{goalChoiceChanged('habitTimeGoal');markSystemDirty();});
+ $('editTimeGuide').addEventListener('click',openTimeGuide);$('dayTimeGuide').addEventListener('change',()=>goalChoiceChanged('dayTimeGuide'));$('timeGuideForm').addEventListener('submit',saveTimeGuide);
+ for(const id of ['closeTimeGuide','cancelTimeGuide'])$(id).addEventListener('click',()=>$('timeGuideDialog').close());
+ $('openTimeLog').addEventListener('click',openTimeLog);$('closeTimeLog').addEventListener('click',()=>$('timeLogDialog').close());$('timeLogForm').addEventListener('submit',saveManualTime);
+ $('manualLogList').addEventListener('click',async e=>{const btn=e.target.closest('[data-remove-time]');if(!btn)return;const d=getDay(),log=d.manualSessions?.find(x=>x.id===btn.dataset.removeTime);if(!log)return;const ok=await confirmAction('Remove this time entry?',`${duration(log.ms)} for “${log.label}” will be removed. Timers, check-ins and outputs will not change.`,'Remove entry');if(ok){d.manualSessions=d.manualSessions.filter(x=>x.id!==log.id);save();renderManualLog();renderStats();renderRhythm();}});
+ $('calendarMonthView').addEventListener('click',()=>{calendarMode='month';calendarMonth=currentDate.slice(0,7)+'-01';renderRhythm();});
+ $('calendarFortnightView').addEventListener('click',()=>{calendarMode='fortnight';renderRhythm();});$('calendarPrev').addEventListener('click',()=>moveCalendarMonth(-1));$('calendarNext').addEventListener('click',()=>moveCalendarMonth(1));$('calendarNow').addEventListener('click',()=>{calendarMonth=dateKey().slice(0,7)+'-01';renderRhythm();});
+ $('openBlockLibrary').addEventListener('click',openLibrary);for(const id of ['closeLibrary','cancelLibrary'])$(id).addEventListener('click',()=>$('libraryDialog').close());
+ $('sequencePresets').addEventListener('click',e=>{const b=e.target.closest('[data-sequence]');if(b)chooseSequencePreset(b.dataset.sequence);});
+ for(const id of ['cycleWork','cycleShort','cycleLong','cycleRounds','cycleEvery','cycleType','cycleFinalBreak'])$(id).addEventListener('input',()=>renderSequencePreview(true));
+ $('libraryForm').addEventListener('submit',applySequence);
+ $('blockQuickChoices').innerHTML=SINGLE_BLOCKS.map((b,i)=>`<button type="button" class="quick-chip" data-single-preset="${i}">${escapeHtml(b.label)}</button>`).join('');
+ $('blockQuickChoices').addEventListener('click',e=>{const b=e.target.closest('[data-single-preset]');if(b)applySinglePreset(Number(b.dataset.singlePreset));});
+ $('durationChips').addEventListener('click',e=>{const b=e.target.closest('[data-minutes]');if(b)$('blockMinutes').value=b.dataset.minutes;});
+ for(const id of ['libraryDialog','timeGuideDialog','timeLogDialog'])$(id).addEventListener('click',e=>{if(e.target===$(id)){const r=$(id).getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)$(id).close();}});
+}
+
+
+/* Timeline presentation is deliberately separate from tracked time.
+   Changing the planned start, a duration, or block order does not add recorded minutes.
+   timelineStart is an optional, backward-compatible v3 day property. */
+function validTime(value){return typeof value==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(value);}
+function timeToMinutes(value){if(!validTime(value))return 540;const [h,m]=value.split(':').map(Number);return h*60+m;}
+function plainTimelineTime(total){const m=Math.max(0,Math.round(total)),days=Math.floor(m/1440),dayMinute=m%1440;return `${String(Math.floor(dayMinute/60)).padStart(2,'0')}:${String(dayMinute%60).padStart(2,'0')}${days?' +'+days+'d':''}`;}
+function timelineTime(total){const text=plainTimelineTime(total);return text.includes(' +')?escapeHtml(text.split(' +')[0])+`<span class="next-day"> +${text.split(' +')[1]}</span>`:text;}
+function updatePreparationStep(){
+ if(!$('prepPlanTime'))return;
+ const d=getDay(),h=getHabit(),checked=hasCheckIn(currentDate);
+ $('prepPlanTime').textContent=d.timelineStart||state.routine.time||'09:00';
+ $('prepDuration').textContent=checked?'Checked in':`${h.entryMinutes} min`;
+ document.querySelector('.preparation-step').classList.toggle('confirmed',checked);
+}
+function mountDesignTimer(){
+ const timer=$('designTimer');if(!timer)return;
+ if(document.body.classList.contains('focus-mode'))$('focusMount').append(timer);
+ else ($('selectedTimerMount')||$('timerGarage')).append(timer);
+}
+function updateInlineTimer(){
+ updatePlanStartButtons();
+ const b=getSelected(),fill=$('inlineTimerFill');
+ if(fill){const progress=b?b.done?100:Math.max(0,Math.min(100,(1-remaining(b)/(b.minutes*60000))*100)):0;fill.style.width=progress+'%';}
+ document.querySelectorAll('[data-recorded]').forEach(node=>{
+   const block=getDay().blocks.find(x=>x.id===node.dataset.recorded);if(!block)return;
+   const ms=blockTime(block,currentDate);node.hidden=ms<=0;
+   node.textContent=`${duration(ms)} ${block.type==='break'?'break time':block.type==='admin'?'admin time':'recorded'}`;
+ });
+}
+function closeDesignMenu(){document.body.classList.remove('sidebar-open');$('mobileMenu').setAttribute('aria-expanded','false');$('mobileMenu').setAttribute('aria-label','Open navigation');syncSidebarAccessibility();}
+function syncSidebarAccessibility(){
+ const closed=window.matchMedia('(max-width: 980px)').matches&&!document.body.classList.contains('sidebar-open');
+ $('designSidebar').inert=closed;
+}
+function updateDesignNavigation(view){
+ const label=({daily:'Focus',plan:'Plan',weekly:'Progress',system:'Habits',calendar:'Calendar',notes:'Notes'})[view]||'Focus';
+ if($('viewBreadcrumb').textContent!==label)window.scrollTo({top:0,behavior:'instant'});
+ $('viewBreadcrumb').textContent=label;document.body.classList.toggle('minimal-home',view==='daily');
+ closeDesignMenu();
+}
+
+function jumpToDaily(selector,focusTarget=null){
+ const target=document.querySelector(selector);if(!target)return;
+ const panel=target.closest('[role="tabpanel"]'),view=MINIMAL_VIEWS.find(x=>x[2]===panel?.id)?.[0]||'plan';
+ setView(view);
+ requestAnimationFrame(()=>{
+  for(let parent=target.parentElement;parent;parent=parent.parentElement)if(parent.tagName==='DETAILS')parent.open=true;
+  target.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'start'});
+  if(focusTarget)$(focusTarget)?.focus({preventScroll:true});
+ });
+}
+
+function bindDesignFive(){
+ $('timelineStart').addEventListener('change',e=>{
+   if(!validTime(e.target.value)){e.target.value=getDay().timelineStart||'09:00';toast('Choose a valid start time.');return;}
+   freezeWorkedSchedule(getDay());
+   const d=getDay(),collision=newScheduleConflict({...d,timelineStart:e.target.value},d);
+   if(collision){e.target.value=d.timelineStart;toast('That day start would overlap a fixed session. Change that session’s start first.');return;}
+   d.timelineStart=e.target.value;save();renderBlocks();renderTimer();
+ });
+ document.querySelectorAll('[data-rhythm]').forEach(button=>button.addEventListener('click',()=>{openLibrary();chooseSequencePreset(button.dataset.rhythm);}));
+ $('libraryShortcut').addEventListener('click',()=>jumpToDaily('.blocks-card','addBlock'));
+ $('calendarShortcut').addEventListener('click',()=>jumpToDaily('.rhythm-card','calendarMonthView'));
+ $('handoverShortcut').addEventListener('click',()=>jumpToDaily('#deliverableCard','deliverable'));
+ $('wrapShortcut').addEventListener('click',()=>jumpToDaily('.handover-card','nextAction'));
+ $('mobileMenu').addEventListener('click',()=>{
+   const opened=document.body.classList.toggle('sidebar-open');$('mobileMenu').setAttribute('aria-expanded',String(opened));$('mobileMenu').setAttribute('aria-label',opened?'Close navigation':'Open navigation');syncSidebarAccessibility();
+ });
+ document.addEventListener('click',e=>{if(document.body.classList.contains('sidebar-open')&&!e.target.closest('#designSidebar,#mobileMenu'))closeDesignMenu();});
+ document.addEventListener('keydown',e=>{
+   if(e.key==='Escape'&&document.body.classList.contains('sidebar-open')){closeDesignMenu();$('mobileMenu').focus();}
+   const dialog=$('designFocusDialog');
+   if(dialog.open&&e.code==='Space'&&!e.target.closest('input,textarea,select,[contenteditable="true"],button')){e.preventDefault();if(!e.repeat)toggleTimer();}
+ });
+ const mq=window.matchMedia('(max-width: 980px)');mq.addEventListener('change',()=>{closeDesignMenu();});syncSidebarAccessibility();
+ // The existing horizontal tab keys still work; vertical navigation follows the sidebar.
+
+ $('designFocusDialog').addEventListener('close',()=>{
+   document.body.classList.remove('focus-mode');
+   $('focusViewButton').setAttribute('aria-label','Enter focus view');$('focusViewButton').title='Enter focus view';$('focusViewButton').innerHTML=icon('expand');mountDesignTimer();
+   if(currentView==='plan'&&$('selectedTimerMount'))$('focusViewButton').focus({preventScroll:true});
+ });
+ // Navigate from any view back to the timeline while opening a library from a shortcut.
+ $('designHandover').style.scrollMarginTop='80px';document.querySelector('.rhythm-card').style.scrollMarginTop='80px';
+}
+
+/* Sage dashboard presentation. Optional fields extend the existing v3 backup format.
+   Timers and habit check-ins still use the original, separate accounting paths. */
+function defaultQuickHabits(){
+ return [{id:'silence',text:'Silence notifications'},{id:'desk',text:'Clear desk'},{id:'water',text:'Drink water'},{id:'plan',text:'Plan today’s focus'}];
+}
+function normalizeQuickHabits(raw){
+ if(!Array.isArray(raw))return defaultQuickHabits();
+ const used=new Set();return raw.slice(0,12).filter(x=>x&&typeof x.text==='string'&&x.text.trim()).map(x=>{
+  let id=cleanText(x.id,100);if(!/^[\w-]+$/.test(id)||used.has(id))id=uid();used.add(id);return {id,text:cleanText(x.text,120).trim()};
+ });
+}
+function normalizeQuickChecks(raw){return Array.isArray(raw)?[...new Set(raw.filter(x=>typeof x==='string'&&/^[\w-]{1,100}$/.test(x)))].slice(0,30):[];}
+function normalizePriorities(raw){
+ if(!Array.isArray(raw))return [];const ids=new Set();
+ return raw.slice(0,50).filter(x=>x&&typeof x.text==='string'&&x.text.trim()).map(x=>{
+  let id=cleanText(x.id,100);if(!/^[\w-]+$/.test(id)||ids.has(id))id=uid();ids.add(id);return {id,text:cleanText(x.text,300).trim(),done:x.done===true};
+ });
+}
+function normalizeWorkspaceUI(raw){return {...MetronCore.preferences(raw),name:typeof raw?.name==='string'?cleanText(raw.name,40).trim():ThesisCloud.user.name,hideScenery:raw?.hideScenery===true,captureDraft:cleanText(raw?.captureDraft,500),endSoundEnabled:raw?.endSoundEnabled!==false,endSoundVolume:Math.round(finiteNumber(raw?.endSoundVolume,0,100,70))};}
+function updateSageMetrics(){
+ if(!$('dashFocusValue'))return;
+ const d=getDay(),focus=d.blocks.filter(b=>FOCUS_TYPES.has(b.type)),ms=focusTime(d,currentDate),run=routineRun();
+ $('dashFocusValue').textContent=(ms/3600000).toLocaleString('en-GB',{maximumFractionDigits:1});
+ $('dashFocusNote').textContent=ms>0?`${duration(ms)} recorded ${currentDate===dateKey()?'today':'on this day'}`:'Focused work, not breaks';
+ $('dashRunValue').innerHTML=`${run} <em>${run===1?'day':'days'}</em>`;
+ $('dashRunValue').parentElement.title='Consecutive planned days with a confirmed tiny-action check-in. Rest days are skipped; an unfinished current day is not treated as a missed day.';
+ $('dashSessionsValue').textContent=focus.filter(b=>b.done).length;
+ $('dashSessionsNote').textContent=`${focus.length} planned ${currentDate===dateKey()?'today':'on this day'}`;
+ const start=monday(currentDate);let outputs=0;for(let i=0;i<7;i++)if(state.days[shiftDate(start,i)]?.deliverableDone)outputs++;
+ $('dashOutputsValue').textContent=outputs;
+ $('dashOutputsNote').textContent='Finished pieces this week';
+ $('dashOutputsValue').parentElement.title='Daily deliverables explicitly marked “in the project”. This is not an estimate of total project completion.';
+}
+function updatePlanStartButtons(){
+ if(!$('blockList'))return;
+ $('blockList').querySelectorAll('.plan-start').forEach(button=>{
+  const b=getDay().blocks.find(x=>x.id===button.closest('[data-id]')?.dataset.id);if(!b)return;
+  const label=b.done?'Done':runningFor(b)?'Pause':b.remainingMs<b.minutes*60000?'Resume':'Start';
+  if(button.querySelector('span')?.textContent!==label)button.innerHTML=icon(b.done?'check':runningFor(b)?'pause':'play')+'<span>'+label+'</span>';
+  button.dataset.action=b.done?'select':'start';button.classList.toggle('is-done',b.done);
+  button.setAttribute('aria-label',`${label} ${b.title}`);button.disabled=currentDate!==dateKey()&&!b.done&&!runningFor(b);
+ });
+}
+function renderSegmentWeek(){
+ const list=$('segmentWeek');if(!list)return;
+ if(segmentAnchorDate!==currentDate){segmentAnchor=monday(currentDate);segmentAnchorDate=currentDate;}
+ const end=shiftDate(segmentAnchor,6);
+ $('segmentWeekTitle').textContent=segmentAnchor===monday(dateKey())?'This week':`${prettyDate(segmentAnchor,{day:'numeric',month:'short'})} – ${prettyDate(end,{day:'numeric',month:'short'})}`;
+ $('segmentWeekRange').textContent=`${prettyDate(segmentAnchor,{day:'numeric',month:'long',year:'numeric'})} to ${prettyDate(end,{day:'numeric',month:'long',year:'numeric'})}`;
+ $('segmentPrev').disabled=!validDate(shiftDate(segmentAnchor,-7));$('segmentNext').disabled=!validDate(shiftDate(segmentAnchor,7));
+ if(list.dataset.anchor!==segmentAnchor){
+  list.dataset.anchor=segmentAnchor;
+  list.innerHTML=Array.from({length:7},(_,i)=>{
+   const key=shiftDate(segmentAnchor,i);return `<button class="segment-day" data-segment-date="${key}"><span class="segment-day-head"><b>${prettyDate(key,{weekday:'short'})}</b><small>${prettyDate(key,{month:'short',day:'numeric'})}</small></span><span class="segment-stack" aria-hidden="true">${Array.from({length:6},(_,j)=>`<span class="segment-track"><i data-segment-level="${j}"></i></span>`).join('')}</span><span class="segment-time">0m</span><span class="segment-check" aria-hidden="true"></span></button>`;
+  }).join('');
+ }
+ for(const button of list.querySelectorAll('[data-segment-date]')){
+  const key=button.dataset.segmentDate,d=state.days[key],ms=showingUpTime(d,key),guide=timeGuideMs(d,key),fraction=Math.max(0,Math.min(1,ms/guide));
+  const future=key>dateKey();button.classList.toggle('is-today',key===dateKey());button.classList.toggle('selected-day',key===currentDate);button.classList.toggle('future-day',future);
+  if(key===currentDate)button.setAttribute('aria-current','date');else button.removeAttribute('aria-current');
+  button.querySelector('.segment-time').textContent=future&&!ms?'—':ms>=3600000?(ms/3600000).toFixed(1)+'h':duration(ms);
+  button.querySelector('.segment-check').textContent=hasCheckIn(key)?'✓':'';
+  for(const bar of button.querySelectorAll('[data-segment-level]')){
+   const partial=Math.max(0,Math.min(1,fraction*6-Number(bar.dataset.segmentLevel)));
+   bar.style.height=(partial*100)+'%';
+  }
+  const desc=`${prettyDate(key,{weekday:'long',day:'numeric',month:'long'})}: ${duration(ms)} recorded of a ${duration(guide)} guide. ${habitStatus(key).label}.`;
+  button.title=desc;button.setAttribute('aria-label',desc);
+ }
+}
+function renderExtraHabitChips(){
+ const target=$('extraHabitChips');if(!target)return;
+ const d=getDay(),checked=new Set(d.quickChecks||[]);
+ target.innerHTML=state.routine.dashboardHabits.map(h=>`<label class="prep-chip extra-habit"><input type="checkbox" data-quick-habit="${h.id}" ${checked.has(h.id)?'checked':''}><span>${escapeHtml(h.text)}</span></label>`).join('');
+}
+function renderPriorities(){
+ $('priorityList').innerHTML=(getDay().priorities||[]).map(item=>`<li class="${item.done?'priority-done':''}"><label><input type="checkbox" data-priority-check="${item.id}" ${item.done?'checked':''}><span>${escapeHtml(item.text)}</span></label><button class="icon-btn" data-remove-priority="${item.id}" aria-label="Remove priority: ${escapeHtml(item.text)}" title="Remove priority">${icon('x')}</button></li>`).join('');
+}
+function renderSageDashboard(){
+ const ui=state.ui||(state.ui=normalizeWorkspaceUI(null)),hour=new Date().getHours();
+ const salutation=currentDate===dateKey()?(hour<12?'Good morning':hour<18?'Good afternoon':'Good evening'):'Your plan';
+ $('dashGreeting').textContent=salutation+(ui.name?', '+ui.name: '')+'.';
+ $('headerDate').textContent=prettyDate(currentDate,{weekday:'short',day:'numeric',month:'short',year:'numeric'});
+ $('headerWeek').textContent=currentDate===dateKey()?'Make room for what matters':'A plan, not a deadline';
+ document.body.classList.toggle('hide-scenery',ui.hideScenery);
+ if(document.activeElement!==$('parkInput'))$('parkInput').value=ui.captureDraft||'';
+ renderPriorities();renderExtraHabitChips();updateSageMetrics();renderSegmentWeek();
+}
+function openWorkspaceSettings(){
+ $('displayNameInput').value=state.ui.name;$('hideSceneryInput').checked=state.ui.hideScenery;fillSoundSettings();$('workspaceSettings').showModal();
+}
+function renderManageHabits(){
+ $('manageHabitList').innerHTML='<span class="field-label">Your additional daily checks</span>'+state.routine.dashboardHabits.map(h=>`<div><span>${escapeHtml(h.text)}</span><button type="button" class="icon-btn" data-remove-quick-habit="${h.id}" title="Remove from the routine" aria-label="Remove ${escapeHtml(h.text)}">${icon('x')}</button></div>`).join('');
+}
+function openQuickHabit(){
+ $('quickHabitChoice').value='Silence notifications';$('quickHabitText').value='';$('quickHabitCustom').hidden=true;$('quickHabitText').required=false;renderManageHabits();$('quickHabitDialog').showModal();
+}
+function reorderPlan(fromId,toIndex){
+ const d=getDay(),from=d.blocks.findIndex(b=>b.id===fromId);
+ if(from<0||toIndex<0||toIndex>=d.blocks.length||from===toIndex)return;
+ if(!canReorderBlock(from,toIndex)){toast('Started or completed blocks stay in place. Reorder untouched blocks within the remaining plan.');return;}
+ freezeWorkedSchedule(d);
+ const candidate={...d,blocks:d.blocks.map(b=>({...b}))};reorderWithAnchors(candidate,from,toIndex);
+ const collision=newScheduleConflict(candidate,d);if(collision){toast('This move would overlap a fixed session. Adjust its start time first.');return;}
+ const block=d.blocks[from];reorderWithAnchors(d,from,toIndex);save();renderBlocks();renderTimer();toast(`Moved “${block.title}” to position ${toIndex+1}.`);
+ requestAnimationFrame(()=>document.querySelector(`[data-drag-id="${fromId}"]`)?.focus({preventScroll:true}));
+}
+function renderWorkspaceSearch(){
+ const query=$('workspaceSearchInput').value.trim().toLocaleLowerCase();
+ if(!query){$('workspaceSearchResults').innerHTML='<p class="search-empty">Search your daily outputs, focus blocks, notes, handovers, or captured ideas.</p>';return;}
+ const results=[];const add=(text,meta,date,target)=>{if(results.length<40&&text?.toLocaleLowerCase().includes(query))results.push({text,meta,date,target});};
+ for(const key of Object.keys(state.days).sort().reverse()){
+  const d=state.days[key];add(d.deliverable,'Work direction',key,'deliverable');
+  for(const block of d.blocks)add(block.title+' '+block.output,'Focus block',key,'block:'+block.id);
+  for(const note of d.priorities||[])add(note.text,'Priority',key,'deliverable');
+  add(d.nextAction,'Next action',key,'nextAction');add(d.progress,'Progress note',key,'progressNote');add(d.blocker,'Unresolved issue',key,'blockerNote');
+ }
+ for(const item of state.parking)add(item.text,'Captured '+(item.tag||'idea'),null,'capture');
+ $('workspaceSearchResults').innerHTML=results.length?results.map(item=>`<button class="search-result" data-search-date="${item.date||''}" data-search-target="${escapeHtml(item.target)}"><span>${escapeHtml(item.text)}</span><small>${escapeHtml(item.meta)}${item.date?' · '+prettyDate(item.date,{day:'numeric',month:'short',year:'numeric'}):''}</small></button>`).join(''):'<p class="search-empty">No matches in your saved workspace.</p>';
+}
+function openWorkspaceSearch(){
+ $('workspaceSearchInput').value='';renderWorkspaceSearch();$('workspaceSearch').showModal();$('workspaceSearchInput').focus();
+}
+function bindSage(){
+ for(const id of ['settingsShortcut','profileButton'])$(id).addEventListener('click',()=>{closeDesignMenu();openWorkspaceSettings();});
+ document.querySelectorAll('[data-close-sage]').forEach(button=>button.addEventListener('click',()=>$(button.dataset.closeSage).close()));
+ $('settingsBackup').addEventListener('click',()=>{$('workspaceSettings').close();$('dataDialog').showModal();});
+ $('workspaceSettingsForm').addEventListener('submit',e=>{e.preventDefault();state.ui.name=$('displayNameInput').value.trim().slice(0,40);state.ui.hideScenery=$('hideSceneryInput').checked;state.ui.endSoundEnabled=$('endSoundEnabledInput').checked;state.ui.endSoundVolume=Math.round(finiteNumber(Number($('endSoundVolumeInput').value),0,100,70));state.ui.alarmSound=$('dmAlarmSound').value;state.ui.alarmRepeats=Number($('dmAlarmRepeats').value);window.Metron?.readSettings();if(state.ui.endSoundEnabled)initAudio();save();renderSageDashboard();$('workspaceSettings').close();toast('Workspace preferences saved.');});
+ $('addQuickHabit').addEventListener('click',openQuickHabit);
+ $('editHabitSystem').addEventListener('click',()=>{setView('system');window.scrollTo({top:0,behavior:'smooth'});});
+ $('quickHabitChoice').addEventListener('change',e=>{const custom=e.target.value==='other';$('quickHabitCustom').hidden=!custom;$('quickHabitText').required=custom;if(custom)$('quickHabitText').focus();});
+ $('quickHabitForm').addEventListener('submit',e=>{
+  e.preventDefault();const text=($('quickHabitChoice').value==='other'?$('quickHabitText').value:$('quickHabitChoice').value).trim();if(!text)return;
+  if(state.routine.dashboardHabits.length>=12){toast('Keep the list small: remove one of the 12 additional habits first.');return;}
+  if([...state.routine.dashboardHabits.map(x=>x.text),...state.routine.prep].some(x=>x.toLowerCase()===text.toLowerCase())){toast('That habit is already in your routine.');return;}
+  state.routine.dashboardHabits.push({id:uid(),text:text.slice(0,120)});save();renderExtraHabitChips();$('quickHabitDialog').close();toast('Daily habit added.');
+ });
+ $('manageHabitList').addEventListener('click',async e=>{
+  const button=e.target.closest('[data-remove-quick-habit]');if(!button)return;const id=button.dataset.removeQuickHabit,h=state.routine.dashboardHabits.find(x=>x.id===id);if(!h)return;
+  if(!await confirmAction('Remove this daily check?',`“${h.text}” will leave the routine. This does not change recorded time or your tiny-action check-ins.`,'Remove'))return;
+  state.routine.dashboardHabits=state.routine.dashboardHabits.filter(x=>x.id!==id);save();renderManageHabits();renderExtraHabitChips();
+ });
+ $('extraHabitChips').addEventListener('change',e=>{if(!e.target.matches('[data-quick-habit]'))return;const set=new Set(getDay().quickChecks||[]),id=e.target.dataset.quickHabit;if(e.target.checked)set.add(id);else set.delete(id);getDay().quickChecks=[...set];save();});
+ $('priorityForm').addEventListener('submit',e=>{e.preventDefault();const text=$('priorityInput').value.trim();if(!text)return;const d=getDay();d.priorities||=[];if(d.priorities.length>=50){toast('There are 50 priorities on this day. Remove or finish one before adding more.');return;}d.priorities.push({id:uid(),text:text.slice(0,300),done:false});$('priorityInput').value='';save();renderPriorities();});
+ $('priorityList').addEventListener('change',e=>{const id=e.target.dataset.priorityCheck;if(!id)return;const p=getDay().priorities?.find(x=>x.id===id);if(p){p.done=e.target.checked;save();renderPriorities();}});
+ $('priorityList').addEventListener('click',async e=>{const button=e.target.closest('[data-remove-priority]');if(!button)return;const p=getDay().priorities?.find(x=>x.id===button.dataset.removePriority);if(p&&await confirmAction('Remove this priority?',p.text,'Remove')){getDay().priorities=getDay().priorities.filter(x=>x.id!==p.id);save();renderPriorities();}});
+ $('parkInput').addEventListener('input',e=>{state.ui.captureDraft=e.target.value.slice(0,500);save();});
+ document.querySelectorAll('[data-capture-tag]').forEach(button=>button.addEventListener('click',()=>{captureTag=button.dataset.captureTag;document.querySelectorAll('[data-capture-tag]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));}));
+ $('showSavedIdeas').addEventListener('click',()=>{$('capturedNotes').open=!$('capturedNotes').open;});
+ $('segmentPrev').addEventListener('click',()=>{const next=shiftDate(segmentAnchor,-7);if(validDate(next)){segmentAnchor=next;renderSegmentWeek();}});
+ $('segmentNext').addEventListener('click',()=>{const next=shiftDate(segmentAnchor,7);if(validDate(next)){segmentAnchor=next;renderSegmentWeek();}});
+ $('segmentWeek').addEventListener('click',e=>{const button=e.target.closest('[data-segment-date]');if(button)setDate(button.dataset.segmentDate);});
+ $('openFullCalendar').addEventListener('click',()=>jumpToDaily('.rhythm-card','calendarMonthView'));
+ $('searchButton').addEventListener('click',openWorkspaceSearch);$('workspaceSearchInput').addEventListener('input',renderWorkspaceSearch);
+ $('workspaceSearchResults').addEventListener('click',e=>{
+  const button=e.target.closest('[data-search-target]');if(!button)return;
+  $('workspaceSearch').close();if(button.dataset.searchDate)setDate(button.dataset.searchDate);setView('daily');const target=button.dataset.searchTarget;
+  if(target.startsWith('block:')){expandedBlockId=target.slice(6);selectBlock(expandedBlockId);jumpToDaily('#focusBlocksPanel');}
+  else if(target==='capture'){$('capturedNotes').open=true;jumpToDaily('#quickCaptureCard');}
+  else if(target==='deliverable')jumpToDaily('#deliverableCard','deliverable');
+  else{document.querySelector('.handover-details').open=true;jumpToDaily('.handover-card',target);}
+ });
+ document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'&&!document.querySelector('dialog[open]')){e.preventDefault();openWorkspaceSearch();}});
+ $('blockList').addEventListener('keydown',e=>{const handle=e.target.closest('[data-drag-id]');if(!handle||!['ArrowUp','ArrowDown'].includes(e.key))return;e.preventDefault();const from=getDay().blocks.findIndex(b=>b.id===handle.dataset.dragId);reorderPlan(handle.dataset.dragId,from+(e.key==='ArrowDown'?1:-1));});
+ $('blockList').addEventListener('click',e=>{const handle=e.target.closest('[data-drag-id]');if(handle)openBlock(handle.dataset.dragId);});
+ $('blockList').addEventListener('dragstart',e=>{const handle=e.target.closest('[data-drag-id]');if(!handle)return;draggedBlockId=handle.dataset.dragId;e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',draggedBlockId);handle.closest('[data-id]').classList.add('is-dragging');});
+ $('blockList').addEventListener('dragover',e=>{if(!draggedBlockId)return;const row=e.target.closest('.plan-step');if(!row)return;e.preventDefault();e.dataTransfer.dropEffect='move';$('blockList').querySelectorAll('.drop-target').forEach(n=>n.classList.remove('drop-target'));row.classList.add('drop-target');});
+ $('blockList').addEventListener('drop',e=>{if(!draggedBlockId)return;e.preventDefault();const row=e.target.closest('.plan-step'),id=draggedBlockId;draggedBlockId=null;if(row){const to=getDay().blocks.findIndex(b=>b.id===row.dataset.id);reorderPlan(id,to);}$('blockList').querySelectorAll('.drop-target,.is-dragging').forEach(n=>n.classList.remove('drop-target','is-dragging'));});
+ $('blockList').addEventListener('dragend',()=>{draggedBlockId=null;$('blockList').querySelectorAll('.drop-target,.is-dragging').forEach(n=>n.classList.remove('drop-target','is-dragging'));});
+ document.addEventListener('click',e=>{const picker=document.querySelector('.header-date');if(picker.open&&!picker.contains(e.target))picker.open=false;});
+ $('datePicker').addEventListener('change',()=>{document.querySelector('.header-date').open=false;});
+ for(const id of ['workspaceSettings','quickHabitDialog','workspaceSearch'])$(id).addEventListener('click',e=>{if(e.target===$(id)){const r=$(id).getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)$(id).close();}});
+}
+
+
+/* A planned slot is not a time log. New sessions have their own optional anchor.
+   Started/completed slots are frozen before any plan mutation. Legacy data is
+   migrated from its original sequential schedule, without inventing activity. */
+function normalizedMinute(value) {
+ return Number.isInteger(value)&&value>=0&&value<20160?value:null;
+}
+function normalizeLockedSlot(raw) {
+ if(!raw||normalizedMinute(raw.start)===null||!Number.isInteger(raw.end)||raw.end<raw.start||raw.end>20520)return null;
+ return {start:raw.start,end:raw.end};
+}
+function calendarOffset(from,to) {
+ const utc=k=>{const [y,m,d]=k.split('-').map(Number);return Date.UTC(y,m-1,d);};
+ return Math.round((utc(to)-utc(from))/86400000);
+}
+function wallMinute(key=currentDate,now=new Date()) {
+ return calendarOffset(key,dateKey(now))*1440+now.getHours()*60+now.getMinutes();
+}
+function hasWorked(b,key=currentDate,target=state) {
+ return b.done||b.trackedMs>0||b.remainingMs<b.minutes*60000||(target.timer?.date===key&&target.timer.blockId===b.id);
+}
+function scheduleSlots(d,key=currentDate,target=state) {
+ let cursor=timeToMinutes(d.timelineStart||target.routine.time||'09:00')+(d.habit?.entryMinutes||target.routine.entryMinutes||2);
+ return d.blocks.map(b=>{
+  const lock=normalizeLockedSlot(b.lockedSlot),anchor=normalizedMinute(b.startMinute);
+  const start=lock?lock.start:anchor!==null?anchor:cursor;
+  const end=lock&&b.done?lock.end:start+b.minutes;
+  cursor=end;return {id:b.id,start,end,locked:!!lock,anchored:anchor!==null};
+ });
+}
+function freezeWorkedSchedule(d,key=currentDate,target=state) {
+ const slots=scheduleSlots(d,key,target);
+ d.blocks.forEach((b,i)=>{if(hasWorked(b,key,target)&&!b.lockedSlot)b.lockedSlot={start:slots[i].start,end:slots[i].end};});
+}
+function freezeBlockSlot(b,d=getDay()) {
+ const slot=scheduleSlots(d).find(s=>s.id===b.id);
+ if(slot)b.lockedSlot={start:slot.start,end:slot.end};
+}
+function scheduleEnd(blocks=getDay().blocks) {
+ const d={...getDay(),blocks},slots=scheduleSlots(d);
+ return slots.length?slots.at(-1).end:timeToMinutes(d.timelineStart)+(d.habit?.entryMinutes||2);
+}
+function startCandidates(prefix) {
+ const d=getDay();
+ if(prefix==='sequence'){
+  const mode=document.querySelector('[name="sequenceApply"]:checked')?.value;
+  return mode==='replace'?d.blocks.filter(b=>hasWorked(b)||b.activityId):d.blocks;
+ }
+ if(editId){const i=d.blocks.findIndex(b=>b.id===editId),copy={...d,blocks:d.blocks.map(b=>({...b}))},to=Math.max(0,Math.min(copy.blocks.length-1,i+pendingMove));if(i<0)return d.blocks;if(to!==i)reorderWithAnchors(copy,i,to);return copy.blocks.slice(0,to);}
+ return d.blocks;
+}
+function startMode(prefix) {
+ return document.querySelector(`[name="${prefix}StartMode"]:checked`)?.value||'continue';
+}
+function suggestedStart(prefix) {
+ if(currentDate!==dateKey())return 'continue';
+ const blocks=startCandidates(prefix),allDone=blocks.every(b=>b.done);
+ return allDone||scheduleEnd(blocks)<wallMinute()?'now':'continue';
+}
+function setupStartChooser(prefix,b=null) {
+ const host=$(prefix+'StartChooser');host.hidden=!!b&&hasWorked(b);
+ const slot=b?scheduleSlots(getDay()).find(s=>s.id===b.id):null;
+ const initial=b?(b.startMinute!==null&&b.startMinute!==undefined?'custom':'continue'):suggestedStart(prefix);
+ document.querySelector(`[name="${prefix}StartMode"][value="${initial}"]`).checked=true;
+ const minute=b?(slot?.start??scheduleEnd(startCandidates(prefix))):(currentDate===dateKey()?Math.max(0,wallMinute()):scheduleEnd(startCandidates(prefix)));
+ $(prefix+'StartDate').min=currentDate;$(prefix+'StartDate').max=shiftDate(currentDate,13);
+ $(prefix+'StartDate').value=shiftDate(currentDate,Math.floor(minute/1440));
+ $(prefix+'StartTime').value=plainTimelineTime(minute).slice(0,5);
+ $(prefix+'ContinueLabel').textContent=b?'Follow the previous block':'After my existing plan';
+ $(prefix+'StartTitle').textContent=b?'When should this block start?':prefix==='sequence'?'When should the new sequence start?':'When should the new block start?';
+ updateStartChooser(prefix);
+}
+function readStartChoice(prefix) {
+ const mode=startMode(prefix),base=scheduleEnd(startCandidates(prefix));
+ if(mode==='now'){
+  if(currentDate!==dateKey())return {error:'Start now is available on today’s plan. Choose a time for this date instead.'};
+  const now=wallMinute();return {start:now,anchor:now,mode};
+ }
+ if(mode==='custom'){
+  const date=$(prefix+'StartDate').value,time=$(prefix+'StartTime').value;
+  if(!validDate(date)||!validTime(time))return {error:'Choose a valid date and start time.'};
+  const start=calendarOffset(currentDate,date)*1440+timeToMinutes(time);
+  if(normalizedMinute(start)===null)return {error:'Choose a start on the plan date or within the following 13 days.'};
+  return {start,anchor:start,mode};
+ }
+ return {start:base,anchor:null,mode};
+}
+function startConflict(start,minutes,blocks,excludedId=null) {
+ const slots=scheduleSlots({...getDay(),blocks});
+ const conflict=slots.find((s,i)=>!blocks[i].done&&s.id!==excludedId&&start<s.end&&start+minutes>s.start);
+ return conflict?blocks.find(b=>b.id===conflict.id):null;
+}
+function updateStartChooser(prefix) {
+ const host=$(prefix+'StartChooser');if(!host||host.hidden)return;
+ const nowInput=document.querySelector(`[name="${prefix}StartMode"][value="now"]`);
+ nowInput.disabled=currentDate!==dateKey();
+ $(prefix+'NowTime').textContent=currentDate===dateKey()?'Use '+plainTimelineTime(wallMinute())+' when saved':'Only on today’s plan';
+ const custom=startMode(prefix)==='custom';$(prefix+'CustomStart').hidden=!custom;
+ for(const id of ['StartDate','StartTime']){$(prefix+id).disabled=!custom;$(prefix+id).required=custom;}
+ const base=scheduleEnd(startCandidates(prefix));$(prefix+'ContinueTime').textContent='Planned continuation · '+plainTimelineTime(base);
+ host.querySelectorAll('.start-option').forEach(label=>label.classList.toggle('chosen',label.querySelector('input').checked));
+ const choice=readStartChoice(prefix),spec=prefix==='sequence'?sequenceSpec():null;
+ const minutes=prefix==='sequence'?(spec||[]).reduce((sum,b)=>sum+b.minutes,0):Number($('blockMinutes').value);
+ const preview=$(prefix+'StartPreview'),note=$(prefix+'StartNote');
+ if(choice.error){preview.textContent=choice.error;preview.classList.add('invalid');note.textContent='Earlier blocks and recorded time are not changed.';return;}
+ preview.classList.remove('invalid');
+ const day=choice.start>=1440?' · '+prettyDate(shiftDate(currentDate,Math.floor(choice.start/1440)),{day:'numeric',month:'short'}):currentDate===dateKey()?' · today':'';
+ preview.textContent=Number.isFinite(minutes)&&minutes>0?`${plainTimelineTime(choice.start)} → ${plainTimelineTime(choice.start+minutes)}${day}`:'Set a duration to preview the new schedule.';
+ const conflict=choice.mode!=='continue'&&Number.isFinite(minutes)?startConflict(choice.start,minutes,startCandidates(prefix),editId):null;
+ if(conflict){note.textContent=`Overlaps the unfinished block “${conflict.title}”. Choose a later time, finish it, or replace untouched blocks.`;preview.classList.add('invalid');}
+ else if(choice.start<wallMinute()&&currentDate===dateKey())note.textContent='This planned start is earlier than now. Choose Start now to begin a fresh session. No past minutes will be logged.';
+ else note.textContent='Only the new session moves. Earlier work stays in place. Saving does not start a timer.';
+}
+function ensureStartChoice(prefix,minutes,blocks) {
+ const choice=readStartChoice(prefix);if(choice.error)return choice;
+ if(choice.start+minutes>20520)return {error:'This sequence extends too far beyond the plan date. Choose an earlier start or a shorter sequence.'};
+ const conflict=choice.mode!=='continue'?startConflict(choice.start,minutes,blocks,editId):null;
+ if(conflict)return {error:`This start overlaps the unfinished block “${conflict.title}”. Choose After my existing plan or a later start, or finish/replace that block first.`};
+ return choice;
+}
+
+function scheduleCollisions(d) {
+ const slots=scheduleSlots(d),pairs=[];
+ for(let i=0;i<slots.length;i++)for(let j=i+1;j<slots.length;j++){
+  if(d.blocks[i].done||d.blocks[j].done)continue;
+  const a=slots[i],b=slots[j];if(a.start<b.end&&b.start<a.end)pairs.push({key:[a.id,b.id].sort().join('|'),a:d.blocks[i],b:d.blocks[j]});
+ }
+ return pairs;
+}
+function newScheduleConflict(candidate,original) {
+ const known=new Set(scheduleCollisions(original).map(pair=>pair.key));
+ return scheduleCollisions(candidate).find(pair=>!known.has(pair.key))||null;
+}
+
+function canReorderBlock(from,to) {
+ const blocks=getDay().blocks;if(from<0||to<0||to>=blocks.length)return false;
+ if(hasWorked(blocks[from])||blocks[from].activityId||blocks[to].activityId)return false;
+ return !blocks.slice(Math.min(from,to),Math.max(from,to)+1).some(b=>hasWorked(b));
+}
+function reorderWithAnchors(d,from,to) {
+ // Session boundaries stay in their positions when untouched blocks are reordered.
+ const anchors=d.blocks.map(b=>b.startMinute??null);
+ const [b]=d.blocks.splice(from,1);d.blocks.splice(to,0,b);
+ d.blocks.forEach((b,i)=>{if(!b.lockedSlot)b.startMinute=anchors[i];});
+}
+function renderWorkspaceNotice() {
+ const notice=$('workspaceNotice');
+ if(saveBlocked){notice.hidden=false;$('workspaceNoticeText').textContent='Saved data could not be read. The original has not been overwritten. Export the recovery copy, then import a valid backup or clear this workspace.';$('recoverOriginal').hidden=false;$('noticeToday').hidden=true;return;}
+ const changed=currentDate<dateKey()&&(state.timer?.date===currentDate||currentDate===lastWallDate);
+ notice.hidden=!changed;$('recoverOriginal').hidden=true;$('noticeToday').hidden=!changed;
+ if(changed)$('workspaceNoticeText').textContent='A new day has started. This plan keeps its recorded time. Going to today pauses any running timer.';
+}
+function bindRefinements() {
+ for(const prefix of ['block','sequence']){
+  $(prefix+'StartChooser').addEventListener('change',()=>updateStartChooser(prefix));
+  $(prefix+'StartChooser').addEventListener('input',()=>updateStartChooser(prefix));
+ }
+ $('blockMinutes').addEventListener('input',()=>updateStartChooser('block'));
+ $('blockQuickChoices').addEventListener('click',()=>updateStartChooser('block'));
+ $('durationChips').addEventListener('click',()=>updateStartChooser('block'));
+ $('libraryForm').addEventListener('input',()=>updateStartChooser('sequence'));
+ $('libraryForm').addEventListener('change',()=>updateStartChooser('sequence'));
+ $('sequencePresets').addEventListener('click',()=>updateStartChooser('sequence'));
+ $('noticeToday').addEventListener('click',()=>{lastWallDate=dateKey();setDate(dateKey());renderWorkspaceNotice();});
+ $('recoverOriginal').addEventListener('click',()=>{
+  if(!recoveryRaw)return;const blob=new Blob([recoveryRaw],{type:'text/plain'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download='metron-original-recovery.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ });
+ window.addEventListener('beforeunload',e=>{if(systemDirty||!storageOK||saveBlocked){e.preventDefault();e.returnValue='';}});
+ renderWorkspaceNotice();
+}
+
+/* Minimal home: time is the metric; the goal is a direction, not a gate. */
+const MINIMAL_VIEWS=[
+ ['daily','dailyTab','dailyView','Focus'],
+ ['plan','libraryShortcut','planView','Plan'],
+ ['system','systemTab','systemView','Habits'],
+ ['calendar','calendarShortcut','calendarView','Calendar'],
+ ['weekly','weeklyTab','weeklyView','Progress'],
+ ['notes','handoverShortcut','notesView','Notes']
+];
+let minimalPlanSignature='',minimalGoalContext=null;
+function minimalGlyph(type){return ({writing:'edit',analysis:'code',reading:'book',planning:'compass',admin:'note',break:'coffee'})[type]||'clock';}
+function minimalSetText(id,value){const node=$(id);if(node&&node.textContent!==String(value))node.textContent=String(value);}
+function renderMinimalGoal(){
+ const text=getDay().deliverable.trim();
+ minimalSetText('minimalGoalText',text||'What are you working towards?');
+ $('minimalGoal').classList.toggle('empty',!text);
+ $('minimalGoal').title=text||'An optional direction. Start working without setting a goal.';
+}
+function renderMinimalPlan(){
+ if(!$('minimalPlan'))return;
+ const d=getDay(),h=getHabit(),slots=scheduleSlots(d),checked=hasCheckIn(currentDate);
+ const signature=JSON.stringify([currentDate,d.selectedId,d.timelineStart,h.entryMinutes,checked,state.timer?.blockId||null,d.blocks.map((b,i)=>[b.id,b.title,b.output,b.type,b.minutes,b.done,b.remainingMs,slots[i].start,b.startMinute])]);
+ if(signature===minimalPlanSignature)return;
+ minimalPlanSignature=signature;
+ const currentFocus=document.activeElement?.closest('[data-mini-block]')?.dataset.miniBlock;
+ const scroll=$('minimalPlan').parentElement.scrollTop;
+ const entryTitle=checked?'Tiny action confirmed':`Start your ${h.entryMinutes}-minute entry action: ${state.routine.action}`;
+ let html=`<div role="listitem"><button class="compact-block compact-entry ${checked?'is-done':''}" data-mini-entry aria-label="${escapeHtml(entryTitle)}" title="${escapeHtml(entryTitle)}" ${currentDate>dateKey()?'disabled':''}><span class="compact-block-time">${escapeHtml(d.timelineStart||'09:00')}</span><span class="compact-block-icon">${icon('leaf')}</span><span class="compact-block-duration">${h.entryMinutes}′</span><span class="compact-block-status">${checked?icon('check'):''}</span></button></div>`;
+ html+=d.blocks.map((b,i)=>{
+  const active=d.selectedId===b.id,running=runningFor(b),slot=slots[i],time=plainTimelineTime(slot.start);
+  const stateLabel=b.done?'Completed':running?'Running':b.remainingMs<b.minutes*60000?'Paused':'Planned';
+  const desc=`${b.title}. ${plainTimelineTime(slot.start)} to ${plainTimelineTime(slot.end)}, ${b.minutes} minutes. ${stateLabel}.${b.output?' '+b.output:''} Select to show this timer.`;
+  return `<div role="listitem" ${b.startMinute!==null&&i>0?'class="compact-new-session"':''}><button class="compact-block ${b.done?'is-done':''} ${b.type==='break'?'is-break':''}" data-mini-block="${b.id}" aria-label="${escapeHtml(desc)}" title="${escapeHtml(desc)}" aria-pressed="${active}"><span class="compact-block-time">${escapeHtml(time.split(' +')[0])}${time.includes(' +')?`<small>+${escapeHtml(time.split(' +')[1])}</small>`:''}</span><span class="compact-block-icon">${icon(minimalGlyph(b.type))}</span><span class="compact-block-duration">${b.minutes}′</span><span class="compact-block-status">${b.done?icon('check'):running?'<i class="compact-running-dot"></i>':''}</span></button></div>`;
+ }).join('');
+ if(!d.blocks.length)html+='<div class="compact-empty" aria-label="No blocks planned">—</div>';
+ $('minimalPlan').innerHTML=html;
+ $('minimalPlan').parentElement.scrollTop=scroll;
+ if(currentFocus)$('minimalPlan').querySelector(`[data-mini-block="${currentFocus}"]`)?.focus({preventScroll:true});
+ const planned=d.blocks.filter(b=>FOCUS_TYPES.has(b.type)).reduce((s,b)=>s+b.minutes*60000,0);
+ minimalSetText('minimalPlanTotal',duration(planned));
+ $('minimalPlanDetails').title=`${duration(planned)} planned focus. Open full plan.`;
+}
+function renderMinimalTimerState(){
+ if(!$('minimalToggle'))return;
+ const b=getSelected(),running=runningFor(b),next=b?.done?nextUnfinished():null,past=currentDate!==dateKey();
+ const label=!b?'Add a block':b.done?(next?(past?'Select next':next.type==='break'?'Next break':'Next focus'):'Add time'):running?'Pause':b.remainingMs<b.minutes*60000?'Resume':b.type==='break'?'Start break':b.type==='admin'?'Start block':'Start focus';
+ const glyph=!b||b.done&&!next?'plus':running?'pause':b?.done?'chevron-right':'play';
+ if($('minimalToggleIcon').dataset.glyph!==glyph){$('minimalToggleIcon').innerHTML=icon(glyph);$('minimalToggleIcon').dataset.glyph=glyph;}
+ minimalSetText('minimalToggleText',label);
+ $('minimalToggle').disabled=!!b&&!b.done&&past&&!running;
+ $('minimalToggle').title=$('minimalToggle').disabled?'Timers run on today’s plan. Use the date picker to return to today.':`${label}${b&&!b.done?' · '+b.title:''}`;
+ $('minimalToggle').setAttribute('aria-label',$('minimalToggle').title);
+ $('minimalReset').disabled=!b;
+ $('minimalFinish').disabled=!b||b.done;
+ $('minimalEditBlock').disabled=!b;
+ $('minimalExpand').disabled=!b;
+ minimalSetText('minimalBlockName',b?.title||'No blocks planned');
+ minimalSetText('minimalBlockMinutes',b?`${b.minutes} min`:'');
+ $('minimalEditBlock').querySelector('.block-label-dot').hidden=!b;
+ $('minimalEditBlock').title=b?`Edit ${b.title} · ${b.minutes} minutes`:'Add a block to begin';
+ const type=b?.type||'planning';
+ if($('minimalBlockIcon').dataset.type!==type){$('minimalBlockIcon').innerHTML=icon(minimalGlyph(type));$('minimalBlockIcon').dataset.type=type;}
+ minimalSetText('minimalClockLabel',b&&!FOCUS_TYPES.has(b.type)?TYPE_LABELS[b.type].toUpperCase():'FOCUS');
+ minimalSetText('minimalState',!b?'Ready when you are':b.done?'Block complete':running?(b.type==='break'?'Resting':'In progress'):b.remainingMs<b.minutes*60000?'Paused':'Ready');
+ minimalSetText('minimalPhoneText',b?.type==='break'?'Keep this break phone-free.':'Do not check your phone!');
+ updateMinimalTime();
+}
+function updateMinimalTime(){
+ if(!$('minimalDigits'))return;
+ document.body.classList.toggle('minimal-show-running-link',!!state.entryTimer||!!state.timer&&state.timer.date!==currentDate);
+ const d=getDay(),b=getSelected(),ms=b?remaining(b):0,total=showingUpTime(d,currentDate),focus=focusTime(d,currentDate),guide=timeGuideMs(d,currentDate);
+ minimalSetText('minimalDigits',clock(ms));
+ const blockPct=b?(b.done?100:Math.max(0,Math.min(100,(1-ms/(b.minutes*60000))*100))):0;
+ $('minimalRingFill').style.strokeDashoffset=String(100-blockPct);
+ $('minimalRing').setAttribute('aria-valuenow',String(Math.round(blockPct*10)/10));
+ $('minimalRing').setAttribute('aria-valuetext',b?`${clock(ms)} remaining in ${b.title}`:'No block selected');
+ minimalSetText('minimalShowup',duration(total));
+ // Floor to hundredths: this never presents 59m 59s as a full completed hour.
+ const hours=Math.floor(focus/36000)/100;
+ minimalSetText('minimalFocusHours',focus>0&&hours===0?'<0.01':hours.toLocaleString('en-GB',{maximumFractionDigits:2}));
+ $('minimalFocusHours').parentElement.title=duration(focus)+' of focused work. Breaks and admin excluded.';
+ const exact=total/guide*100,pct=percentOf(total,guide),number=exact>0&&exact<1?'<1':String(Math.floor(exact));
+ if($('minimalPercent').dataset.number!==number){$('minimalPercent').innerHTML=escapeHtml(number)+'<span class="stat-unit">%</span>';$('minimalPercent').dataset.number=number;}
+ $('minimalDayFill').style.width=pct+'%';
+ $('minimalDayBar').setAttribute('aria-valuenow',String(Math.round(pct*10)/10));
+ $('minimalDayBar').setAttribute('aria-valuetext',`${duration(total)} recorded toward ${duration(guide)}. ${Math.floor(exact)} percent. This is time, not task completion.`);
+ minimalSetText('minimalGuideLabel','of '+duration(guide));
+ $('minimalEditGuide').title=`${d.timeGoalMinutes===null?'Plan-linked':'Custom'} daily time guide: ${duration(guide)}. Click to change.`;
+ // Editing dates at midnight must also disable an unstarted/paused timer immediately.
+ if(b&&!b.done)$('minimalToggle').disabled=currentDate!==dateKey()&&!runningFor(b);
+}
+function renderMinimalHome(){renderMinimalGoal();renderMinimalPlan();renderMinimalTimerState();window.Metron?.refresh();window.MetronAI?.changed();}
+function openMinimalGoal(){
+ minimalGoalContext={state,date:currentDate};
+ $('minimalGoalInput').value=getDay().deliverable;
+ $('minimalGoalDialog').showModal();$('minimalGoalInput').focus();
+}
+function bindMinimalHome(){
+ $('minimalAdd').addEventListener('click',()=>openBlock());
+ $('minimalLibrary').addEventListener('click',openLibrary);
+ $('minimalPlanDetails').addEventListener('click',()=>setView('plan'));
+ $('minimalPlan').addEventListener('click',event=>{
+  const entry=event.target.closest('[data-mini-entry]');if(entry){openEntry(!hasCheckIn(currentDate)&&currentDate===dateKey());return;}
+  const button=event.target.closest('[data-mini-block]');if(button)selectBlock(button.dataset.miniBlock);
+ });
+ $('minimalToggle').addEventListener('click',()=>{
+  const b=getSelected();if(b?.done&&!nextUnfinished()){openBlock();return;}toggleTimer();
+ });
+ $('minimalReset').addEventListener('click',restartBlock);
+ $('minimalFinish').addEventListener('click',()=>{const b=getSelected();if(b&&!b.done)completeBlock(b.id);});
+ $('minimalEditBlock').addEventListener('click',()=>{const b=getSelected();if(b)openBlock(b.id);});
+ $('minimalExpand').addEventListener('click',toggleFocus);
+ $('minimalEditGuide').addEventListener('click',openTimeGuide);
+ $('minimalTimeInfo').addEventListener('click',()=>$('minimalInfoDialog').showModal());
+ $('minimalInfoLog').addEventListener('click',()=>{$('minimalInfoDialog').close();openTimeLog();});
+ $('minimalInfoGuide').addEventListener('click',()=>{$('minimalInfoDialog').close();openTimeGuide();});
+ $('minimalGoal').addEventListener('click',openMinimalGoal);
+ $('minimalGoalForm').addEventListener('submit',event=>{
+  event.preventDefault();
+  if(!minimalGoalContext||minimalGoalContext.state!==state||minimalGoalContext.date!==currentDate){$('minimalGoalDialog').close();toast('The workspace changed. Open the goal again.');return;}
+  const d=getDay(),text=$('minimalGoalInput').value.trim().slice(0,600);
+  if(text!==d.deliverable)d.deliverableDone=false;
+  d.deliverable=text;save();$('minimalGoalDialog').close();renderDaily();
+ });
+ for(const id of ['minimalGoalCancel','minimalGoalClose'])$(id).addEventListener('click',()=>$('minimalGoalDialog').close());
+ $('minimalInfoClose').addEventListener('click',()=>$('minimalInfoDialog').close());
+ for(const id of ['minimalGoalDialog','minimalInfoDialog'])$(id).addEventListener('click',event=>{
+  const dialog=$(id);if(event.target!==dialog)return;const r=dialog.getBoundingClientRect();
+  if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)dialog.close();
+ });
+ $('deliverable').addEventListener('input',renderMinimalGoal);
+ document.addEventListener('keydown',event=>{
+  if(currentView!=='daily'||document.querySelector('dialog[open]')||document.body.classList.contains('sidebar-open'))return;
+  if(event.code==='Space'&&!event.repeat&&!event.target.closest('button,input,textarea,select,summary,a,[contenteditable="true"]')){event.preventDefault();if(!$('minimalToggle').disabled)$('minimalToggle').click();}
+ });
+ // All six views are real tabs. Arrow keys follow their visual order.
+ MINIMAL_VIEWS.forEach(([view,tabId],i)=>$(tabId).addEventListener('keydown',event=>{
+  if(!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
+  event.preventDefault();
+  const j=event.key==='Home'?0:event.key==='End'?MINIMAL_VIEWS.length-1:(i+(['ArrowRight','ArrowDown'].includes(event.key)?1:MINIMAL_VIEWS.length-1))%MINIMAL_VIEWS.length;
+  const [nextView,nextTab]=MINIMAL_VIEWS[j];setView(nextView);$(nextTab).focus();
+ }));
+ $('designFocusDialog').addEventListener('close',()=>{if(currentView==='daily')$('minimalExpand').focus({preventScroll:true});});
+ updateDesignNavigation(currentView);
+}
+
+
+// Bind persistent UI once. Lists use delegated events so edits never leave stale handlers.
+document.querySelectorAll('[data-icon]').forEach(el=>el.innerHTML=icon(el.dataset.icon));
+$('homeLink').addEventListener('click',e=>{e.preventDefault();if(document.body.classList.contains('focus-mode'))toggleFocus();setView('daily');setDate(dateKey());});
+$('dailyTab').addEventListener('click',()=>setView('daily'));$('weeklyTab').addEventListener('click',()=>{weekStart=monday(currentDate);setView('weekly');});
+// Arrow-key handling for all three tabs is installed by bindHabits().
+$('datePicker').addEventListener('change',e=>{if(validDate(e.target.value))setDate(e.target.value);});$('prevDay').addEventListener('click',()=>setDate(shiftDate(currentDate,-1)));$('nextDay').addEventListener('click',()=>setDate(shiftDate(currentDate,1)));$('todayButton').addEventListener('click',()=>setDate(dateKey()));
+for(const [id,key]of [['deliverable','deliverable'],['thesisSection','section'],['doneMeans','doneMeans'],['progressNote','progress'],['blockerNote','blocker'],['nextAction','nextAction']])$(id).addEventListener('input',e=>{getDay()[key]=e.target.value;if(key==='deliverable'){if(!e.target.value.trim())getDay().deliverableDone=false;updateDeliverableStatus();$('carryNote').hidden=!carryAction||!!e.target.value.trim();}save();});
+$('deliverableDone').addEventListener('change',e=>{if(e.target.checked&&!getDay().deliverable.trim()){e.target.checked=false;$('deliverable').focus();toast('Name your deliverable before marking it finished.');return;}getDay().deliverableDone=e.target.checked;save();updateDeliverableStatus();updateSageMetrics();if(e.target.checked)toast('One finished piece in the project.');});
+$('useCarry').addEventListener('click',()=>{getDay().deliverable=carryAction.slice(0,600);save();renderDaily();});
+$('blockList').addEventListener('click',e=>{const button=e.target.closest('button[data-action]'),row=button?.closest('[data-id]');if(!row)return;const id=row.dataset.id;if(button.dataset.action==='select'){expandedBlockId=expandedBlockId===id?null:id;selectBlock(id);}else if(button.dataset.action==='start'){expandedBlockId=id;selectBlock(id);toggleTimer();}else if(button.dataset.action==='edit')openBlock(id);else completeBlock(id);});
+$('addBlock').addEventListener('click',()=>openBlock());$('blockForm').addEventListener('submit',saveBlock);for(const id of ['closeBlockDialog','cancelBlock'])$(id).addEventListener('click',()=>$('blockDialog').close());$('deleteBlock').addEventListener('click',deleteEditedBlock);$('moveBlockUp').addEventListener('click',()=>{pendingMove--;updateMoveTools();});$('moveBlockDown').addEventListener('click',()=>{pendingMove++;updateMoveTools();});
+$('saveTemplate').addEventListener('click',()=>{state.template=getDay().blocks.map(({title,type,minutes,output,entryAction})=>({title,type,minutes,output,entryAction}));save();toast('Default plan saved for new days. Existing days are unchanged.');});
+$('timerToggle').addEventListener('click',toggleTimer);$('resetTimer').addEventListener('click',restartBlock);$('completeTimer').addEventListener('click',()=>{const b=getSelected();if(b)completeBlock(b.id);});$('focusViewButton').addEventListener('click',toggleFocus);$('runningPill').addEventListener('click',()=>{if(state.entryTimer){currentDate=state.entryTimer.date;setView('daily');openEntry(false);return;}if(!state.timer)return;currentDate=state.timer.date;getDay().selectedId=state.timer.blockId;weekStart=monday(currentDate);setView('daily');renderDaily();});
+$('parkForm').addEventListener('submit',e=>{e.preventDefault();const text=$('parkInput').value.trim();if(!text)return;if(state.parking.length>=1000){toast('The parking lot is full. Remove an idea before adding another.');return;}state.parking.push({id:uid(),text,tag:captureTag,createdAt:Date.now()});$('parkInput').value='';state.ui.captureDraft='';save();renderParking();toast('Parked. Return to today’s deliverable.');});
+$('parkList').addEventListener('click',async e=>{const button=e.target.closest('[data-park-id]');if(!button)return;const p=state.parking.find(x=>x.id===button.dataset.parkId);if(!p)return;const ok=await confirmAction('Remove this idea?',p.text,'Remove');if(ok){state.parking=state.parking.filter(x=>x.id!==p.id);save();renderParking();}});
+for(const [id,key]of [['weekGoal','goal'],['weekReflection','reflection'],['weekChange','change'],['weekNext','next']])$(id).addEventListener('input',e=>{getWeek()[key]=e.target.value;save();});
+$('prevWeek').addEventListener('click',()=>{weekStart=shiftDate(weekStart,-7);renderWeekly();});$('nextWeek').addEventListener('click',()=>{weekStart=shiftDate(weekStart,7);renderWeekly();});$('thisWeek').addEventListener('click',()=>{weekStart=monday(dateKey());renderWeekly();});$('weekRows').addEventListener('click',e=>{const b=e.target.closest('[data-date]');if(b){setDate(b.dataset.date);setView('daily');window.scrollTo({top:0,behavior:'smooth'});}});
+$('dataButton').addEventListener('click',()=>$('dataDialog').showModal());$('closeDataDialog').addEventListener('click',()=>$('dataDialog').close());$('exportData').addEventListener('click',exportWorkspace);$('importData').addEventListener('click',()=>$('importFile').click());$('importFile').addEventListener('change',importWorkspace);$('clearData').addEventListener('click',clearWorkspace);
+for(const id of ['blockDialog','dataDialog'])$(id).addEventListener('click',e=>{if(e.target===$(id)){const r=$(id).getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)$(id).close();}});
+document.addEventListener('keydown',e=>{if(document.querySelector('dialog[open]'))return;if(e.key==='Escape'&&document.body.classList.contains('focus-mode')){e.preventDefault();toggleFocus();return;}if(e.code==='Space'&&document.body.classList.contains('focus-mode')&&!e.target.closest('input,textarea,select,[contenteditable="true"]')){e.preventDefault();if(!e.repeat)toggleTimer();}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick();});
+
+bindHabits();bindUpgrades();bindDesignFive();bindSage();bindRefinements();getDay();bindMinimalHome();bindSessionSound();const recovered=settleTimer();settleEntry();save();renderDaily();setInterval(tick,1000);if(loadWarning)setTimeout(()=>toast(loadWarning),300);else if(recovered)setTimeout(()=>toast(`Completed while away: ${recovered.title}`),300);else if(activeAlarmInfo()&&state.ui.endSoundEnabled)setTimeout(()=>toast('Timer restored. Click once in the page to enable its end chime.'),300);
+
+// Cross-device replacements use the existing normalizer and renderers. Drafts
+// remain local until explicitly saved; a remote read never closes an active editor.
+ThesisCloud.attach({
+ notify:toast,
+ canApply:()=>!systemDirty&&!document.querySelector('dialog[open]')&&!document.activeElement?.closest('input,textarea,select,[contenteditable="true"]'),
+ lock:()=>{cancelScheduledEndSound();clearSessionNotice();window.Metron?.lock();window.MetronAI?.lock();},
+ apply:raw=>{
+  const localAlarm=activeAlarmInfo();
+  const updated=raw?normalizeState(raw):freshState();
+  for(const dialog of document.querySelectorAll('dialog[open]'))if(dialog.id!=='cloudDialog')dialog.close();
+  state=updated;saveBlocked=false;recoveryRaw='';entryContext=null;editId=null;expandedBlockId=null;
+  const newAlarm=activeAlarmInfo();remoteAlarmTimer=!!newAlarm&&localAlarm?.key!==newAlarm.key;
+  if(!newAlarm)clearSessionNotice();
+  getDay();
+  if(currentView==='weekly')renderWeekly();else if(currentView==='system')renderSystem();else renderDaily();
+  renderTimer();tickEntryUI();renderWorkspaceNotice();syncSessionAlarm();renderSoundControls();window.Metron?.refresh();
+  return state;
+ }
+});
