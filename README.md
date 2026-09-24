@@ -31,6 +31,20 @@ python3 -m http.server 8000
 Then open `http://localhost:8000`.
 
 
+
+## Chrome mini widget
+
+Metron includes a lightweight Chrome toolbar companion in `chrome-extension/`. It shows the active timer, Start/Pause, Finish, today's recorded time, progress, and the next planned item while the Metron GitHub Pages tab is open. It does not use a backend or copy your workspace into cloud storage.
+
+To install it locally in Chrome:
+
+1. Download or clone this repository.
+2. Open `chrome://extensions`.
+3. Enable **Developer mode**.
+4. Choose **Load unpacked** and select the `chrome-extension` folder.
+5. Pin **Metron Mini** from Chrome's Extensions menu.
+6. Keep [Metron](https://alkaiosx.github.io/metron/) open in a tab while using the toolbar widget.
+
 ## Offline use
 
 Once hosted over HTTPS, Metron can be installed as a PWA where the browser supports installation. The included service worker caches the static app. A portable single-file edition is also included as `metron-offline.html`.
