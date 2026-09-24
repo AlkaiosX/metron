@@ -1,0 +1,27 @@
+{
+  "manifest_version": 3,
+  "name": "Metron Mini",
+  "version": "0.1.0",
+  "description": "A compact Chrome companion for the local-first Metron productivity app.",
+  "permissions": [
+    "tabs"
+  ],
+  "host_permissions": [
+    "https://alkaiosx.github.io/metron/*"
+  ],
+  "action": {
+    "default_title": "Metron Mini",
+    "default_popup": "popup.html"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://alkaiosx.github.io/metron/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
+}
