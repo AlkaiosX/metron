@@ -11,8 +11,15 @@ You can use Metron directly in your browser through GitHub Pages:
 
 No account is required. Your plans, history, feedback, and learning data stay on your device.
 
-
 Metron is a lightweight, local-first productivity planner with Minimal and Full day-planning modes, focus rhythms, timers, configurable alarms, optional movement reminders, and an on-device feedback-learning planner.
+
+## A clearer Plan and Habits flow
+
+**Plan** opens a day calendar, with three routes: **Your schedule**, **Start more easily**, and **Notes & next steps**. Click an empty time to add a block, or a scheduled block to inspect its intervals and edit it. AI planning and focus rhythms remain alongside the calendar; detailed interval editing and the time guide are under **More planning tools**.
+
+**Habits** starts with **Before you begin**: your small starting action, warm-up timer, preparation checks, and phone reminder. Change the cue, first step, or enjoyment/reward through a short three-step editor. The routine is optional; it does not gate access to the focus timer.
+
+The redesign keeps the existing local workspace and time accounting. See [implementation and test limits](docs/CLARITY.md).
 
 ## Privacy model
 
@@ -22,15 +29,13 @@ The app can be hosted as static files. A host necessarily receives ordinary web-
 
 ## Run locally
 
-Open `index.html` directly from the "metron" folder for the standalone experience, or serve the folder locally:
+Serve the repository folder locally:
 
 ```bash
 python3 -m http.server 8000
 ```
 
-Then open `http://localhost:8000`.
-
-
+Then open `http://localhost:8000`. For a single file to open from disk, rebuild the portable edition below.
 
 ## Chrome mini widget
 
@@ -47,7 +52,15 @@ To install it locally in Chrome:
 
 ## Offline use
 
-Once hosted over HTTPS, Metron can be installed as a PWA where the browser supports installation. The included service worker caches the static app. A portable single-file edition is also included as `metron-offline.html`.
+Once hosted over HTTPS, Metron can be installed as a PWA where the browser supports installation. The service worker caches the current static app. After an update, reload online after finishing your active session. Do not clear site data to update: that would remove your local workspace.
+
+The portable `metron-offline.html` is a generated snapshot and may lag behind source changes. Rebuild it after pulling updates (Python 3.9+, no third-party packages):
+
+```bash
+python3 scripts/build_offline.py
+```
+
+This embeds the current application, simplified Plan/Habits layout, and repository logo in one HTML file. Keep your exported workspace backup separately. The September 24 clarity commit updates the source and PWA cache; it does not replace the previous generated portable file.
 
 ## Moving data between devices
 

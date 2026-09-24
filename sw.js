@@ -1,5 +1,36 @@
-const VERSION='metron-static-20260922-1';
-const ASSETS=["./", "./index.html", "./static/workspace.css", "./static/account-app.css", "./static/metron.css", "./static/planner.css", "./static/local.js", "./static/cloud.js", "./static/metron-core.js", "./static/planner-engine.js", "./static/planner-ui.js", "./static/workspace.js", "./static/metron.js", "./static/pwa.js", "./static/favicon.svg", "./static/icon-192.png", "./static/icon-512.png", "./manifest.webmanifest"];
-self.addEventListener('install',e=>e.waitUntil(caches.open(VERSION).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting())));
-self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==VERSION).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
-self.addEventListener('fetch',e=>{if(e.request.method!=='GET')return;e.respondWith(caches.match(e.request).then(hit=>hit||fetch(e.request).then(r=>{if(r.ok&&new URL(e.request.url).origin===location.origin){const c=r.clone();caches.open(VERSION).then(cache=>cache.put(e.request,c));}return r;}).catch(()=>caches.match('./index.html'))));});
+/* Scope-local static cache. Local workspace data is never in this cache. */
+const VERSION = 'metron-clarity-20260924-1';
+const SCOPE = new URL(self.registration.scope);
+const CACHE = VERSION + ':' + SCOPE.pathname;
+const ASSETS = ['./','./index.html','./static/workspace.css','./static/account-app.css','./static/metron.css','./static/planner.css','./static/clarity.css','./static/local.js','./static/cloud.js','./static/metron-core.js','./static/planner-engine.js','./static/planner-ui.js','./static/workspace.js','./static/metron.js','./static/clarity.js','./static/pwa.js','./static/favicon.svg','./static/icon-192.png','./static/icon-512.png','./manifest.webmanifest','./privacy.html'];
+const paths = new Set(ASSETS.map(p => new URL(p, SCOPE).pathname));
+self.addEventListener('install', event => event.waitUntil((async () => {
+ const cache = await caches.open(CACHE);
+ await cache.addAll(ASSETS.map(p => new Request(new URL(p, SCOPE), {cache:'reload'})));
+ // Branding is optional, never a reason to fail the offline installation.
+ try { await cache.add(new Request(new URL('./static/metron-logo.jpeg', SCOPE), {cache:'reload'})); } catch (_) {}
+ await self.skipWaiting();
+})()));
+self.addEventListener('activate', event => event.waitUntil((async () => {
+ const keys = await caches.keys();
+ await Promise.all(keys.filter(k => k.startsWith('metron-clarity-') && k.endsWith(':' + SCOPE.pathname) && k !== CACHE).map(k => caches.delete(k)));
+ // Do not delete another app's caches or browser/local-storage records.
+ await self.clients.claim();
+})()));
+self.addEventListener('fetch', event => {
+ const req = event.request, url = new URL(req.url);
+ if (req.method !== 'GET' || url.origin !== SCOPE.origin || !url.pathname.startsWith(SCOPE.pathname)) return;
+ event.respondWith((async () => {
+  const cache = await caches.open(CACHE);
+  const key = paths.has(url.pathname) ? new Request(url.origin + url.pathname) : req;
+  const saved = await cache.match(key); if (saved) return saved;
+  try {
+   const response = await fetch(req);
+   if (response.ok && (paths.has(url.pathname) || /\.(png|jpeg|jpg|svg)$/.test(url.pathname))) await cache.put(key, response.clone());
+   return response;
+  } catch (error) {
+   if (req.mode === 'navigate') { const shell = await cache.match(new URL('./index.html', SCOPE).href); if (shell) return shell; }
+   throw error;
+  }
+ })());
+});

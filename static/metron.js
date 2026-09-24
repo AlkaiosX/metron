@@ -4,7 +4,8 @@
  const D=MetronCore, E=escapeHtml;
  Object.assign(ICONS,{activity:'<path d="M2 12h5l3-8 4 16 3-8h5"/>',logo:'<path d="M5 4v16h5a8 8 0 0 0 0-16H5Z"/><path d="m10 12 3 3 6-7"/>'});
  let edit=null,fullSignature='',frame=0,scrollDate='',wellness=null,reminderShown=false,nextTick=0,lastWorkBlock=null,lastWorkDate=null;
- document.querySelector('.brand-mark').innerHTML=icon('logo');
+ const legacyMark=document.querySelector('.brand-mark');
+ if(legacyMark&&legacyMark.tagName!=='IMG')legacyMark.innerHTML=icon('logo');
  const word=document.createElement('span');word.className='dm-wordmark';word.textContent='Metron';$('dmModeSwitch').before(word);
  const stage=document.querySelector('.focus-stage'),stageHome=stage.parentElement,stageNext=stage.nextElementSibling;
  const categories=Object.entries(D.CATEGORIES).map(([k,v])=>`<option value="${k}">${E(v.name)}</option>`).join('');
@@ -196,4 +197,21 @@
  const orig=renderMinimalTimerState;renderMinimalTimerState=function(){orig();const b=getSelected();if(b&&!FOCUS_TYPES.has(b.type)&&b.type!=='break'){$('minimalPhoneText').textContent='Make room for this part of your day.';if(!b.done&&!runningFor(b))$('minimalToggleText').textContent=b.remainingMs<b.minutes*60000?'Resume':'Start activity';}};
  window.Metron={refresh,refreshMode,changed,openActivity,fillSettings,readSettings,tick,lock};
  refresh();fillSettings();
+})();
+
+/* Optional presentation layer. All core editors remain available if it cannot load. */
+(() => {
+ 'use strict';
+ if (window.MetronPortable || !document.currentScript?.src) return;
+ const base = new URL('.', document.currentScript.src);
+ const css = document.createElement('link'); css.rel = 'stylesheet';
+ css.href = new URL('clarity.css?v=20260924.1', base).href; document.head.append(css);
+ const load = () => {
+  if (window.MetronUX || document.getElementById('metronClarityScript')) return;
+  const script = document.createElement('script'); script.id = 'metronClarityScript';
+  script.src = new URL('clarity.js?v=20260924.1', base).href;
+  script.onerror = () => console.warn('Metron: the simplified layout could not load; the original controls remain available.');
+  document.body.append(script);
+ };
+ if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', load, {once:true}); else load();
 })();
