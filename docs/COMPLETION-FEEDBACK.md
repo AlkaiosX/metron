@@ -1,6 +1,8 @@
 # Required completion check-ins
 
-Release **20261207.2**.
+Release **20261207.2**; optional notes added in **20261207.5**.
+
+**Other / add a note…** now reveals an optional text field in the same check-in. The existing rating buttons save it; the ordinary one-tap answer remains unchanged. Notes are also visible with learning off. See [optional feedback notes](FEEDBACK-NOTES.md).
 
 When a focus interval finishes, **How did it feel?** appears above the current view.
 The user chooses **Great**, **OK**, or **Not good**. A choice saves immediately;

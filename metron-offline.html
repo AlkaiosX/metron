@@ -369,6 +369,11 @@ body.minimal-home{--sidebar:90px;--bg:#f9faf8;background:#f9faf8;color:#253c31}
  .ai-kept-meta{grid-column:2;text-align:left}
 }
 
+/* Optional check-in notes keep their line breaks and wrap on narrow screens. */
+.ai-saved-note{white-space:pre-wrap;overflow-wrap:anywhere}
+.ai-local-notes{margin-top:24px;padding-top:20px;border-top:1px solid var(--line)}
+.ai-local-notes .ai-history-row>div,.ai-break-history .ai-history-row>div{min-width:0}
+
 </style><style>
 /* Friends is a separate optional surface; no planner or timer styles are changed. */
 .mf-nav-button{position:relative}.mf-nav-button svg{width:18px;height:18px}.mf-nav-badge{margin-left:auto;min-width:18px;height:18px;border-radius:20px;padding:0 5px;background:#dbe8d1;color:#38542e;font-size:10px;line-height:18px;text-align:center}
@@ -414,6 +419,9 @@ body.minimal-home{--sidebar:90px;--bg:#f9faf8;background:#f9faf8;color:#253c31}
 .completion-feedback-privacy{margin:22px 0 0;font-size:12px;color:#69736c;line-height:1.55}
 .completion-feedback-error{margin:20px 0 12px;font-size:13px;color:#993f31;line-height:1.55}
 #completionFeedbackRecovery{margin-top:4px}
+.completion-feedback-other{display:inline-flex;align-items:center;justify-content:center;min-height:40px;margin-top:15px;padding:8px 13px;border:1px solid #d3dfd2;border-radius:10px;background:transparent;color:#526a4d;font:inherit;font-size:12px;cursor:pointer}
+.completion-feedback-other:hover{background:#edf3e9}.completion-feedback-other:focus-visible{outline:3px solid #52745c;outline-offset:3px}
+.completion-feedback-note-panel{margin:0 0 19px;text-align:left}.completion-feedback-note-panel[hidden]{display:none!important}.completion-feedback-note-panel label{display:block;margin-bottom:7px;font-size:13px;font-weight:650;color:#3d5442}.completion-feedback-note-panel textarea{display:block;box-sizing:border-box;width:100%;min-height:88px;max-height:200px;padding:11px 12px;border:1px solid #c5d4c2;border-radius:11px;background:#fff;color:#29382f;font:inherit;font-size:14px;line-height:1.5;resize:vertical}.completion-feedback-note-panel textarea:focus{outline:2px solid #6a8960;outline-offset:2px}.completion-feedback-note-panel p{margin:8px 0 0;color:#69736c;font-size:12px;line-height:1.5}
 @media(max-width:480px){.completion-feedback-shell{padding:29px 20px}.completion-feedback-choices{gap:8px}.completion-feedback-choice{min-height:112px;font-size:14px}.completion-feedback-dialog{border-radius:21px}.completion-feedback-date{margin-bottom:20px}}
 @media(prefers-reduced-motion:reduce){.completion-feedback-choice{transition:none}.completion-feedback-choice:hover{transform:none}}
 
@@ -430,6 +438,7 @@ body.minimal-home{--sidebar:90px;--bg:#f9faf8;background:#f9faf8;color:#253c31}
 @media(max-width:620px){.clean-timer-controls.break-enabled-controls{grid-template-columns:repeat(2,minmax(0,1fr));max-width:360px;gap:10px 12px}.break-enabled-controls #minimalToggle{grid-column:1;grid-row:1}.break-enabled-controls #manualBreakButton{grid-column:2;grid-row:1}.break-enabled-controls #minimalReset{grid-column:1;grid-row:2;justify-self:end}.break-enabled-controls #minimalFinish{grid-column:2;grid-row:2;justify-self:start}.break-control-button{min-width:0;padding:12px;font-size:12px}.break-timer-row{gap:8px}.break-timer-row>#timerToggle,.focus-mode #designFocusDialog .break-timer-row>#timerToggle{font-size:12px}.break-status-banner{top:86px;padding:14px;gap:11px}.break-banner-icon{display:none}.break-banner-copy strong{font-size:14px}.break-banner-copy>span{font-size:11px}.break-banner-main{font-size:12px;padding:11px 14px}.break-banner-actions{max-width:45%}}
 @media(max-width:480px){.break-flow-dialog{width:calc(100vw - 24px);max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);border-radius:21px}.break-flow-shell{padding:27px 20px}.break-flow-eyebrow{font-size:10px;letter-spacing:.1em}.break-flow-dialog h2{font-size:26px}.break-flow-hint{font-size:13px;margin-bottom:19px}.break-ready-choices,.break-reason-choices{gap:9px}.break-flow-choice{min-height:122px;padding:16px 10px}.break-flow-choice strong{font-size:16px}.break-reason-choice{min-height:104px;padding:13px 9px}.break-reason-choice strong{font-size:13px}.break-reason-choice svg{width:27px;height:27px}.break-flow-footer{gap:10px}.break-flow-note{font-size:11px}.break-entry-row{gap:8px}.break-entry-row>#entryToggle{font-size:12px}}
 @media(prefers-reduced-motion:reduce){.break-flow-dialog button,.break-control-button{transition:none}}
+.break-other-panel{display:flex;flex-direction:column;gap:10px;text-align:left}.break-other-panel[hidden]{display:none!important}.break-other-panel label{font-size:14px;font-weight:650;color:#3d5442}.break-other-panel textarea{display:block;box-sizing:border-box;width:100%;min-height:110px;max-height:230px;padding:12px;border:1px solid #c5d4c2;border-radius:12px;background:#fff;color:#29382f;font:inherit;font-size:14px;line-height:1.5;resize:vertical}.break-other-panel textarea:focus{outline:2px solid #6a8960;outline-offset:2px}.break-other-panel p{margin:0;color:#69736c;font-size:12px;line-height:1.5}.break-other-back{align-self:flex-start}.break-other-submit{align-self:stretch;margin-top:6px;min-height:48px}
 
 </style><style>
 /* Scoped redesign; no global reset or changes to the focus timer. */
@@ -1081,6 +1090,7 @@ const TYPE_LABELS={writing:'Writing',analysis:'Analysis / coding',reading:'Targe
 const FOCUS_TYPES=new Set(['writing','analysis','reading','planning']);
 const BREAK_REASONS=Object.freeze({food:'Food / drink',phone:'Phone call',urgent:'Something urgent',tired:'Feeling tired',other:'Other',unknown:'Not sure / no answer'});
 const BREAK_RETENTION_MS=180*86400000;
+const FEEDBACK_NOTE_LIMIT=1000;
 const MAX_REPLANNED_BLOCKS=500;
 const ICONS={menu:'<path d="M4 6h16M4 12h16M4 18h16"/>','phone-off':'<path d="M8 3h8a2 2 0 0 1 2 2v10M6 9v10a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2M10 17h4M3 3l18 18"/>',layers:'<path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5"/>',logo:'<path d="M5 5h5v14H5zM14 5h5v6h-5zM14 15h5v4h-5z" fill="currentColor" stroke="none"/>',sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>',calendar:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 11h18m-13 4h2m4 0h2"/>',database:'<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v7c0 4 16 4 16 0V5M4 12v7c0 4 16 4 16 0v-7"/>',plus:'<path d="M12 5v14M5 12h14"/>',check:'<path d="m5 12 4 4L19 6"/>',circle:'<circle cx="12" cy="12" r="8"/>',edit:'<path d="m15 5 4 4M4 20l5-1L20 8a2.8 2.8 0 0 0-4-4L5 15l-1 5Z"/>','chevron-left':'<path d="m14 6-6 6 6 6"/>','chevron-right':'<path d="m9 6 6 6-6 6"/>',play:'<path d="m8 5 11 7-11 7V5Z" fill="currentColor" stroke="none"/>',pause:'<path d="M7 5h3v14H7zm7 0h3v14h-3z" fill="currentColor" stroke="none"/>',reset:'<path d="M4 10a8 8 0 1 1 1 9M4 4v6h6"/>',expand:'<path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/>',collapse:'<path d="M3 8h5V3m8 0v5h5M8 21v-5H3m18 0h-5v5"/>',coffee:'<path d="M4 8h13v7a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V8Zm13 1h2a3 3 0 0 1 0 6h-2M7 2v3m4-3v3m4-3v3"/>',compass:'<circle cx="12" cy="12" r="9"/><path d="m16 8-2 6-6 2 2-6 6-2Z"/>',copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M15 8V4H4v11h4"/>',archive:'<rect x="3" y="3" width="18" height="5" rx="1"/><path d="M5 8v13h14V8m-10 4h6"/>',x:'<path d="m6 6 12 12M6 18 18 6"/>',trash:'<path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/>',up:'<path d="M12 20V4m-6 6 6-6 6 6"/>',down:'<path d="M12 4v16m-6-6 6 6 6-6"/>',download:'<path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/>',upload:'<path d="M12 16V4m-5 5 5-5 5 5M4 16v5h16v-5"/>'};
 Object.assign(ICONS,{"leaf": "<path d=\"M20 3C12 3 4 6 4 13c0 5 7 7 11 3 3-3 4-8 5-13Z\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M3 22c2-8 6-11 12-15\" stroke=\"currentColor\"/><path d=\"M7 16c2-4 4-6 8-9\" stroke=\"#f8faf8\" stroke-width=\"1\"/>", "grid": "<rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"1.3\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"1.3\"/><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1.3\"/><rect x=\"14\" y=\"14\" width=\"7\" height=\"7\" rx=\"1.3\"/>", "habit": "<path d=\"m4 13 5 5L20 5\"/><path d=\"M20 12a8 8 0 1 1-8-8\"/>", "chart": "<rect x=\"4\" y=\"13\" width=\"3\" height=\"8\" rx=\"1\"/><rect x=\"10.5\" y=\"8\" width=\"3\" height=\"13\" rx=\"1\"/><rect x=\"17\" y=\"3\" width=\"3\" height=\"18\" rx=\"1\"/>", "note": "<path d=\"M14 3H5v18h14V8l-5-5Zm0 0v5h5M8 12h8m-8 4h6\"/>", "book": "<path d=\"M12 5v15M3 4h5a5 5 0 0 1 4 2 5 5 0 0 1 4-2h5v15h-5a5 5 0 0 0-4 2 5 5 0 0 0-4-2H3V4Z\"/>", "clock": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7v5h4\"/>", "flame": "<path d=\"M13 2s1 5-3 8c0-3-2-4-2-4s-5 6-4 11c1 7 15 7 16-1 1-4-2-8-4-10 0 4-2 6-2 6s2-6-1-10Z\" fill=\"currentColor\" stroke=\"none\"/>", "check-badge": "<circle cx=\"12\" cy=\"12\" r=\"9\" fill=\"currentColor\" stroke=\"none\"/><path d=\"m8 12 3 3 5-6\" stroke=\"white\" stroke-width=\"2\"/>", "search": "<circle cx=\"10.5\" cy=\"10.5\" r=\"6.5\"/><path d=\"m16 16 5 5\"/>", "settings": "<path d=\"m9 3 1-1h4l1 3 3 1 3 2-1 3v3l1 3-3 2-3 1-1 2h-4l-1-3-3-1-3-2 1-3v-3L3 7l3-2 3-1Z\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>", "more": "<circle cx=\"5\" cy=\"12\" r=\"1\" fill=\"currentColor\"/><circle cx=\"12\" cy=\"12\" r=\"1\" fill=\"currentColor\"/><circle cx=\"19\" cy=\"12\" r=\"1\" fill=\"currentColor\"/>", "grip": "<path d=\"M8 5h.01M8 10h.01M8 15h.01M8 20h.01M14 5h.01M14 10h.01M14 15h.01M14 20h.01\" stroke-width=\"2.5\"/>", "info": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 11v6m0-10v.1\"/>", "chevron-down": "<path d=\"m6 9 6 6 6-6\"/>", "code": "<path d=\"m8 7-5 5 5 5m8-10 5 5-5 5M14 4l-4 16\"/>"});
@@ -1101,6 +1111,7 @@ function prettyDate(key,options){return dateObj(key).toLocaleDateString('en-GB',
 function duration(ms){const mins=Math.floor(Math.max(0,ms)/60000);if(ms>0&&mins===0)return '<1m';return mins>=60?`${Math.floor(mins/60)}h${mins%60?' '+mins%60+'m':''}`:`${mins}m`;}
 function clock(ms){const s=Math.ceil(Math.max(0,ms)/1000);return `${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;}
 function cleanText(value,max=5000){return typeof value==='string'?value.slice(0,max):'';}
+function feedbackNote(value){return (typeof value==='string'?value.trim().slice(0,FEEDBACK_NOTE_LIMIT):'').replace(/[\uD800-\uDBFF]$/,'');}
 function finiteNumber(value,min,max,fallback){return typeof value==='number'&&Number.isFinite(value)?Math.min(max,Math.max(min,value)):fallback;}
 const defaultPlan=()=>[
  {title:'Focused work',type:'writing',minutes:90,output:'Make progress on one clearly defined piece of work.'},
@@ -1161,7 +1172,7 @@ function normalizeBreakFlow(raw,now=Date.now()){
  for(const item of Array.isArray(raw.history)?raw.history.slice(-500):[]){
   if(!item||!id(item.token)||seen.has(item.token)||!validDate(item.date)||!time(item.startedAt)||!time(item.endedAt)||item.endedAt<item.startedAt||item.endedAt<now-BREAK_RETENTION_MS)continue;
   seen.add(item.token);const sourceKind=['block','entry'].includes(item.sourceKind)?item.sourceKind:'none';
-  out.history.push({token:item.token,date:item.date,startedAt:item.startedAt,endedAt:item.endedAt,durationMs:Math.min(BREAK_RETENTION_MS,item.endedAt-item.startedAt),reason:Object.hasOwn(BREAK_REASONS,item.reason)?item.reason:'unknown',sourceKind,blockId:sourceKind==='block'&&id(item.blockId)?item.blockId:''});
+  out.history.push({token:item.token,date:item.date,startedAt:item.startedAt,endedAt:item.endedAt,durationMs:Math.min(BREAK_RETENTION_MS,item.endedAt-item.startedAt),reason:Object.hasOwn(BREAK_REASONS,item.reason)?item.reason:'unknown',note:item.reason==='other'?feedbackNote(item.note):'',sourceKind,blockId:sourceKind==='block'&&id(item.blockId)?item.blockId:''});
  }
  const active=raw.active;
  if(active&&id(active.token)&&!seen.has(active.token)&&validDate(active.date)&&time(active.startedAt)){
@@ -1179,7 +1190,7 @@ function normalizeFeedbackRun(raw,b){
 function normalizeCompletionFeedback(raw,b){
  if(!raw||!b.done||!FOCUS_TYPES.has(b.type)||typeof raw.token!=='string'||!/^[-\w]{1,100}$/.test(raw.token)||!Number.isFinite(raw.completedAt)||raw.completedAt<=0||raw.completedAt>Date.now()+60000||raw.completedAt!==b.completedAt)return null;
  const answered=[-1,0,1].includes(raw.rating)&&Number.isFinite(raw.answeredAt)&&raw.answeredAt>=raw.completedAt&&raw.answeredAt<=Date.now()+60000;
- const out={token:raw.token,completedAt:raw.completedAt,rating:answered?raw.rating:null,answeredAt:answered?raw.answeredAt:0},t=raw.timing;
+ const out={token:raw.token,completedAt:raw.completedAt,rating:answered?raw.rating:null,answeredAt:answered?raw.answeredAt:0,note:answered?feedbackNote(raw.note):''},t=raw.timing;
  if(t&&Number.isFinite(t.startedAt)&&t.startedAt>0&&Number.isFinite(t.stoppedAt)&&t.stoppedAt>=t.startedAt&&t.stoppedAt<=raw.completedAt&&Number.isFinite(t.trackedMs)&&t.trackedMs>0&&t.trackedMs<=b.trackedMs&&t.trackedMs<=t.stoppedAt-t.startedAt+1)out.timing={startedAt:t.startedAt,stoppedAt:t.stoppedAt,trackedMs:t.trackedMs};
  return out;
 }
@@ -1369,12 +1380,12 @@ function cancelBreakReturn(){
  const flow=breakFlow();if(!flow.active)return breakResult(false,'This break has already ended.');
  return commitBreakTransition({...flow,active:{...flow.active,phase:'resting'}},null);
 }
-function resumeOpenBreak(reason,token){
+function resumeOpenBreak(reason,token,note=''){
  const flow=breakFlow(),active=flow.active;
  if(!active||active.token!==token||active.phase!=='reason')return breakResult(false,'This break changed. Review the current break before continuing.');
  if(!Object.hasOwn(BREAK_REASONS,reason))return breakResult(false,'Choose one reason to continue.');
  if(!guardBlockFeedback())return breakResult(false,'Answer the completed work check-in first.');
- const endedAt=Math.max(active.startedAt,Date.now()),record={token:active.token,date:active.date,startedAt:active.startedAt,endedAt,durationMs:Math.min(BREAK_RETENTION_MS,endedAt-active.startedAt),reason,sourceKind:active.resume?.kind||'none',blockId:active.resume?.kind==='block'?active.resume.blockId:''};
+ const endedAt=Math.max(active.startedAt,Date.now()),record={token:active.token,date:active.date,startedAt:active.startedAt,endedAt,durationMs:Math.min(BREAK_RETENTION_MS,endedAt-active.startedAt),reason,note:reason==='other'?feedbackNote(note):'',sourceKind:active.resume?.kind||'none',blockId:active.resume?.kind==='block'?active.resume.blockId:''};
  const history=normalizeBreakFlow({history:[...flow.history.filter(h=>h.token!==active.token),record]}).history;
  const target=validBreakResume(active.resume);
  // Continue plus a reason also answers any readiness queued during this pause.
@@ -2875,7 +2886,7 @@ bindHabits();bindUpgrades();bindDesignFive();bindSage();bindRefinements();getDay
 // remain local until explicitly saved; a remote read never closes an active editor.
 ThesisCloud.attach({
  notify:toast,
- canApply:()=>!systemDirty&&!document.querySelector('dialog[open]:not(#completionFeedbackDialog):not(#designFocusDialog):not(#readinessDialog):not(#breakReasonDialog)')&&!document.activeElement?.closest('input,textarea,select,[contenteditable="true"]'),
+ canApply:()=>!systemDirty&&!window.MetronCompletionFeedback?.hasDraft?.()&&!window.MetronBreakControls?.hasDraft?.()&&!document.querySelector('dialog[open]:not(#completionFeedbackDialog):not(#designFocusDialog):not(#readinessDialog):not(#breakReasonDialog)')&&!document.activeElement?.closest('input,textarea,select,[contenteditable="true"]'),
  lock:()=>{cancelScheduledEndSound();clearSessionNotice();window.Metron?.lock();window.MetronAI?.lock();window.MetronCompletionFeedback?.lock();window.MetronBreakControls?.lock();},
  apply:raw=>{
   const localAlarm=activeAlarmInfo();
@@ -3298,17 +3309,31 @@ ThesisCloud.attach({
   if(removed.has(d.selectedId))d.selectedId=newBlocks[0].id;
   save();Metron.refresh();msg('One change approved. Rate the next sessions to see how it feels.');renderLearn();
  }
+ function feedbackBlock(date,id){const day=state.days[date];return [...(day?.blocks||[]),...(day?.replannedBlocks||[])].find(b=>b.id===id);}
+ function completionNoteRows(includeMirrored=false){
+  const mirrored=new Map(data().feedback.filter(r=>r.scope==='interval').map(r=>[`${r.date}/${r.targetId}`,feedbackNote(r.note)])),rows=[];
+  for(const [date,day]of Object.entries(state.days))for(const block of [...day.blocks,...(day.replannedBlocks||[])]){
+   const marker=block.completionFeedback,note=feedbackNote(marker?.note);
+   if(!marker?.answeredAt||!note||!includeMirrored&&mirrored.get(`${date}/${block.id}`)===note)continue;
+   rows.push({date,blockId:block.id,title:block.title,rating:marker.rating,note,answeredAt:marker.answeredAt,token:marker.token});
+  }
+  return rows.sort((a,b)=>b.answeredAt-a.answeredAt||b.date.localeCompare(a.date)||a.blockId.localeCompare(b.blockId));
+ }
+ function localNotesHTML(){
+  const rows=completionNoteRows();if(!rows.length)return '';
+  return `<section class="ai-local-notes"><h3>Block notes on this device</h3><p class="ai-muted">${rows.length} notes kept with completed blocks, including check-ins made while learning was off. Notes are not analysed.</p>${rows.slice(0,20).map(r=>`<div class="ai-history-row"><div><span class="ai-muted">${E(r.date)} · Work block</span><br/><b>${E(r.title)} · ${r.rating===1?'Great':r.rating===0?'OK':'Not good'}</b><p class="ai-saved-note">${E(r.note)}</p></div><button class="icon-btn" data-local-note-delete="${E(r.token)}" data-note-date="${E(r.date)}" data-note-block="${E(r.blockId)}" aria-label="Delete note for ${E(r.title)}">${icon('trash')}</button></div>`).join('')}${rows.length>20?'<p class="ai-muted">Showing the latest 20. Export planner data for all saved block notes.</p>':''}</section>`;
+ }
  function breakHistoryHTML(){
   const rows=state.breakFlow?.history||[];
   if(!rows.length)return '';
-  return `<section class="ai-break-history"><h3>Break check-ins</h3><p class="ai-muted">${rows.length} saved on this device · pauses never add focused minutes</p>${rows.slice(-10).reverse().map(r=>`<div class="ai-history-row"><div><span class="ai-muted">${E(r.date)} · ${E(duration(r.durationMs))} away from the timer</span><br/><b>${E(BREAK_REASONS[r.reason]||'Other')}</b></div><button class="icon-btn" data-break-delete="${E(r.token)}" aria-label="Delete this break check-in">${icon('trash')}</button></div>`).join('')}${rows.length>10?'<p class="ai-muted">Showing the latest 10. Export planner data for the complete saved history.</p>':''}<p class="ai-muted">These are your recorded reasons, separate from focus ratings and timing suggestions.</p></section>`;
+  return `<section class="ai-break-history"><h3>Break check-ins</h3><p class="ai-muted">${rows.length} saved on this device · pauses never add focused minutes</p>${rows.slice(-10).reverse().map(r=>`<div class="ai-history-row"><div><span class="ai-muted">${E(r.date)} · ${E(duration(r.durationMs))} away from the timer</span><br/><b>${E(BREAK_REASONS[r.reason]||'Other')}</b>${r.note?`<p class="ai-saved-note">${E(r.note)}</p>`:''}</div><button class="icon-btn" data-break-delete="${E(r.token)}" aria-label="Delete this break check-in">${icon('trash')}</button></div>`).join('')}${rows.length>10?'<p class="ai-muted">Showing the latest 10. Export planner data for the complete saved history.</p>':''}<p class="ai-muted">These are your recorded reasons, separate from focus ratings and timing suggestions.</p></section>`;
  }
  function renderHistory(){
-  const a=data();$('aiBody').innerHTML=`<h3>Your experience, not a scorecard.</h3><p class="ai-lead">Edit or remove feedback. One saved rating per interval/activity replaces an earlier rating; it does not add another observation. Day reflections stay separate from the trend model.</p><div class="ai-history-count">${a.feedback.length} saved entries · retained for up to 180 days · newest first</div>${a.feedback.length?a.feedback.slice().reverse().map(r=>`<div class="ai-history-row"><div><span class="ai-muted">${E(r.date)} · ${r.scope==='day'?'Day reflection':r.scope==='activity'?'Whole activity':'Interval'}</span><br/><b>${E(r.title||'Reflection')} · ${r.rating===1?'Great':r.rating===0?'OK':'Not good'}</b><p>${E(r.tags.map(tagName).join(' · '))}</p>${r.note?`<p>${E(r.note)}</p>`:''}</div><div class="ai-nowrap"><button class="icon-btn" data-edit-feedback="${r.id}" aria-label="Edit feedback for ${E(r.title)}">${icon('edit')}</button><button class="icon-btn" data-delete-feedback="${r.id}" aria-label="Delete feedback for ${E(r.title)}">${icon('trash')}</button></div></div>`).join(''):'<div class="ai-empty">No learning feedback saved yet. After each work block, answer the quick check-in. Turn learning on in Privacy to use new answers for suggestions.</div>'}`;
-  $('aiBody').insertAdjacentHTML('beforeend',breakHistoryHTML());
+  const a=data();$('aiBody').innerHTML=`<h3>Your experience, not a scorecard.</h3><p class="ai-lead">Edit or remove feedback. One saved rating per interval/activity replaces an earlier rating; it does not add another observation. Day reflections stay separate from the trend model.</p><div class="ai-history-count">${a.feedback.length} saved entries · retained for up to 180 days · newest first</div>${a.feedback.length?a.feedback.slice().reverse().map(r=>`<div class="ai-history-row"><div><span class="ai-muted">${E(r.date)} · ${r.scope==='day'?'Day reflection':r.scope==='activity'?'Whole activity':'Interval'}</span><br/><b>${E(r.title||'Reflection')} · ${r.rating===1?'Great':r.rating===0?'OK':'Not good'}</b><p>${E(r.tags.map(tagName).join(' · '))}</p>${r.note?`<p class="ai-saved-note">${E(r.note)}</p>`:''}</div><div class="ai-nowrap"><button class="icon-btn" data-edit-feedback="${r.id}" aria-label="Edit feedback for ${E(r.title)}">${icon('edit')}</button><button class="icon-btn" data-delete-feedback="${r.id}" aria-label="Delete feedback for ${E(r.title)}">${icon('trash')}</button></div></div>`).join(''):'<div class="ai-empty">No learning feedback saved yet. After each work block, answer the quick check-in. Turn learning on in Privacy to use new answers for suggestions.</div>'}`;
+  $('aiBody').insertAdjacentHTML('beforeend',localNotesHTML()+breakHistoryHTML());
  }
  function renderPrivacy(){
-  const a=data();$('aiBody').innerHTML=`<h3>You decide what the planner learns.</h3><p class="ai-lead">The basic planner works without feedback learning. This permission is separate from sign-in and necessary saving; there are no advertising cookies or cross-site trackers in this feature.</p><div class="ai-toggle-line"><div><b>Use my feedback for learning</b><p>Ratings, reasons, notes, confirmed activity timing and approved trials are stored with this workspace. Notes are kept for you, but not interpreted by the algorithm. Each completed work block asks for a one-tap check-in, saved on this device. When learning is off, new answers stay only with their blocks; no new learning records or learning timestamps are collected, and existing learning history is not used for suggestions.</p></div><label class="ai-check"><input id="aiPrivacyConsent" type="checkbox" ${a.consent.enabled?'checked':''}/><span>${a.consent.enabled?'Enabled':'Off'}</span></label></div><div class="ai-note">${ThesisCloud.local?'Local edition: data stays in this browser’s workspace. Exported files are your responsibility.':'Account edition: this information syncs to your existing account backend and can appear in workspace restore points. No AI-provider requests are made.'} The same learning settings travel with the workspace.</div><h4>Retention and deletion</h4><p class="ai-muted">Feedback and trial records older than 180 days are removed from the active workspace on loading or saving feedback. There is also a limit of 2,000 feedback records. Recent feedback counts more than older feedback. Break check-ins are a separate local history, available even when learning is off, kept for up to 180 days and 500 records.</p><div class="ai-actions" style="justify-content:flex-start"><button class="btn" id="aiExportLearning">Export planner data</button><button class="btn ai-danger" id="aiEraseLearning">Erase planner data</button></div><p class="ai-muted">Erase removes the routine profile, check-in ratings, break reasons, notes, trial history and learning timestamps from the active workspace, and switches learning off. Your calendar, tracked minutes and other notes remain. Previously downloaded exports and copies on another device may still contain older data; erase those separately. Do not use a shared device for private notes.</p><h4>What “AI” means here</h4><p class="ai-muted">A versioned, deterministic scheduling and weighted-feedback engine (${P.VERSION}); not a language model. No diagnosis, no automatic decisions, no population-level training, no analytics SDK. A future LLM integration would need its own disclosure and opt-in.</p><div class="ai-note warning">This control is a product privacy choice, not a certification of legal compliance. If future versions add analytics or external AI services, they will need a separate disclosure and opt-in.</div>`;
+  const a=data();$('aiBody').innerHTML=`<h3>You decide what the planner learns.</h3><p class="ai-lead">The basic planner works without feedback learning. This permission is separate from sign-in and necessary saving; there are no advertising cookies or cross-site trackers in this feature.</p><div class="ai-toggle-line"><div><b>Use my feedback for learning</b><p>Ratings, reasons, notes, confirmed activity timing and approved trials are stored with this workspace. Notes are kept for you, but not interpreted by the algorithm. Each completed work block asks for a one-tap check-in, saved on this device. “Other / add a note…” is optional. Free text is not sent to an AI provider or shared with Friends. When learning is off, new answers stay only with their blocks; no new learning records or learning timestamps are collected, and existing learning history is not used for suggestions.</p></div><label class="ai-check"><input id="aiPrivacyConsent" type="checkbox" ${a.consent.enabled?'checked':''}/><span>${a.consent.enabled?'Enabled':'Off'}</span></label></div><div class="ai-note">${ThesisCloud.local?'Local edition: data stays in this browser’s workspace. Exported files are your responsibility.':'Account edition: this information syncs to your existing account backend and can appear in workspace restore points. No AI-provider requests are made.'} The same learning settings travel with the workspace.</div><h4>Retention and deletion</h4><p class="ai-muted">Feedback and trial records older than 180 days are removed from the active workspace on loading or saving feedback. There is also a limit of 2,000 feedback records. Recent feedback counts more than older feedback. Break check-ins are a separate local history, available even when learning is off, kept for up to 180 days and 500 records. Block ratings and their optional notes stay with the completed blocks until you remove them or erase planner data; the learning-history retention limit does not delete those block copies.</p><div class="ai-actions" style="justify-content:flex-start"><button class="btn" id="aiExportLearning">Export planner data</button><button class="btn ai-danger" id="aiEraseLearning">Erase planner data</button></div><p class="ai-muted">Erase removes the routine profile, check-in ratings, break reasons, notes, trial history and learning timestamps from the active workspace, and switches learning off. Your calendar, tracked minutes and other notes remain. Previously downloaded exports and copies on another device may still contain older data; erase those separately. Do not use a shared device for private notes.</p><h4>What “AI” means here</h4><p class="ai-muted">A versioned, deterministic scheduling and weighted-feedback engine (${P.VERSION}); not a language model. No diagnosis, no automatic decisions, no population-level training, no analytics SDK. A future LLM integration would need its own disclosure and opt-in.</p><div class="ai-note warning">This control is a product privacy choice, not a certification of legal compliance. If future versions add analytics or external AI services, they will need a separate disclosure and opt-in.</div>`;
  }
  function selectedTarget(scope){
   const b=getSelected(),parent=(state.planner?.days[currentDate]||[]).find(a=>a.id===b?.activityId);
@@ -3352,16 +3377,19 @@ ThesisCloud.attach({
  function saveFeedback(){
   captureFeedback();const f=feedbackView,t=f.target,error=s=>$('aiFeedbackError').textContent=s;
   if(f.owner!==state||!data().consent.enabled||ThesisCloud.locked){error('This workspace or its learning permission changed. Close and try again.');return;}
+  if(ThesisCloud.pending||saveBlocked){error('Resolve the local save notice before editing feedback.');return;}
   if(t.date>dateKey()||t.scope!=='day'&&(f.start>nowMinute()&&t.date===dateKey())){error('Feedback is for activity that already happened. Check its date and start.');return;}
   if(t.scope!=='day'&&(!f.confirmed||!Number.isInteger(f.start)||!Number.isInteger(f.duration)||f.duration<1||f.start+f.duration>1440)){error('Confirm the actual timing; the activity must fit within this date.');return;}
   if(t.scope!=='day'&&t.date===dateKey()&&f.start+f.duration>nowMinute()+1){error('The end time is still in the future. Enter the time you actually spent so far.');return;}
   const r=t.rhythm||{id:'continuous'},[work,rest]=P.rhythmTimes(r);
   const snapshot=t.scope==='day'?null:{category:t.category,kind:Object.hasOwn(P.KINDS,t.kind)?t.kind:t.category==='work'?'work':'other',start:f.start,duration:f.duration,focusLength:f.originalContext?Math.min(f.originalContext.focusLength,f.duration):t.scope==='interval'?Math.min(t.duration,f.duration):Math.min(work,f.duration),breakLength:f.originalContext?.breakLength??rest,rhythm:f.originalContext?.rhythm||(r.id==='custom'?`${r.work}/${r.rest}`:r.id),basis:f.basis,previous:f.previous,previousKnown:f.previousKnown,experimentId:t.experimentId||'',targetId:t.targetId};
   const old=data().feedback.find(x=>x.date===t.date&&x.scope===t.scope&&x.targetId===t.targetId);
-  const entry={id:f.oldId||old?.id||uid(),date:t.date,scope:t.scope,targetId:t.targetId,parentId:t.parentId,title:t.title,rating:f.rating,tags:f.tags,note:f.note,context:snapshot,updatedAt:Date.now()};
+  const entry={id:f.oldId||old?.id||uid(),date:t.date,scope:t.scope,targetId:t.targetId,parentId:t.parentId,title:t.title,rating:f.rating,tags:f.tags,note:feedbackNote(f.note),context:snapshot,updatedAt:Date.now()};
+  const owner=state,oldAssistant=state.assistant,block=t.scope==='interval'?feedbackBlock(t.date,t.targetId):null,oldMarker=block?.completionFeedback;
   try{state.assistant=P.upsert(data(),entry);}catch(e){error(e.message);return;}
-  if(t.scope==='interval'){const block=state.days[t.date]?.blocks.find(b=>b.id===t.targetId);if(block?.completionFeedback?.answeredAt)block.completionFeedback={...block.completionFeedback,rating:f.rating,answeredAt:Date.now()};}
-  save();fd.close();feedbackView=null;signature='';changed();if(dialog.open&&view)render();msg('Check-in saved. No focused minutes were added.');
+  if(oldMarker?.answeredAt)block.completionFeedback={...oldMarker,rating:f.rating,note:entry.note,answeredAt:Date.now()};
+  save();if(owner!==state||!storageOK||ThesisCloud.pending||ThesisCloud.locked){if(owner===state){state.assistant=oldAssistant;if(block)block.completionFeedback=oldMarker;ThesisCloud.queue(state);}error('Your check-in was not saved. Review local saving, then try again.');return;}
+  fd.close();feedbackView=null;signature='';changed();if(dialog.open&&view)render();msg('Check-in saved. No focused minutes were added.');
  }
  function renderDock(){
   if(!dock)return;dock.hidden=state.ui.mode!=='full';if(dock.hidden)return;
@@ -3394,8 +3422,26 @@ ThesisCloud.attach({
   if(a.dismissInsight){data().dismissed.push(a.dismissInsight);data().dismissed=data().dismissed.slice(-100);save();renderLearn();return;}
   if(a.trialStop||a.trialKeep){const t=data().experiments.find(x=>x.id===(a.trialStop||a.trialKeep));if(t)t.status=a.trialStop?'stopped':'kept';save();renderLearn();return;}
   if(a.editFeedback){const r=data().feedback.find(x=>x.id===a.editFeedback);if(r)openFeedback(r.rating,r.scope,r);return;}
-  if(a.breakDelete){const owner=state,token=a.breakDelete;if(!await confirmAction('Delete this break check-in?','Remove its reason and duration from this device. Your recorded focus time stays unchanged.','Delete'))return;if(owner!==state)return;if(ThesisCloud.pending||ThesisCloud.locked||saveBlocked){msg('Resolve the local save notice before deleting feedback.');return;}if(state.breakFlow)state.breakFlow.history=state.breakFlow.history.filter(r=>r.token!==token);save();renderHistory();return;}
-  if(a.deleteFeedback){const owner=state;if(!await confirmAction('Delete this check-in?','Remove it from this workspace’s feedback and recompute trends. Other exported or backed-up copies are not changed.','Delete'))return;if(owner!==state)return;const removed=data().feedback.find(x=>x.id===a.deleteFeedback);data().feedback=data().feedback.filter(x=>x.id!==a.deleteFeedback);if(removed?.scope==='interval'){const block=state.days[removed.date]?.blocks.find(x=>x.id===removed.targetId);if(block?.completionFeedback?.answeredAt)delete block.completionFeedback;}save();renderHistory();return;}
+  if(a.localNoteDelete){
+   const owner=state,token=a.localNoteDelete,date=a.noteDate,blockId=a.noteBlock;
+   if(!await confirmAction('Delete this block note?','Remove the text from this block and its matching learning entry. Your rating and recorded time stay unchanged.','Delete note'))return;
+   if(owner!==state)return;if(ThesisCloud.pending||ThesisCloud.locked||saveBlocked){msg('Resolve the local save notice before deleting a note.');return;}
+   const block=feedbackBlock(date,blockId),marker=block?.completionFeedback;
+   if(!marker?.answeredAt||marker.token!==token){renderHistory();return;}
+   const oldAssistant=state.assistant;block.completionFeedback={...marker,note:''};
+   state.assistant={...data(),feedback:data().feedback.map(r=>r.date===date&&r.scope==='interval'&&r.targetId===blockId?{...r,note:''}:r)};
+   save();if(owner!==state||!storageOK||ThesisCloud.pending||ThesisCloud.locked){if(owner===state){block.completionFeedback=marker;state.assistant=oldAssistant;ThesisCloud.queue(state);}msg('The note was not removed. Review local saving, then try again.');return;}
+   renderHistory();msg('Note removed. Your rating and recorded time are unchanged.');return;
+  }
+  if(a.breakDelete){const owner=state,token=a.breakDelete;if(!await confirmAction('Delete this break check-in?','Remove its reason, note and duration from this device. Your recorded focus time stays unchanged.','Delete'))return;if(owner!==state)return;if(ThesisCloud.pending||ThesisCloud.locked||saveBlocked){msg('Resolve the local save notice before deleting feedback.');return;}const oldHistory=state.breakFlow?.history;if(state.breakFlow)state.breakFlow.history=state.breakFlow.history.filter(r=>r.token!==token);save();if(owner!==state||!storageOK||ThesisCloud.pending||ThesisCloud.locked){if(owner===state&&state.breakFlow){state.breakFlow.history=oldHistory;ThesisCloud.queue(state);}msg('The break check-in was not removed. Review local saving, then try again.');return;}renderHistory();return;}
+  if(a.deleteFeedback){
+   const owner=state,id=a.deleteFeedback;if(!await confirmAction('Delete this check-in?','Remove it from this workspace’s feedback and recompute trends. Other exported or backed-up copies are not changed.','Delete'))return;
+   if(owner!==state)return;if(ThesisCloud.pending||ThesisCloud.locked||saveBlocked){msg('Resolve the local save notice before deleting feedback.');return;}
+   const oldAssistant=data(),removed=oldAssistant.feedback.find(x=>x.id===id),block=removed?.scope==='interval'?feedbackBlock(removed.date,removed.targetId):null,oldMarker=block?.completionFeedback;
+   state.assistant={...oldAssistant,feedback:oldAssistant.feedback.filter(x=>x.id!==id)};if(oldMarker?.answeredAt)delete block.completionFeedback;
+   save();if(owner!==state||!storageOK||ThesisCloud.pending||ThesisCloud.locked){if(owner===state){state.assistant=oldAssistant;if(block)block.completionFeedback=oldMarker;ThesisCloud.queue(state);}msg('The check-in was not removed. Review local saving, then try again.');return;}
+   renderHistory();return;
+  }
   switch(el.id){
    case 'aiCustomAdd':{captureSetup();const title=$('aiCustomTitle').value.trim();if(!title){$('aiCustomTitle').focus();return;}view.profile.activities.push({id:uid(),kind:'other',title,category:$('aiCustomCategory').value,duration:45,preferred:1140,fixed:false,days:[0,1,2,3,4,5,6]});view.dirty=true;renderSetup();break;}
    case 'aiSaveRoutine':if(validSetup()){saveProfile();msg('Routine saved. Your calendar has not changed.');}break;
@@ -3405,8 +3451,18 @@ ThesisCloud.attach({
    case 'aiApplyPlan':commitPlan();break;
    case 'aiAddDraftWork':case 'aiAddDraftRest':{capturePreview();const rest=el.id==='aiAddDraftRest',busy=[...view.preview.occupied,...view.preview.plan].map(a=>({start:a.start,end:a.start+a.duration})),duration=rest?30:60,start=D.nextSpace(Math.max(view.profile.dayStart,targetNotBefore(view.date)),duration,busy);view.preview.plan.push({id:uid(),title:rest?'Take a break':'Focused work',category:rest?'relax':'work',kind:rest?'relax':'work',start:start??view.profile.dayStart,duration,rhythm:rest?{id:'continuous'}:view.profile.rhythm,fixed:false});view.preview.edited=true;view.dirty=true;renderPreview();break;}
    case 'aiReviewDay':{const date=$('aiImproveDate').value;if(!P.dayOK(date)||date<dateKey()){msg('Choose today or a future day.');break;}view.date=date;renderLearn();break;}
-   case 'aiExportLearning':{const blob=new Blob([JSON.stringify({app:'metron-planner',version:1,exportedAt:new Date().toISOString(),data:data(),breakHistory:state.breakFlow?.history||[]},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='metron-planner-data.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);break;}
-   case 'aiEraseLearning':{const owner=state;if(!await confirmAction('Erase optional planner data?','Your routine profile, feedback, break reasons, notes and trial history will be erased from the active workspace. Calendar and tracked time stay. Earlier exported backups and copies on other devices are not erased.','Erase planner data'))break;if(owner!==state)break;state.assistant=fresh();if(state.breakFlow)state.breakFlow.history=[];for(const d of Object.values(state.days))for(const b of [...d.blocks,...(d.replannedBlocks||[])]){delete b.actualStartedAt;delete b.actualStoppedAt;delete b.feedbackRun;if(b.completionFeedback?.answeredAt)delete b.completionFeedback;else if(b.completionFeedback)delete b.completionFeedback.timing;}for(const as of Object.values(state.planner.days))for(const a of as)delete a.experimentId;view.profile=structuredClone(data().profile);view.draftLearning=false;save();renderPrivacy();break;}
+   case 'aiExportLearning':{const blob=new Blob([JSON.stringify({app:'metron-planner',version:1,exportedAt:new Date().toISOString(),data:data(),localCheckInNotes:completionNoteRows(true),breakHistory:state.breakFlow?.history||[]},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='metron-planner-data.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);break;}
+   case 'aiEraseLearning':{
+    const owner=state;if(!await confirmAction('Erase optional planner data?','Your routine profile, feedback, break reasons, notes and trial history will be erased from the active workspace. Calendar and tracked time stay. Earlier exported backups and copies on other devices are not erased.','Erase planner data'))break;
+    if(owner!==state)break;if(ThesisCloud.pending||ThesisCloud.locked||saveBlocked){msg('Resolve the local save notice before erasing planner data.');break;}
+    const oldAssistant=state.assistant,oldHistory=state.breakFlow?.history,changed=[],fields=['actualStartedAt','actualStoppedAt','feedbackRun','completionFeedback'];
+    const remember=(item,keys)=>changed.push({item,keys,before:Object.fromEntries(keys.filter(key=>Object.hasOwn(item,key)).map(key=>[key,item[key]]))});
+    state.assistant=fresh();if(state.breakFlow)state.breakFlow.history=[];
+    for(const d of Object.values(state.days))for(const b of [...d.blocks,...(d.replannedBlocks||[])]){remember(b,fields);delete b.actualStartedAt;delete b.actualStoppedAt;delete b.feedbackRun;if(b.completionFeedback?.answeredAt)delete b.completionFeedback;else if(b.completionFeedback){b.completionFeedback={...b.completionFeedback};delete b.completionFeedback.timing;}}
+    for(const as of Object.values(state.planner.days))for(const a of as){remember(a,['experimentId']);delete a.experimentId;}
+    save();if(owner!==state||!storageOK||ThesisCloud.pending||ThesisCloud.locked){if(owner===state){state.assistant=oldAssistant;if(state.breakFlow)state.breakFlow.history=oldHistory;for(const {item,keys,before}of changed){for(const key of keys)delete item[key];Object.assign(item,before);}ThesisCloud.queue(state);}msg('Planner data was not erased. Review local saving, then try again.');break;}
+    view.profile=structuredClone(data().profile);view.draftLearning=false;renderPrivacy();msg('Planner data erased. Your calendar and recorded time remain.');break;
+   }
   }
  });
  dock.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.dockRating!==undefined)openFeedback(Number(b.dataset.dockRating));else if(b.id==='aiEnableLearning')open('privacy');else if(b.id==='aiReviewSelected'){const old=data().feedback.find(r=>r.date===currentDate&&r.scope==='interval'&&r.targetId===getSelected()?.id);openFeedback(old?.rating??0,'interval',old);}else if(b.id==='aiDayReflection')openFeedback(0,'day');else if(b.id==='aiDockHistory')open('history');});
@@ -3441,6 +3497,21 @@ ThesisCloud.attach({
   const pending = () => pendingBlockFeedback();
   const same = (a, b) => !!a && !!b && a.date === b.date && a.block.id === b.block.id && a.token === b.token;
 
+  function existingNote(item) {
+    const old = state.assistant?.feedback?.find(r => r.date === item.date && r.scope === 'interval' && r.targetId === item.block.id);
+    return feedbackNote(item.block.completionFeedback?.note) || feedbackNote(old?.note);
+  }
+
+  function captureNote() {
+    if (view?.noteOpen && $('completionFeedbackNote')) view.noteDraft = $('completionFeedbackNote').value;
+  }
+
+  function hasDraft() {
+    if (!view || view.owner !== state) return false;
+    captureNote();
+    return view.noteOpen && view.noteDraft !== view.noteBaseline;
+  }
+
   function close() {
     view = null;
     if (dialog.open) dialog.close();
@@ -3448,20 +3519,38 @@ ThesisCloud.attach({
 
   function render(item) {
     const learning = state.assistant?.consent?.enabled === true;
-    view = { owner: state, ...item };
+    const note = existingNote(item);
+    view = { owner: state, ...item, noteOpen: false, noteBaseline: note, noteDraft: note };
     dialog.innerHTML = `<div class="completion-feedback-shell">
       <span class="completion-feedback-eyebrow">${icon('check-badge')} BLOCK COMPLETE</span>
       <h2 id="completionFeedbackTitle">How did it feel?</h2>
       <p class="completion-feedback-block">${escapeHtml(item.block.title)}</p>
       <p class="completion-feedback-date">${escapeHtml(prettyDate(item.date, { weekday: 'short', day: 'numeric', month: 'short' }))}</p>
       <p id="completionFeedbackHint">Choose one answer to continue.</p>
+      <div id="completionFeedbackNotePanel" class="completion-feedback-note-panel" hidden>
+        <label for="completionFeedbackNote">Other — optional</label>
+        <textarea id="completionFeedbackNote" maxlength="${FEEDBACK_NOTE_LIMIT}" rows="3" aria-describedby="completionFeedbackNoteHint" placeholder="Anything else you would like to remember."></textarea>
+        <p id="completionFeedbackNoteHint">Saved on this device; not analysed yet. Choose an answer below to save your note.</p>
+      </div>
       <div class="completion-feedback-choices" aria-label="How this work block felt">
         ${[[1, 'Great'], [0, 'OK'], [-1, 'Not good']].map(([value, label]) => `<button type="button" data-completion-rating="${value}" class="completion-feedback-choice"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/>${faces[value]}</svg><span>${label}</span></button>`).join('')}
       </div>
+      <button type="button" id="completionFeedbackOther" class="completion-feedback-other" aria-expanded="false" aria-controls="completionFeedbackNotePanel">Other / add a note…</button>
       <p class="completion-feedback-privacy">${learning ? 'Saved on this device. You can add details in Feedback history.' : 'Saved on this device. Optional learning stays off.'}</p>
       <p id="completionFeedbackError" class="completion-feedback-error" role="alert" hidden></p>
       <button type="button" id="completionFeedbackRecovery" class="btn" hidden>Local saving &amp; recovery</button>
     </div>`;
+    $('completionFeedbackNote').value = note;
+  }
+
+  function openNote() {
+    const item = pending();
+    if (!view || view.owner !== state || !same(view, item)) { openPending(); return; }
+    view.noteOpen = true;
+    $('completionFeedbackNotePanel').hidden = false;
+    $('completionFeedbackOther').setAttribute('aria-expanded', 'true');
+    $('completionFeedbackOther').textContent = 'Edit your note';
+    $('completionFeedbackNote').focus();
   }
 
   function openPending() {
@@ -3516,6 +3605,8 @@ ThesisCloud.attach({
     }
     saving = true;
     const owner = state, oldMarker = item.block.completionFeedback, oldAssistant = state.assistant;
+    captureNote();
+    const note = feedbackNote(view.noteDraft);
     try {
       let nextAssistant = oldAssistant;
       // An old completion can be acknowledged without extending learning retention.
@@ -3525,10 +3616,10 @@ ThesisCloud.attach({
         nextAssistant = P.upsert(oldAssistant, {
           id: old?.id || uid(), date: item.date, scope: 'interval', targetId: item.block.id,
           parentId: parent?.id || item.block.id, title: item.block.title, rating,
-          tags: [], note: '', context: contextFor(item, parent), updatedAt: Date.now()
+          tags: [], note, context: contextFor(item, parent), updatedAt: Date.now()
         });
       }
-      item.block.completionFeedback = { ...oldMarker, rating, answeredAt: Date.now() };
+      item.block.completionFeedback = { ...oldMarker, rating, note, answeredAt: Date.now() };
       state.assistant = nextAssistant;
       save();
       if (owner !== state || !storageOK || ThesisCloud.pending || ThesisCloud.locked) {
@@ -3556,15 +3647,17 @@ ThesisCloud.attach({
     const button = event.target.closest('button');
     if (!button) return;
     if (button.dataset.completionRating !== undefined) answer(Number(button.dataset.completionRating));
+    else if (button.id === 'completionFeedbackOther') openNote();
     else if (button.id === 'completionFeedbackRecovery') $('cloudOpen')?.click();
   });
+  dialog.addEventListener('input', event => { if (event.target.id === 'completionFeedbackNote') captureNote(); });
   dialog.addEventListener('cancel', event => event.preventDefault());
   dialog.addEventListener('close', changed);
   // A completion found while the page was hidden must surface on return.
   document.addEventListener('visibilitychange', () => { if (!document.hidden) openPending(); });
   window.addEventListener('focus', changed);
   $('cloudDialog')?.addEventListener('close', changed);
-  window.MetronCompletionFeedback = { openPending, changed, lock: close };
+  window.MetronCompletionFeedback = { openPending, changed, hasDraft, lock: close };
   openPending();
 })();
 
@@ -3634,6 +3727,13 @@ ThesisCloud.attach({
   const reason = createDialog('breakReasonDialog', 'breakReasonTitle', 'breakReasonHint', `<div class="break-flow-shell">
     <span class="break-flow-eyebrow">${glyph(coffee)} YOUR BREAK</span><h2 id="breakReasonTitle">What was your break for?</h2><p id="breakReasonHint" class="break-flow-hint">Choose one to continue where you paused.</p>
     <div id="breakReasonChoices" class="break-reason-choices"></div>
+    <div id="breakOtherPanel" class="break-other-panel" hidden>
+      <button type="button" id="breakOtherBack" class="break-back break-other-back">← Back to reasons</button>
+      <label for="breakOtherNote">Other — optional</label>
+      <textarea id="breakOtherNote" maxlength="${FEEDBACK_NOTE_LIMIT}" rows="4" aria-describedby="breakOtherHint" placeholder="Anything else about your break."></textarea>
+      <p id="breakOtherHint">Optional. Saved on this device; not analysed yet.</p>
+      <button type="button" id="breakOtherContinue" class="break-banner-main break-other-submit">Save &amp; continue</button>
+    </div>
     <p class="break-flow-note">Saved on this device. Not sure is a valid answer.</p>
     <p id="breakReasonError" class="break-flow-error" role="alert" hidden></p><button type="button" id="breakReasonRecovery" class="break-recovery" hidden>Review local saving</button>
     <div class="break-flow-footer"><button type="button" id="breakReasonCancel" class="break-back">Back to break</button><button type="button" id="breakReasonHistory" class="break-history">Feedback history</button></div>
@@ -3643,6 +3743,7 @@ ThesisCloud.attach({
     button.type = 'button'; button.className = 'break-flow-choice break-reason-choice'; button.dataset.breakReason = key;
     button.innerHTML = glyph(reasonIcons[index] || reasonIcons[4]);
     const name = document.createElement('strong'); name.textContent = label; button.append(name);
+    if (key === 'other') { name.textContent = 'Other…'; button.setAttribute('aria-expanded', 'false'); button.setAttribute('aria-controls', 'breakOtherPanel'); }
     byId('breakReasonChoices').append(button);
   });
 
@@ -3679,6 +3780,22 @@ ThesisCloud.attach({
     return result?.ok === true;
   }
   function matching(view, item) { return !!view && view.owner === state && !!item && view.token === item.token; }
+  function captureOtherNote() {
+    if (reasonView && byId('breakOtherNote')) reasonView.noteDraft = byId('breakOtherNote').value;
+  }
+  function hasDraft() {
+    if (!reasonView || reasonView.owner !== state) return false;
+    captureOtherNote();
+    return reasonView.noteDraft !== reasonView.noteBaseline;
+  }
+  function showOtherEditor(show) {
+    if (!matching(reasonView, breakFlow().active)) { openPending(); return; }
+    captureOtherNote(); reasonView.otherOpen = show;
+    byId('breakOtherPanel').hidden = !show; byId('breakReasonChoices').hidden = show;
+    reason.querySelector('[data-break-reason="other"]').setAttribute('aria-expanded', String(show));
+    if (show) byId('breakOtherNote').focus();
+    else reason.querySelector('[data-break-reason="other"]').focus();
+  }
   function renderBanner(flow) {
     const active = flow.active, ready = !active && flow.ready, visible = !!(active || ready || bannerError);
     banner.hidden = !visible; document.body.classList.toggle('has-break-banner', visible);
@@ -3710,11 +3827,13 @@ ThesisCloud.attach({
   }
   function showReason(item) {
     if (!matching(reasonView, item)) {
-      reasonView = {owner:state, token:item.token};
+      reasonView = {owner:state, token:item.token, noteBaseline:'', noteDraft:'', otherOpen:false};
+      byId('breakOtherNote').value = ''; byId('breakOtherPanel').hidden = true; byId('breakReasonChoices').hidden = false;
+      reason.querySelector('[data-break-reason="other"]').setAttribute('aria-expanded', 'false');
       byId('breakReasonHint').textContent = item.resume ? 'Choose one to continue where you paused.' : 'Choose one to finish your break.';
       byId('breakReasonError').hidden = true; byId('breakReasonRecovery').hidden = true;
     }
-    if (!reason.open) { reason.showModal(); reason.querySelector('[data-break-reason]')?.focus(); }
+    if (!reason.open) { reason.showModal(); if (reasonView.otherOpen) byId('breakOtherNote').focus(); else reason.querySelector('[data-break-reason]')?.focus(); }
   }
   function openPending(force = false) {
     const flow = breakFlow(); renderBanner(flow);
@@ -3778,8 +3897,18 @@ ThesisCloud.attach({
     const button = event.target.closest('[data-break-reason]'), item = breakFlow().active;
     if (!button) return;
     if (!matching(reasonView, item)) { openPending(); return; }
-    perform(() => resumeOpenBreak(button.dataset.breakReason, reasonView.token), 'reason');
+    if (button.dataset.breakReason === 'other') { showOtherEditor(true); return; }
+    perform(() => resumeOpenBreak(button.dataset.breakReason, reasonView.token, ''), 'reason');
   });
+  byId('breakOtherBack').onclick = () => showOtherEditor(false);
+  byId('breakOtherNote').addEventListener('input', captureOtherNote);
+  byId('breakOtherContinue').onclick = () => {
+    const item = breakFlow().active;
+    if (!matching(reasonView, item)) { openPending(); return; }
+    captureOtherNote();
+    const token = reasonView.token, note = reasonView.noteDraft;
+    perform(() => resumeOpenBreak('other', token, note), 'reason');
+  };
   byId('breakReasonHistory').onclick = () => {
     if (byId('aiDialog')?.open) { toast('Close the planner before opening your feedback history.'); return; }
     window.MetronAI?.open('history');
@@ -3791,7 +3920,7 @@ ThesisCloud.attach({
   byId('cloudDialog')?.addEventListener('close', changed);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) changed(); });
   window.addEventListener('focus', changed);
-  window.MetronBreakControls = {changed, openPending, lock};
+  window.MetronBreakControls = {changed, openPending, hasDraft, lock};
   openPending();
 })();
 

@@ -13,6 +13,7 @@ const TYPE_LABELS={writing:'Writing',analysis:'Analysis / coding',reading:'Targe
 const FOCUS_TYPES=new Set(['writing','analysis','reading','planning']);
 const BREAK_REASONS=Object.freeze({food:'Food / drink',phone:'Phone call',urgent:'Something urgent',tired:'Feeling tired',other:'Other',unknown:'Not sure / no answer'});
 const BREAK_RETENTION_MS=180*86400000;
+const FEEDBACK_NOTE_LIMIT=1000;
 const MAX_REPLANNED_BLOCKS=500;
 const ICONS={menu:'<path d="M4 6h16M4 12h16M4 18h16"/>','phone-off':'<path d="M8 3h8a2 2 0 0 1 2 2v10M6 9v10a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2M10 17h4M3 3l18 18"/>',layers:'<path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5"/>',logo:'<path d="M5 5h5v14H5zM14 5h5v6h-5zM14 15h5v4h-5z" fill="currentColor" stroke="none"/>',sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>',calendar:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 11h18m-13 4h2m4 0h2"/>',database:'<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v7c0 4 16 4 16 0V5M4 12v7c0 4 16 4 16 0v-7"/>',plus:'<path d="M12 5v14M5 12h14"/>',check:'<path d="m5 12 4 4L19 6"/>',circle:'<circle cx="12" cy="12" r="8"/>',edit:'<path d="m15 5 4 4M4 20l5-1L20 8a2.8 2.8 0 0 0-4-4L5 15l-1 5Z"/>','chevron-left':'<path d="m14 6-6 6 6 6"/>','chevron-right':'<path d="m9 6 6 6-6 6"/>',play:'<path d="m8 5 11 7-11 7V5Z" fill="currentColor" stroke="none"/>',pause:'<path d="M7 5h3v14H7zm7 0h3v14h-3z" fill="currentColor" stroke="none"/>',reset:'<path d="M4 10a8 8 0 1 1 1 9M4 4v6h6"/>',expand:'<path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/>',collapse:'<path d="M3 8h5V3m8 0v5h5M8 21v-5H3m18 0h-5v5"/>',coffee:'<path d="M4 8h13v7a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V8Zm13 1h2a3 3 0 0 1 0 6h-2M7 2v3m4-3v3m4-3v3"/>',compass:'<circle cx="12" cy="12" r="9"/><path d="m16 8-2 6-6 2 2-6 6-2Z"/>',copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M15 8V4H4v11h4"/>',archive:'<rect x="3" y="3" width="18" height="5" rx="1"/><path d="M5 8v13h14V8m-10 4h6"/>',x:'<path d="m6 6 12 12M6 18 18 6"/>',trash:'<path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/>',up:'<path d="M12 20V4m-6 6 6-6 6 6"/>',down:'<path d="M12 4v16m-6-6 6 6 6-6"/>',download:'<path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/>',upload:'<path d="M12 16V4m-5 5 5-5 5 5M4 16v5h16v-5"/>'};
 Object.assign(ICONS,{"leaf": "<path d=\"M20 3C12 3 4 6 4 13c0 5 7 7 11 3 3-3 4-8 5-13Z\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M3 22c2-8 6-11 12-15\" stroke=\"currentColor\"/><path d=\"M7 16c2-4 4-6 8-9\" stroke=\"#f8faf8\" stroke-width=\"1\"/>", "grid": "<rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"1.3\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"1.3\"/><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1.3\"/><rect x=\"14\" y=\"14\" width=\"7\" height=\"7\" rx=\"1.3\"/>", "habit": "<path d=\"m4 13 5 5L20 5\"/><path d=\"M20 12a8 8 0 1 1-8-8\"/>", "chart": "<rect x=\"4\" y=\"13\" width=\"3\" height=\"8\" rx=\"1\"/><rect x=\"10.5\" y=\"8\" width=\"3\" height=\"13\" rx=\"1\"/><rect x=\"17\" y=\"3\" width=\"3\" height=\"18\" rx=\"1\"/>", "note": "<path d=\"M14 3H5v18h14V8l-5-5Zm0 0v5h5M8 12h8m-8 4h6\"/>", "book": "<path d=\"M12 5v15M3 4h5a5 5 0 0 1 4 2 5 5 0 0 1 4-2h5v15h-5a5 5 0 0 0-4 2 5 5 0 0 0-4-2H3V4Z\"/>", "clock": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7v5h4\"/>", "flame": "<path d=\"M13 2s1 5-3 8c0-3-2-4-2-4s-5 6-4 11c1 7 15 7 16-1 1-4-2-8-4-10 0 4-2 6-2 6s2-6-1-10Z\" fill=\"currentColor\" stroke=\"none\"/>", "check-badge": "<circle cx=\"12\" cy=\"12\" r=\"9\" fill=\"currentColor\" stroke=\"none\"/><path d=\"m8 12 3 3 5-6\" stroke=\"white\" stroke-width=\"2\"/>", "search": "<circle cx=\"10.5\" cy=\"10.5\" r=\"6.5\"/><path d=\"m16 16 5 5\"/>", "settings": "<path d=\"m9 3 1-1h4l1 3 3 1 3 2-1 3v3l1 3-3 2-3 1-1 2h-4l-1-3-3-1-3-2 1-3v-3L3 7l3-2 3-1Z\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>", "more": "<circle cx=\"5\" cy=\"12\" r=\"1\" fill=\"currentColor\"/><circle cx=\"12\" cy=\"12\" r=\"1\" fill=\"currentColor\"/><circle cx=\"19\" cy=\"12\" r=\"1\" fill=\"currentColor\"/>", "grip": "<path d=\"M8 5h.01M8 10h.01M8 15h.01M8 20h.01M14 5h.01M14 10h.01M14 15h.01M14 20h.01\" stroke-width=\"2.5\"/>", "info": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 11v6m0-10v.1\"/>", "chevron-down": "<path d=\"m6 9 6 6 6-6\"/>", "code": "<path d=\"m8 7-5 5 5 5m8-10 5 5-5 5M14 4l-4 16\"/>"});
@@ -33,6 +34,7 @@ function prettyDate(key,options){return dateObj(key).toLocaleDateString('en-GB',
 function duration(ms){const mins=Math.floor(Math.max(0,ms)/60000);if(ms>0&&mins===0)return '<1m';return mins>=60?`${Math.floor(mins/60)}h${mins%60?' '+mins%60+'m':''}`:`${mins}m`;}
 function clock(ms){const s=Math.ceil(Math.max(0,ms)/1000);return `${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;}
 function cleanText(value,max=5000){return typeof value==='string'?value.slice(0,max):'';}
+function feedbackNote(value){return (typeof value==='string'?value.trim().slice(0,FEEDBACK_NOTE_LIMIT):'').replace(/[\uD800-\uDBFF]$/,'');}
 function finiteNumber(value,min,max,fallback){return typeof value==='number'&&Number.isFinite(value)?Math.min(max,Math.max(min,value)):fallback;}
 const defaultPlan=()=>[
  {title:'Focused work',type:'writing',minutes:90,output:'Make progress on one clearly defined piece of work.'},
@@ -93,7 +95,7 @@ function normalizeBreakFlow(raw,now=Date.now()){
  for(const item of Array.isArray(raw.history)?raw.history.slice(-500):[]){
   if(!item||!id(item.token)||seen.has(item.token)||!validDate(item.date)||!time(item.startedAt)||!time(item.endedAt)||item.endedAt<item.startedAt||item.endedAt<now-BREAK_RETENTION_MS)continue;
   seen.add(item.token);const sourceKind=['block','entry'].includes(item.sourceKind)?item.sourceKind:'none';
-  out.history.push({token:item.token,date:item.date,startedAt:item.startedAt,endedAt:item.endedAt,durationMs:Math.min(BREAK_RETENTION_MS,item.endedAt-item.startedAt),reason:Object.hasOwn(BREAK_REASONS,item.reason)?item.reason:'unknown',sourceKind,blockId:sourceKind==='block'&&id(item.blockId)?item.blockId:''});
+  out.history.push({token:item.token,date:item.date,startedAt:item.startedAt,endedAt:item.endedAt,durationMs:Math.min(BREAK_RETENTION_MS,item.endedAt-item.startedAt),reason:Object.hasOwn(BREAK_REASONS,item.reason)?item.reason:'unknown',note:item.reason==='other'?feedbackNote(item.note):'',sourceKind,blockId:sourceKind==='block'&&id(item.blockId)?item.blockId:''});
  }
  const active=raw.active;
  if(active&&id(active.token)&&!seen.has(active.token)&&validDate(active.date)&&time(active.startedAt)){
@@ -111,7 +113,7 @@ function normalizeFeedbackRun(raw,b){
 function normalizeCompletionFeedback(raw,b){
  if(!raw||!b.done||!FOCUS_TYPES.has(b.type)||typeof raw.token!=='string'||!/^[-\w]{1,100}$/.test(raw.token)||!Number.isFinite(raw.completedAt)||raw.completedAt<=0||raw.completedAt>Date.now()+60000||raw.completedAt!==b.completedAt)return null;
  const answered=[-1,0,1].includes(raw.rating)&&Number.isFinite(raw.answeredAt)&&raw.answeredAt>=raw.completedAt&&raw.answeredAt<=Date.now()+60000;
- const out={token:raw.token,completedAt:raw.completedAt,rating:answered?raw.rating:null,answeredAt:answered?raw.answeredAt:0},t=raw.timing;
+ const out={token:raw.token,completedAt:raw.completedAt,rating:answered?raw.rating:null,answeredAt:answered?raw.answeredAt:0,note:answered?feedbackNote(raw.note):''},t=raw.timing;
  if(t&&Number.isFinite(t.startedAt)&&t.startedAt>0&&Number.isFinite(t.stoppedAt)&&t.stoppedAt>=t.startedAt&&t.stoppedAt<=raw.completedAt&&Number.isFinite(t.trackedMs)&&t.trackedMs>0&&t.trackedMs<=b.trackedMs&&t.trackedMs<=t.stoppedAt-t.startedAt+1)out.timing={startedAt:t.startedAt,stoppedAt:t.stoppedAt,trackedMs:t.trackedMs};
  return out;
 }
@@ -301,12 +303,12 @@ function cancelBreakReturn(){
  const flow=breakFlow();if(!flow.active)return breakResult(false,'This break has already ended.');
  return commitBreakTransition({...flow,active:{...flow.active,phase:'resting'}},null);
 }
-function resumeOpenBreak(reason,token){
+function resumeOpenBreak(reason,token,note=''){
  const flow=breakFlow(),active=flow.active;
  if(!active||active.token!==token||active.phase!=='reason')return breakResult(false,'This break changed. Review the current break before continuing.');
  if(!Object.hasOwn(BREAK_REASONS,reason))return breakResult(false,'Choose one reason to continue.');
  if(!guardBlockFeedback())return breakResult(false,'Answer the completed work check-in first.');
- const endedAt=Math.max(active.startedAt,Date.now()),record={token:active.token,date:active.date,startedAt:active.startedAt,endedAt,durationMs:Math.min(BREAK_RETENTION_MS,endedAt-active.startedAt),reason,sourceKind:active.resume?.kind||'none',blockId:active.resume?.kind==='block'?active.resume.blockId:''};
+ const endedAt=Math.max(active.startedAt,Date.now()),record={token:active.token,date:active.date,startedAt:active.startedAt,endedAt,durationMs:Math.min(BREAK_RETENTION_MS,endedAt-active.startedAt),reason,note:reason==='other'?feedbackNote(note):'',sourceKind:active.resume?.kind||'none',blockId:active.resume?.kind==='block'?active.resume.blockId:''};
  const history=normalizeBreakFlow({history:[...flow.history.filter(h=>h.token!==active.token),record]}).history;
  const target=validBreakResume(active.resume);
  // Continue plus a reason also answers any readiness queued during this pause.
@@ -1807,7 +1809,7 @@ bindHabits();bindUpgrades();bindDesignFive();bindSage();bindRefinements();getDay
 // remain local until explicitly saved; a remote read never closes an active editor.
 ThesisCloud.attach({
  notify:toast,
- canApply:()=>!systemDirty&&!document.querySelector('dialog[open]:not(#completionFeedbackDialog):not(#designFocusDialog):not(#readinessDialog):not(#breakReasonDialog)')&&!document.activeElement?.closest('input,textarea,select,[contenteditable="true"]'),
+ canApply:()=>!systemDirty&&!window.MetronCompletionFeedback?.hasDraft?.()&&!window.MetronBreakControls?.hasDraft?.()&&!document.querySelector('dialog[open]:not(#completionFeedbackDialog):not(#designFocusDialog):not(#readinessDialog):not(#breakReasonDialog)')&&!document.activeElement?.closest('input,textarea,select,[contenteditable="true"]'),
  lock:()=>{cancelScheduledEndSound();clearSessionNotice();window.Metron?.lock();window.MetronAI?.lock();window.MetronCompletionFeedback?.lock();window.MetronBreakControls?.lock();},
  apply:raw=>{
   const localAlarm=activeAlarmInfo();

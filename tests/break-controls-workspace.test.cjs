@@ -85,6 +85,7 @@ async function openBreak(f, button = '#manualBreakButton') {
 async function returnFromBreak(f, reason='food') {
   f.click('#breakContinueButton'); await reasonShown(f);
   f.click(reasonSelector(reason));
+  if(reason==='other')f.click('#breakOtherContinue');
   await until(()=>!f.flow().active, 'one valid reason must end the open break');
 }
 function storageEvent(f, record) {

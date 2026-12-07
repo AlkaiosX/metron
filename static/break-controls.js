@@ -62,6 +62,13 @@
   const reason = createDialog('breakReasonDialog', 'breakReasonTitle', 'breakReasonHint', `<div class="break-flow-shell">
     <span class="break-flow-eyebrow">${glyph(coffee)} YOUR BREAK</span><h2 id="breakReasonTitle">What was your break for?</h2><p id="breakReasonHint" class="break-flow-hint">Choose one to continue where you paused.</p>
     <div id="breakReasonChoices" class="break-reason-choices"></div>
+    <div id="breakOtherPanel" class="break-other-panel" hidden>
+      <button type="button" id="breakOtherBack" class="break-back break-other-back">← Back to reasons</button>
+      <label for="breakOtherNote">Other — optional</label>
+      <textarea id="breakOtherNote" maxlength="${FEEDBACK_NOTE_LIMIT}" rows="4" aria-describedby="breakOtherHint" placeholder="Anything else about your break."></textarea>
+      <p id="breakOtherHint">Optional. Saved on this device; not analysed yet.</p>
+      <button type="button" id="breakOtherContinue" class="break-banner-main break-other-submit">Save &amp; continue</button>
+    </div>
     <p class="break-flow-note">Saved on this device. Not sure is a valid answer.</p>
     <p id="breakReasonError" class="break-flow-error" role="alert" hidden></p><button type="button" id="breakReasonRecovery" class="break-recovery" hidden>Review local saving</button>
     <div class="break-flow-footer"><button type="button" id="breakReasonCancel" class="break-back">Back to break</button><button type="button" id="breakReasonHistory" class="break-history">Feedback history</button></div>
@@ -71,6 +78,7 @@
     button.type = 'button'; button.className = 'break-flow-choice break-reason-choice'; button.dataset.breakReason = key;
     button.innerHTML = glyph(reasonIcons[index] || reasonIcons[4]);
     const name = document.createElement('strong'); name.textContent = label; button.append(name);
+    if (key === 'other') { name.textContent = 'Other…'; button.setAttribute('aria-expanded', 'false'); button.setAttribute('aria-controls', 'breakOtherPanel'); }
     byId('breakReasonChoices').append(button);
   });
 
@@ -107,6 +115,22 @@
     return result?.ok === true;
   }
   function matching(view, item) { return !!view && view.owner === state && !!item && view.token === item.token; }
+  function captureOtherNote() {
+    if (reasonView && byId('breakOtherNote')) reasonView.noteDraft = byId('breakOtherNote').value;
+  }
+  function hasDraft() {
+    if (!reasonView || reasonView.owner !== state) return false;
+    captureOtherNote();
+    return reasonView.noteDraft !== reasonView.noteBaseline;
+  }
+  function showOtherEditor(show) {
+    if (!matching(reasonView, breakFlow().active)) { openPending(); return; }
+    captureOtherNote(); reasonView.otherOpen = show;
+    byId('breakOtherPanel').hidden = !show; byId('breakReasonChoices').hidden = show;
+    reason.querySelector('[data-break-reason="other"]').setAttribute('aria-expanded', String(show));
+    if (show) byId('breakOtherNote').focus();
+    else reason.querySelector('[data-break-reason="other"]').focus();
+  }
   function renderBanner(flow) {
     const active = flow.active, ready = !active && flow.ready, visible = !!(active || ready || bannerError);
     banner.hidden = !visible; document.body.classList.toggle('has-break-banner', visible);
@@ -138,11 +162,13 @@
   }
   function showReason(item) {
     if (!matching(reasonView, item)) {
-      reasonView = {owner:state, token:item.token};
+      reasonView = {owner:state, token:item.token, noteBaseline:'', noteDraft:'', otherOpen:false};
+      byId('breakOtherNote').value = ''; byId('breakOtherPanel').hidden = true; byId('breakReasonChoices').hidden = false;
+      reason.querySelector('[data-break-reason="other"]').setAttribute('aria-expanded', 'false');
       byId('breakReasonHint').textContent = item.resume ? 'Choose one to continue where you paused.' : 'Choose one to finish your break.';
       byId('breakReasonError').hidden = true; byId('breakReasonRecovery').hidden = true;
     }
-    if (!reason.open) { reason.showModal(); reason.querySelector('[data-break-reason]')?.focus(); }
+    if (!reason.open) { reason.showModal(); if (reasonView.otherOpen) byId('breakOtherNote').focus(); else reason.querySelector('[data-break-reason]')?.focus(); }
   }
   function openPending(force = false) {
     const flow = breakFlow(); renderBanner(flow);
@@ -206,8 +232,18 @@
     const button = event.target.closest('[data-break-reason]'), item = breakFlow().active;
     if (!button) return;
     if (!matching(reasonView, item)) { openPending(); return; }
-    perform(() => resumeOpenBreak(button.dataset.breakReason, reasonView.token), 'reason');
+    if (button.dataset.breakReason === 'other') { showOtherEditor(true); return; }
+    perform(() => resumeOpenBreak(button.dataset.breakReason, reasonView.token, ''), 'reason');
   });
+  byId('breakOtherBack').onclick = () => showOtherEditor(false);
+  byId('breakOtherNote').addEventListener('input', captureOtherNote);
+  byId('breakOtherContinue').onclick = () => {
+    const item = breakFlow().active;
+    if (!matching(reasonView, item)) { openPending(); return; }
+    captureOtherNote();
+    const token = reasonView.token, note = reasonView.noteDraft;
+    perform(() => resumeOpenBreak('other', token, note), 'reason');
+  };
   byId('breakReasonHistory').onclick = () => {
     if (byId('aiDialog')?.open) { toast('Close the planner before opening your feedback history.'); return; }
     window.MetronAI?.open('history');
@@ -219,6 +255,6 @@
   byId('cloudDialog')?.addEventListener('close', changed);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) changed(); });
   window.addEventListener('focus', changed);
-  window.MetronBreakControls = {changed, openPending, lock};
+  window.MetronBreakControls = {changed, openPending, hasDraft, lock};
   openPending();
 })();

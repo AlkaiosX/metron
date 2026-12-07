@@ -35,7 +35,7 @@ Continuing asks **What was the break for?** with six large choices:
 | `other` | Other |
 | `unknown` | Not sure / no answer |
 
-One choice records the reason and requests a return to the interrupted timer.
+The five preset reasons record the choice and request a return to the interrupted timer. Since release **20261207.5**, **Other…** opens an optional note field; **Save & continue** saves it (empty is allowed) and requests the return. [Optional note details](FEEDBACK-NOTES.md).
 **Back to break** returns to the open-ended pause without starting anything.
 Normal timer-start routes cannot bypass an active pause's reason step. A work
 completion discovered at the same instant as BREAK still asks for its required

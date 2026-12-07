@@ -30,15 +30,19 @@ The redesign keeps the existing local workspace and time accounting. See [implem
 
 Every newly completed focus block opens **How did it feel?**, in Minimal and Full mode. Choose **Great**, **OK**, or **Not good** with one tap before starting another block. Countdown completion and manual **Done** both count. Breaks and the tiny-start timer do not ask for this check-in. An unanswered prompt survives closing and reopening the app; old completed history is not queued retroactively.
 
-Answers stay on this device. Using them for planner learning is still optional and starts off. A manually completed block without observed timing can be rated without inventing focused minutes or timing patterns. Details remain available through **Feedback → History** when learning is enabled. See [completion feedback](docs/COMPLETION-FEEDBACK.md).
+Choose **Other / add a note…** if you want to add optional text, then tap your rating to save both. The usual one-tap path is unchanged. Notes stay on this device and are not interpreted by the current engine or sent to an AI provider.
+
+Answers stay on this device. Using them for planner learning is still optional and starts off. A manually completed block without observed timing can be rated without inventing focused minutes or timing patterns. Learning entries and local block notes are available through **Feedback → History**; local notes remain visible when learning is off. See [completion feedback](docs/COMPLETION-FEEDBACK.md).
 
 ## Break whenever you need to
 
-**BREAK** pauses the current timer without changing its remaining time. There is no countdown for this pause. When ready, choose **Continue**, then one of six reasons: food/drink, phone call, something urgent, feeling tired, other, or not sure/no answer. The reason is saved on this device and the interrupted timer resumes only after that choice. Time away never counts as focus or tiny-start time.
+**BREAK** pauses the current timer without changing its remaining time. There is no countdown for this pause. When ready, choose **Continue**, then one of six reasons: food/drink, phone call, something urgent, feeling tired, other, or not sure/no answer. **Other…** opens an optional note field and **Save & continue**; the five preset reasons still take one tap. The reason and optional text are saved on this device, then the interrupted timer resumes. Time away never counts as focus or tiny-start time.
 
 After a scheduled break or tiny-start timer finishes, **Ready to continue?** offers **I'm ready** and **Not yet**. Nothing starts by itself. **Not yet** leaves time open until you choose to continue. A readiness answer does not automatically mark a habit as done.
 
-Break reasons and durations are available in **Feedback → History**, including while learning is off. They remain separate from Friends sharing and the planner's existing focus-rating model. See [breaks and readiness](docs/BREAKS.md).
+Break reasons and durations are available in **Feedback → History**, including while learning is off. They remain separate from Friends sharing and the planner's existing focus-rating model. See [breaks and readiness](docs/BREAKS.md) and [optional feedback notes](docs/FEEDBACK-NOTES.md).
+
+The [adaptive-feedback design](docs/ADAPTIVE-FEEDBACK.md) describes proposed pattern detection, occasional follow-up questions and personal trials. These proposed changes are not active features; adding notes does not enable AI analysis.
 
 ## Privacy model
 

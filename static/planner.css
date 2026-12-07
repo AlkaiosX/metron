@@ -26,3 +26,8 @@
  .ai-kept-list li{grid-template-columns:96px minmax(0,1fr);gap:2px 9px}
  .ai-kept-meta{grid-column:2;text-align:left}
 }
+
+/* Optional check-in notes keep their line breaks and wrap on narrow screens. */
+.ai-saved-note{white-space:pre-wrap;overflow-wrap:anywhere}
+.ai-local-notes{margin-top:24px;padding-top:20px;border-top:1px solid var(--line)}
+.ai-local-notes .ai-history-row>div,.ai-break-history .ai-history-row>div{min-width:0}
