@@ -264,15 +264,22 @@ test('view or selection changes during BREAK cannot redirect the saved resume ta
   assert.equal(f.block('next').remainingMs, 180000);
 });
 
-test('ordinary Add block remains available during BREAK without starting or replacing its paused timer', async t => {
+test('ordinary Add block waits for BREAK to finish, then adds the kept draft without replacing the resumed timer', async t => {
   const f=await fixture(t);seed(f);f.click('#minimalToggle');f.advance(30000);
-  const active=await openBreak(f);
+  const active=await openBreak(f),before=plain(f.state().days['2026-12-09'].blocks);
   f.click('#qpFocusAdd');f.change('#qpName','Later work');f.click('#qpApply');
-  assert.equal(f.state().planner.days['2026-12-09'].length,1);
+  assert.equal(f.state().planner.days['2026-12-09'].length,0,'the moving break projection is not saved as an anchor');
+  assert.deepEqual(f.state().days['2026-12-09'].blocks,before);
+  assert.equal(f.q('#qpName').value,'Later work','the draft remains available');
   assert.equal(f.state().timer,null);assert.equal(f.state().entryTimer,null);
   assert.equal(f.flow().active.token,active.token);
   assert.equal(f.flow().active.resume.blockId,'focus');
   await returnFromBreak(f,'other');
+  assert.equal(f.state().timer.blockId,'focus');
+  assert.equal(f.state().timer.deadline-f.state().timer.startedAt,270000);
+  f.click('#qpApply');
+  if(!f.state().planner.days['2026-12-09'].length)f.click('#qpApply'); // Review the refreshed placement after the break.
+  assert.equal(f.state().planner.days['2026-12-09'].length,1);
   assert.equal(f.state().timer.blockId,'focus');
   assert.equal(f.state().timer.deadline-f.state().timer.startedAt,270000);
 });

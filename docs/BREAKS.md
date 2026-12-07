@@ -1,6 +1,9 @@
 # Breaks and readiness
 
-Release **20261207.3**.
+Release **20261207.3**. Actual program-time accounting was added in
+**20261207.6**: open BREAK time is added to the program, and **Not yet** on a
+scheduled break adds the extension to its default duration. See [actual break
+time](BREAK-TIME.md) for current behavior and validation.
 
 ## After a timed break or tiny start
 

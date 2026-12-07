@@ -259,9 +259,16 @@ test('Save plan preserves pending BREAK, readiness and required work feedback in
     assert.equal(f.state().timer,null);
     assert.deepEqual(f.state().planner,before.planner,'Start now does not bypass the pending answer');
     savePlan(f);
-    assert.ok(newPlan(f),'saving a plan remains available while waiting');
+    if(active){
+      assert.equal(newPlan(f),undefined,'an active break must finish before its moving schedule can be replaced');
+      assert.deepEqual(f.state().planner,before.planner);assert.deepEqual(f.day().blocks,before.days[TODAY].blocks);
+      assert.equal(f.flow().active.token,active.token);assert.equal(f.state().timer,null);
+      f.eval('requestBreakReturn()');const result=f.eval(`resumeOpenBreak('unknown',${JSON.stringify(active.token)})`);
+      assert.equal(result.ok,true);assert.equal(f.flow().active,null);
+      savePlan(f);if(!newPlan(f))savePlan(f); // Review the refreshed preview, then explicitly save.
+      assert.ok(newPlan(f),'the same draft can be saved after the break is recorded');
+    }else assert.ok(newPlan(f),'saving remains available while initial readiness or focus feedback is pending');
     assert.equal(f.state().timer,null);assert.equal(f.state().entryTimer,null);
-    if(active)assert.equal(f.flow().active.token,active.token);
     if(ready)assert.equal(f.flow().ready.token,ready.token);
     if(pending)assert.equal(f.pendingFeedback().token,pending.token);
   });

@@ -5,7 +5,7 @@
   "description": "Metron static planner with optional friend time sharing",
   "scripts": {
     "build:friends": "node scripts/build_friends.mjs",
-    "test": "node --test tests/friends-core.test.cjs tests/friends-ui.test.cjs tests/friends-workspace.test.cjs tests/planner-engine.test.cjs tests/planner-workspace.test.cjs tests/quick-plan-core.test.cjs tests/quick-plan-workspace.test.cjs tests/completion-feedback-workspace.test.cjs tests/break-controls-workspace.test.cjs tests/replan-workspace.test.cjs tests/feedback-notes-workspace.test.cjs",
+    "test": "node --test tests/friends-core.test.cjs tests/friends-ui.test.cjs tests/friends-workspace.test.cjs tests/planner-engine.test.cjs tests/planner-workspace.test.cjs tests/quick-plan-core.test.cjs tests/quick-plan-workspace.test.cjs tests/completion-feedback-workspace.test.cjs tests/break-controls-workspace.test.cjs tests/replan-workspace.test.cjs tests/feedback-notes-workspace.test.cjs tests/break-time-core.test.cjs tests/break-time-workspace.test.cjs",
     "test:rules": "firebase emulators:exec --project demo-metron-friends --only firestore \"node --test --test-concurrency=1 tests/friends-rules.test.cjs tests/friends-controller.test.cjs\""
   },
   "dependencies": {

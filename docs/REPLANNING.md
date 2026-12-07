@@ -55,8 +55,10 @@ An immediate replan settles and pauses the old timer first. The new plan and any
 explicitly requested new timer are saved together. A failed save keeps the previous
 plan paused with its settled time, exposes local recovery, and does not start work.
 Readiness, required work feedback and an open BREAK continue to gate starting.
-Saving a replacement while on BREAK does not end the break; a replaced return target
-is not silently resumed.
+Since release **20261207.6**, saving changes to a program with an active BREAK or
+explicit break extension waits until Continue; the draft is kept. Unrelated future
+days remain editable. This prevents projected break time from being applied twice.
+A replaced return target is not silently resumed.
 
 Stale previews, changed dates, local-tab conflicts, protected collisions and plans
 crossing midnight are checked before the replacement. Previewing or cancelling

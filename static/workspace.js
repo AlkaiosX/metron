@@ -41,7 +41,7 @@ const defaultPlan=()=>[
  {title:'Step away from the screen',type:'break',minutes:15,output:'Take a proper break. No email or extra tasks.'},
  {title:'Continue what matters',type:'analysis',minutes:90,output:'One task, with a clear place to start.'}
 ];
-function freshBlock(spec){return {id:uid(),startMinute:null,lockedSlot:null,title:spec.title,type:spec.type,minutes:spec.minutes,output:spec.output||'',entryAction:spec.entryAction||'',remainingMs:spec.minutes*60000,trackedMs:0,done:false,completedAt:null,completionFeedback:null,feedbackRun:null};}
+function freshBlock(spec){return {id:uid(),startMinute:null,lockedSlot:null,title:spec.title,type:spec.type,minutes:spec.minutes,output:spec.output||'',entryAction:spec.entryAction||'',remainingMs:spec.minutes*60000,trackedMs:0,breakExtraMs:0,breakBeforeMs:0,done:false,completedAt:null,completionFeedback:null,feedbackRun:null};}
 /* Schema 3 (backward-compatible with v1/v2): scheduled-day history is separate from outputs and timer totals.
    Legacy v1 data is read but never overwritten by this edition. */
 const WEEKDAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
@@ -88,6 +88,7 @@ function normalizeEntryTimer(raw,target) {
 }
 
 function freshState(){return {planner:MetronCore.normalizePlanner(),app:'thesisday',version:4,ui:normalizeWorkspaceUI(),template:defaultPlan(),days:{},weeks:{},parking:[],timer:null,entryTimer:null,routine:freshRoutine(),breakFlow:{active:null,ready:null,history:[]}};}
+function normalizeBreakPlan(raw,fallbackDate){return raw&&validDate(raw.date)&&['before','inside'].includes(raw.placement)?{date:raw.date,blockId:typeof raw.blockId==='string'&&/^[-\w]{1,100}$/.test(raw.blockId)?raw.blockId:'',placement:raw.placement}:{date:fallbackDate,blockId:'',placement:'before'};}
 function normalizeBreakFlow(raw,now=Date.now()){
  const out={active:null,ready:null,history:[]},id=value=>typeof value==='string'&&/^[-\w]{1,100}$/.test(value),time=value=>Number.isSafeInteger(value)&&value>0&&value<=now+60000;
  if(!raw||typeof raw!=='object'||Array.isArray(raw))return out;
@@ -100,10 +101,11 @@ function normalizeBreakFlow(raw,now=Date.now()){
  const active=raw.active;
  if(active&&id(active.token)&&!seen.has(active.token)&&validDate(active.date)&&time(active.startedAt)){
   const r=active.resume,resume=r&&['block','entry'].includes(r.kind)&&validDate(r.date)&&(r.kind!=='block'||id(r.blockId))?{kind:r.kind,date:r.date,...(r.kind==='block'?{blockId:r.blockId}:{})}:null;
-  out.active={token:active.token,date:active.date,startedAt:active.startedAt,phase:active.phase==='reason'?'reason':'resting',resume};
+  out.active={token:active.token,date:active.date,startedAt:active.startedAt,phase:active.phase==='reason'?'reason':'resting',resume,plan:normalizeBreakPlan(active.plan,active.date)};
+  const carry=active.carry;if(carry&&id(carry.token)&&validDate(carry.date)&&id(carry.blockId)&&time(carry.startedAt)&&time(carry.endedAt)&&carry.endedAt>=carry.startedAt&&carry.endedAt<=active.startedAt)out.active.carry={token:carry.token,date:carry.date,blockId:carry.blockId,startedAt:carry.startedAt,endedAt:carry.endedAt};
  }
  const ready=raw.ready;
- if(ready&&id(ready.token)&&['break','entry','wellness'].includes(ready.kind)&&validDate(ready.date)&&id(ready.sourceId)&&time(ready.completedAt))out.ready={token:ready.token,kind:ready.kind,date:ready.date,sourceId:ready.sourceId,completedAt:ready.completedAt,waiting:ready.waiting===true};
+ if(ready&&id(ready.token)&&['break','entry','wellness'].includes(ready.kind)&&validDate(ready.date)&&id(ready.sourceId)&&time(ready.completedAt)){out.ready={token:ready.token,kind:ready.kind,date:ready.date,sourceId:ready.sourceId,completedAt:ready.completedAt,waiting:ready.waiting===true};if(ready.kind==='break'&&ready.waiting===true)out.ready.extensionStartedAt=ready.completedAt;}
  return out;
 }
 function normalizeFeedbackRun(raw,b){
@@ -127,7 +129,7 @@ function normalizeState(raw){
  for(const key of dayKeys){
   if(!validDate(key))continue;const d=raw.days[key];if(!d||typeof d!=='object'||!Array.isArray(d.blocks)||d.blocks.length>MetronCore.MAX_BLOCKS)throw new Error('Invalid daily plan in backup.');
   const ids=new Set();
-  function normalizeBlock(b){const s=spec(b);let id=cleanText(b.id,100);if(!/^[\w-]+$/.test(id)||ids.has(id))id=uid();ids.add(id);const done=b.done===true,block={...s,id,activityId:typeof b.activityId==='string'&&/^[\w-]{1,100}$/.test(b.activityId)?b.activityId:null,startMinute:normalizedMinute(b.startMinute),lockedSlot:normalizeLockedSlot(b.lockedSlot),remainingMs:done?0:finiteNumber(b.remainingMs,0,s.minutes*60000,s.minutes*60000),trackedMs:finiteNumber(b.trackedMs,0,1e12,0),actualStartedAt:finiteNumber(b.actualStartedAt,0,1e15,0),actualStoppedAt:finiteNumber(b.actualStoppedAt,0,1e15,0),done,completedAt:typeof b.completedAt==='number'&&Number.isFinite(b.completedAt)?b.completedAt:null};block.completionFeedback=normalizeCompletionFeedback(b.completionFeedback,block);block.feedbackRun=normalizeFeedbackRun(b.feedbackRun,block);return block;}
+  function normalizeBlock(b){const s=spec(b);let id=cleanText(b.id,100);if(!/^[\w-]+$/.test(id)||ids.has(id))id=uid();ids.add(id);const done=b.done===true,block={...s,id,activityId:typeof b.activityId==='string'&&/^[\w-]{1,100}$/.test(b.activityId)?b.activityId:null,startMinute:normalizedMinute(b.startMinute),lockedSlot:normalizeLockedSlot(b.lockedSlot),remainingMs:done?0:finiteNumber(b.remainingMs,0,s.minutes*60000,s.minutes*60000),breakExtraMs:Math.round(finiteNumber(b.breakExtraMs,0,2000*86400000,0)),breakBeforeMs:Math.round(finiteNumber(b.breakBeforeMs,0,2000*86400000,0)),trackedMs:finiteNumber(b.trackedMs,0,1e12,0),actualStartedAt:finiteNumber(b.actualStartedAt,0,1e15,0),actualStoppedAt:finiteNumber(b.actualStoppedAt,0,1e15,0),done,completedAt:typeof b.completedAt==='number'&&Number.isFinite(b.completedAt)?b.completedAt:null};block.completionFeedback=normalizeCompletionFeedback(b.completionFeedback,block);block.feedbackRun=normalizeFeedbackRun(b.feedbackRun,block);return block;}
   const blocks=d.blocks.map(normalizeBlock);
   const replannedBlocks=[];
   if(Array.isArray(d.replannedBlocks)){
@@ -137,7 +139,7 @@ function normalizeState(raw){
     const archived=normalizeBlock(rawBlock);archived.replannedAt=Number.isSafeInteger(rawBlock.replannedAt)&&rawBlock.replannedAt>0?Math.min(rawBlock.replannedAt,Date.now()):Date.now();archived.originalActivity=MetronCore.activity(rawBlock.originalActivity);replannedBlocks.push(archived);
    }
   }
-  out.days[key]={care:{anchorMs:finiteNumber(d.care?.anchorMs,-1e9,1e12,0),breakId:cleanText(d.care?.breakId,100)||null},priorities:normalizePriorities(d.priorities),quickChecks:normalizeQuickChecks(d.quickChecks),timelineStart:validTime(d.timelineStart)?d.timelineStart:(out.routine.time||'09:00'),deliverable:cleanText(d.deliverable,600),section:cleanText(d.section,180),doneMeans:cleanText(d.doneMeans,300),deliverableDone:d.deliverableDone===true&&!!cleanText(d.deliverable,600).trim(),progress:cleanText(d.progress,4000),blocker:cleanText(d.blocker,4000),nextAction:cleanText(d.nextAction,2000),habit:normalizeHabit(d.habit,out.routine.entryMinutes,key),timeGoalMinutes:normalizeTimeGoal(d.timeGoalMinutes),manualSessions:normalizeManualSessions(d.manualSessions,key),replannedBlocks,blocks,selectedId:blocks.some(b=>b.id===d.selectedId)?d.selectedId:(blocks.find(b=>!b.done)||blocks[0])?.id||null};
+  out.days[key]={care:{anchorMs:finiteNumber(d.care?.anchorMs,-1e9,1e12,0),breakId:cleanText(d.care?.breakId,100)||null},priorities:normalizePriorities(d.priorities),quickChecks:normalizeQuickChecks(d.quickChecks),timelineStart:validTime(d.timelineStart)?d.timelineStart:(out.routine.time||'09:00'),deliverable:cleanText(d.deliverable,600),section:cleanText(d.section,180),doneMeans:cleanText(d.doneMeans,300),deliverableDone:d.deliverableDone===true&&!!cleanText(d.deliverable,600).trim(),progress:cleanText(d.progress,4000),blocker:cleanText(d.blocker,4000),nextAction:cleanText(d.nextAction,2000),habit:normalizeHabit(d.habit,out.routine.entryMinutes,key),timeGoalMinutes:normalizeTimeGoal(d.timeGoalMinutes),manualSessions:normalizeManualSessions(d.manualSessions,key),breakLog:MetronBreakTimeCore.normalizeLog(d.breakLog,key),replannedBlocks,blocks,selectedId:blocks.some(b=>b.id===d.selectedId)?d.selectedId:(blocks.find(b=>!b.done)||blocks[0])?.id||null};
  freezeWorkedSchedule(out.days[key],key,out);
  }
  if(raw.weeks&&typeof raw.weeks==='object'&&!Array.isArray(raw.weeks))for(const [key,w]of Object.entries(raw.weeks)){if(validDate(key)&&w&&typeof w==='object')out.weeks[key]={goal:cleanText(w.goal,500),reflection:cleanText(w.reflection,5000),change:cleanText(w.change,5000),next:cleanText(w.next,2000)};}
@@ -160,7 +162,8 @@ catch(error) { state=freshState(); saveBlocked=true; recoveryRaw=JSON.stringify(
 let currentDate=dateKey(),weekStart=monday(currentDate),currentView='daily',editId=null,pendingMove=0,carryAction='',toastTimeout,audioContext;
 let editDate=null,sequenceDate=null,sequenceSubmitting=false,lastWallDate=dateKey(),observedWallDate=dateKey();
 let expandedBlockId=null,segmentAnchor=monday(currentDate),segmentAnchorDate=currentDate,captureTag='idea',draggedBlockId=null;
-function getDay(key=currentDate){if(!state.days[key]){const blocks=state.template.map(freshBlock);state.days[key]={priorities:[],quickChecks:[],timelineStart:state.routine.time||'09:00',deliverable:'',section:'',doneMeans:'',deliverableDone:false,progress:'',blocker:'',nextAction:'',habit:freshHabit(state.routine.entryMinutes),timeGoalMinutes:state.routine.timeGoalMinutes,manualSessions:[],replannedBlocks:[],blocks,selectedId:blocks[0]?.id||null};}return state.days[key];}
+function freshDay(target=state,blocks=target.template.map(freshBlock)){return {priorities:[],quickChecks:[],timelineStart:target.routine.time||'09:00',deliverable:'',section:'',doneMeans:'',deliverableDone:false,progress:'',blocker:'',nextAction:'',habit:freshHabit(target.routine.entryMinutes),timeGoalMinutes:target.routine.timeGoalMinutes,manualSessions:[],breakLog:[],replannedBlocks:[],blocks,selectedId:blocks[0]?.id||null};}
+function getDay(key=currentDate){if(!state.days[key])state.days[key]=freshDay();return state.days[key];}
 function getWeek(key=weekStart){return state.weeks[key]||(state.weeks[key]={goal:'',reflection:'',change:'',next:''});}
 function getSelected(){const day=getDay();return day.blocks.find(b=>b.id===day.selectedId)||null;}
 function updateSaveStatus(){ThesisCloud.status();}
@@ -195,6 +198,66 @@ function breakFlow(target=state){
 }
 function breakResult(ok,message='',started=false){return {ok,message,started};}
 function breakSaveBlocked(){return ThesisCloud.locked||ThesisCloud.pending||saveBlocked||ThesisCloud.cacheOK===false;}
+/* Break time belongs to the program, independently of optional feedback. Exact
+   elapsed milliseconds are saved; calendar boundaries use whole minutes. */
+function breakPlanFor(resume,ready=null,target=state){
+ if(ready?.kind==='break')return {date:ready.date,blockId:ready.sourceId,placement:'inside'};
+ const date=resume?.date||dateKey(),day=target.days[date],block=resume?.kind==='block'?day?.blocks.find(b=>b.id===resume.blockId):null;
+ if(block)return {date,blockId:block.id,placement:hasWorked(block,date,target)?'inside':'before'};
+ const first=day?.blocks.find(b=>!b.done);return {date,blockId:first?.id||'',placement:'before'};
+}
+function pendingBreakRecords(target=state,now=Date.now()){
+ const flow=breakFlow(target),intervals=[];
+ if(flow.active){
+  const a=flow.active,plan=a.plan?.blockId?a.plan:breakPlanFor(a.resume,null,target);
+  if(a.carry)intervals.push({...a.carry,kind:'extension',plan:{date:a.carry.date,blockId:a.carry.blockId,placement:'inside'}});
+  intervals.push({token:a.token,kind:'manual',startedAt:a.startedAt,endedAt:Math.max(a.startedAt,now),plan});
+ }else if(flow.ready?.kind==='break'&&flow.ready.waiting){
+  const r=flow.ready;intervals.push({token:r.token,kind:'extension',startedAt:r.extensionStartedAt||r.completedAt,endedAt:Math.max(r.completedAt,now),plan:{date:r.date,blockId:r.sourceId,placement:'inside'}});
+ }
+ const records=[];
+ for(const interval of intervals){
+  if(interval.endedAt<=interval.startedAt)continue;
+  for(const part of MetronBreakTimeCore.splitInterval(interval.startedAt,interval.endedAt)){
+   const record={...part,token:interval.token+'-'+part.date,eventToken:interval.token,kind:interval.kind,blockId:part.date===interval.plan.date?interval.plan.blockId:'',placement:interval.plan.placement};
+   if(!(target.days[part.date]?.breakLog||[]).some(r=>r.token===record.token))records.push(record);
+  }
+ }
+ return records;
+}
+function breakRecords(day,date,target=state,now=Date.now()){return [...(day?.breakLog||[]),...pendingBreakRecords(target,now).filter(r=>r.date===date)];}
+function addedBreakMs(day,date,target=state,now=Date.now()){return breakRecords(day,date,target,now).reduce((sum,r)=>sum+r.durationMs,0);}
+function blockExtraBreakMs(day,block,date=currentDate,target=state,now=Date.now()){
+ return (block?.breakExtraMs||0)+pendingBreakRecords(target,now).filter(r=>r.date===date&&r.blockId===block?.id&&r.placement==='inside').reduce((sum,r)=>sum+r.durationMs,0);
+}
+function blockProgramMs(day,block,date=currentDate,target=state,now=Date.now()){return (block?.minutes||0)*60000+blockExtraBreakMs(day,block,date,target,now);}
+function blockProgramLabel(day,block,date=currentDate){const extra=blockExtraBreakMs(day,block,date),rest=['break','relax'].includes(block.type);return extra?`${block.minutes} min ${rest?'planned':'work'} + ${duration(extra)} break${rest?' = '+duration(blockProgramMs(day,block,date)):''}`:`${block.minutes} min`;}
+function programDurationMs(day,date=currentDate,target=state,now=Date.now()){
+ return (day?.blocks||[]).reduce((sum,b)=>sum+b.minutes*60000,0)+(day?.replannedBlocks||[]).reduce((sum,b)=>sum+b.trackedMs,0)+addedBreakMs(day,date,target,now);
+}
+function programBreakMs(day,date=currentDate,target=state,now=Date.now()){
+ return (day?.blocks||[]).reduce((sum,b)=>sum+(['break','relax'].includes(b.type)?b.minutes*60000:0),0)+(day?.replannedBlocks||[]).reduce((sum,b)=>sum+(['break','relax'].includes(b.type)?b.trackedMs:0),0)+addedBreakMs(day,date,target,now);
+}
+function actualBreakTimeMs(day,date=currentDate,target=state,now=Date.now()){
+ const elapsed=b=>target.timer?.date===date&&target.timer.blockId===b.id?Math.min(Math.max(0,now-target.timer.startedAt),Math.max(0,target.timer.deadline-target.timer.startedAt)):0;
+ return (day?.blocks||[]).reduce((sum,b)=>sum+(['break','relax'].includes(b.type)?b.trackedMs+elapsed(b):0),0)+(day?.replannedBlocks||[]).reduce((sum,b)=>sum+(['break','relax'].includes(b.type)?b.trackedMs:0),0)+addedBreakMs(day,date,target,now);
+}
+function manualBreakEntries(day,date=currentDate,target=state,now=Date.now()){
+ const saved=new Set((day?.breakLog||[]).map(r=>r.token));
+ return breakRecords(day,date,target,now).map(r=>({id:r.token,kind:r.kind,start:wallMinute(date,new Date(r.startedAt)),end:Math.max(wallMinute(date,new Date(r.startedAt))+1,wallMinute(date,new Date(r.endedAt))+(r.endedAt%60000?1:0)),durationMs:r.durationMs,blockId:r.blockId,placement:r.placement,pending:!saved.has(r.token)}));
+}
+function breakProgress(flow=breakFlow(),now=Date.now()){
+ if(flow.active){
+  const a=flow.active,elapsedMs=Math.max(0,now-a.startedAt),p=a.plan||breakPlanFor(a.resume),b=state.days[p.date]?.blocks.find(b=>b.id===p.blockId),extending=p.placement==='inside'&&b&&['break','relax'].includes(b.type),baseMs=extending?b.minutes*60000:0,extraMs=(extending?b.breakExtraMs||0:0)+(a.carry?Math.max(0,a.carry.endedAt-a.carry.startedAt):0)+elapsedMs;
+  return {kind:'manual',baseMs,extraMs,totalMs:baseMs+extraMs,elapsedMs,extending:!!extending};
+ }
+ const r=flow.ready;if(r?.kind!=='break')return null;const b=state.days[r.date]?.blocks.find(b=>b.id===r.sourceId),baseMs=(b?.minutes||0)*60000,elapsedMs=r.waiting?Math.max(0,now-(r.extensionStartedAt||r.completedAt)):0,extraMs=(b?.breakExtraMs||0)+elapsedMs;
+ return {kind:'extension',baseMs,extraMs,totalMs:baseMs+extraMs,elapsedMs,extending:r.waiting};
+}
+function reflowBreakRecords(day,date,records,target=state){
+ const fixedParents=new Set((target.planner?.days[date]||[]).filter(a=>a.fixed).map(a=>a.id));
+ return MetronBreakTimeCore.reflow({day,records,slots:baseScheduleSlots(day,date,target),fixedIds:day.blocks.filter(b=>fixedParents.has(b.activityId)).map(b=>b.id),workedIds:day.blocks.filter(b=>hasWorked(b,date,target)).map(b=>b.id)});
+}
 function refreshBreakFlow(){renderBlocks();renderTimer();renderStats();renderHabits();tickEntryUI();window.MetronBreakControls?.changed();}
 function queueReadiness(kind,date,sourceId,completedAt,target=state){
  if(!['break','entry','wellness'].includes(kind)||!validDate(date)||typeof sourceId!=='string'||!/^[-\w]{1,100}$/.test(sourceId)||!Number.isSafeInteger(completedAt)||completedAt<=0||completedAt>Date.now()+60000)return breakResult(false,'This completed break could not be identified.');
@@ -211,6 +274,7 @@ function guardBreakFlow(){
  const flow=breakFlow();if(!flow.active&&!flow.ready)return true;
  window.MetronBreakControls?.openPending(true);return false;
 }
+function guardProgramBreak(date=currentDate){const flow=breakFlow(),active=flow.active,ready=flow.ready?.kind==='break'&&flow.ready.waiting?flow.ready:null;if(!active&&!ready)return true;const affected=active&&(active.date===date||active.plan?.date===date)||ready?.date===date||pendingBreakRecords().some(r=>r.date===date);if(!affected)return true;window.MetronBreakControls?.openPending(true);toast('Continue your break before changing this program. Your draft is kept.');return false;}
 function validBreakResume(resume){
  if(!resume||resume.date!==dateKey())return null;
  const day=state.days[resume.date];if(!day)return null;
@@ -239,10 +303,18 @@ function readinessResume(ready){
 }
 /* Persist the complete transition before allowing a timer to continue. If local
    saving fails, restore the pending break and the adapter's recovery snapshot. */
-function commitBreakTransition(nextFlow,resume=null,message='',habitUpdate=null){
+function commitBreakTransition(nextFlow,resume=null,message='',habitUpdate=null,timeRecords=[]){
  if(breakSaveBlocked())return breakResult(false,'Review local saving before continuing your break.');
  if(state.timer||state.entryTimer)return breakResult(false,'Pause the current timer before continuing.');
- const owner=state,oldFlow=state.breakFlow,oldTimer=state.timer,oldEntry=state.entryTimer,target=validBreakResume(resume),now=Date.now();
+ const owner=state,oldFlow=state.breakFlow,oldTimer=state.timer,oldEntry=state.entryTimer,oldDays=new Map(),now=Date.now();let scheduleConflict=false;
+ try{
+  for(const date of [...new Set(timeRecords.map(r=>r.date))]){
+   const oldDay=state.days[date];oldDays.set(date,oldDay);
+   const result=reflowBreakRecords(oldDay||freshDay(state,[]),date,timeRecords.filter(r=>r.date===date));
+   state.days[date]=result.day;scheduleConflict=scheduleConflict||result.conflicts.length>0||result.overflow;
+  }
+ }catch(error){for(const [date,day]of oldDays)if(day)state.days[date]=day;else delete state.days[date];return breakResult(false,error.message||'The break time could not be saved. Review your program and try again.');}
+ const target=validBreakResume(resume);
  const previous=target?{selectedId:target.day.selectedId,feedbackRun:target.block?.feedbackRun,actualStartedAt:target.block?.actualStartedAt,lockedSlot:target.block?.lockedSlot}:null;
  const habit=habitUpdate?state.days[habitUpdate.date]?.habit:null,oldHabit=habit?{confirmedAt:habit.confirmedAt,action:habit.action,evidence:habit.evidence}:null;
  if(habit)for(const key of ['confirmedAt','action','evidence'])if(Object.hasOwn(habitUpdate,key))habit[key]=habitUpdate[key];
@@ -260,6 +332,7 @@ function commitBreakTransition(nextFlow,resume=null,message='',habitUpdate=null)
  if(owner!==state||!storageOK||breakSaveBlocked()){
   if(owner===state){
    state.breakFlow=oldFlow;state.timer=oldTimer;state.entryTimer=oldEntry;
+   for(const [date,day]of oldDays)if(day)state.days[date]=day;else delete state.days[date];
    if(habit)Object.assign(habit,oldHabit);
    if(target){target.day.selectedId=previous.selectedId;if(target.block){target.block.feedbackRun=previous.feedbackRun;target.block.actualStartedAt=previous.actualStartedAt;target.block.lockedSlot=previous.lockedSlot;}}
    try{ThesisCloud.queue(state);}catch(_){}
@@ -272,7 +345,7 @@ function commitBreakTransition(nextFlow,resume=null,message='',habitUpdate=null)
   if(target.kind==='entry')entryContext={date:target.date,action:currentEntryAction()};
   armSessionAudio();setView('daily');
  }
- refreshBreakFlow();return breakResult(true,message,!!target);
+ refreshBreakFlow();return breakResult(true,message+(scheduleConflict?' Review overlapping or out-of-range times in Plan; fixed sessions kept their start time.':''),!!target);
 }
 function beginOpenBreak(){
  if(ThesisCloud.locked)return breakResult(false,'The workspace is temporarily unavailable.');
@@ -288,7 +361,8 @@ function beginOpenBreak(){
  if(pendingBlockFeedback()){save();refreshBreakFlow();guardBlockFeedback();return breakResult(false,'Your work block finished. Answer its check-in before taking a break.');}
  // A countdown may have ended at the very moment BREAK was pressed.
  if(breakFlow().ready)resume=readinessResume(breakFlow().ready);
- const now=Date.now(),token=uid();state.breakFlow={...breakFlow(),active:{token,date:dateKey(),startedAt:now,phase:'resting',resume},ready:null};
+ const now=Date.now(),token=uid(),ready=breakFlow().ready,plan=breakPlanFor(resume,ready),carry=ready?.kind==='break'?{token:ready.token,date:ready.date,blockId:ready.sourceId,startedAt:ready.extensionStartedAt||ready.completedAt,endedAt:now}:null;
+ state.breakFlow={...breakFlow(),active:{token,date:dateKey(),startedAt:now,phase:'resting',resume,plan,...(carry?{carry}: {})},ready:null};
  try{save();}catch(_){storageOK=false;}
  if(owner!==state||breakFlow().active?.token!==token)return breakResult(false,'The workspace changed. Review the current break.');
  refreshBreakFlow();
@@ -313,7 +387,7 @@ function resumeOpenBreak(reason,token,note=''){
  const target=validBreakResume(active.resume);
  // Continue plus a reason also answers any readiness queued during this pause.
  // Keep the original resume target; never restart it behind another Ready prompt.
- return commitBreakTransition({...flow,active:null,ready:null,history},target?active.resume:null,target?'Break saved. Your timer has resumed.':'Break saved. Choose a block on today’s plan when you are ready.');
+ return commitBreakTransition({...flow,active:null,ready:null,history},target?active.resume:null,target?'Break time added to your program. Your timer has resumed.':'Break time added to your program. Choose a block on today’s plan when you are ready.',null,pendingBreakRecords(state,endedAt));
 }
 function resolveReadiness(isReady,token){
  const owner=state,flow=breakFlow(),ready=flow.ready;
@@ -323,10 +397,10 @@ function resolveReadiness(isReady,token){
  if(state.timer)pauseTimer(true);if(state.entryTimer)pauseEntry();
  if(owner!==state||breakFlow().ready?.token!==token)return breakResult(false,'The workspace changed. Review the current readiness check.');
  if(!guardBlockFeedback())return breakResult(false,'Your work block finished. Answer its check-in first.');
- if(!isReady)return commitBreakTransition({...flow,ready:{...ready,waiting:true}},null,'Take your time. Use “I’m ready” when you want to continue.');
+ if(!isReady)return commitBreakTransition({...flow,ready:{...ready,waiting:true,...(ready.kind==='break'?{extensionStartedAt:ready.extensionStartedAt||ready.completedAt}:{})}},null,ready.kind==='break'?'Extra break time is being added to your program. Use “I’m ready” to continue.':'Take your time. Use “I’m ready” when you want to continue.');
  const resume=readinessResume(ready),target=validBreakResume(resume);
  const draft=ready.kind==='entry'&&entryContext?.date===ready.date&&$('entryEvidence')?{date:ready.date,evidence:$('entryEvidence').value.trim().slice(0,300)}:null;
- return commitBreakTransition({...flow,ready:null},target?resume:null,target?'Ready. Your focus timer has started.':'You’re ready. Choose an unfinished focus block on today’s plan.',draft);
+ return commitBreakTransition({...flow,ready:null},target?resume:null,target?'Ready. Your focus timer has started.':'You’re ready. Choose an unfinished focus block on today’s plan.',draft,pendingBreakRecords());
 }
 /* A new plan replaces future work, while interrupted work stays in a separate
    local history. It never becomes a completed block or a manual time entry. */
@@ -371,6 +445,7 @@ function commitQuickReplan({date,activity,settings,remember=true,startNow=false}
  const fail=(message,review=false)=>({ok:false,message,started:false,review});
  if(date!==currentDate||date!==dateKey())return fail('Start now is for today. Choose today and open a new plan.',true);
  if(breakSaveBlocked())return fail('Resolve the local save notice before replacing your plan.');
+ if(!guardProgramBreak())return fail('Continue your break before changing the program. Your draft is kept.');
  if(startNow&&(!guardBlockFeedback()||!guardBreakFlow()))return fail('Finish your check-in before starting. You can still save the new plan.');
  const nowMinute=()=>new Date().getHours()*60+new Date().getMinutes();
  let a=MetronCore.activity({...activity,id:uid(),start:nowMinute()}),impact,segments;
@@ -638,7 +713,7 @@ function renderBlocks(){
      <div class="step-card"><div class="block-row">
        <button class="drag-handle" draggable="${hasWorked(b)?'false':'true'}" data-drag-id="${b.id}" aria-label="Reorder ${escapeHtml(b.title)}. Use the up and down arrow keys, or open its editor." title="${hasWorked(b)?'Started or completed block: schedule kept':'Drag to reorder · arrow keys also work'}">${icon('grip')}</button>
        <span class="block-kind kind-${b.type}" aria-hidden="true">${icon(glyph)}</span>
-       <button class="plan-time" data-action="edit" title="Edit ${b.minutes}-minute block" aria-label="Edit planned time for ${escapeHtml(b.title)}"><span>${timelineTime(start)}<span class="time-dash"> – </span>${timelineTime(end)}</span><small>${b.minutes} min · ${status}</small></button>
+       <button class="plan-time" data-action="edit" title="Edit ${b.minutes}-minute block" aria-label="Edit planned time for ${escapeHtml(b.title)}"><span>${timelineTime(start)}<span class="time-dash"> – </span>${timelineTime(end)}</span><small>${escapeHtml(blockProgramLabel(d,b))} · ${status}</small></button>
        <button class="block-select" data-action="select" aria-expanded="${expanded}" aria-label="Show timer for ${escapeHtml(b.title)}"><span class="block-title">${escapeHtml(b.title)}</span><span class="block-output">${escapeHtml(b.output||TYPE_LABELS[b.type])}</span></button>
        <button class="plan-start ${b.done?'is-done':''}" data-action="${b.done?'select':'start'}" aria-label="${label} ${escapeHtml(b.title)}" ${currentDate!==dateKey()&&!b.done&&!runningFor(b)?'disabled':''}>${icon(b.done?'check':runningFor(b)?'pause':'play')}<span>${label}</span></button>
        <button class="icon-btn plan-edit" data-action="edit" title="Edit, reorder or remove block" aria-label="Edit ${escapeHtml(b.title)}">${icon('more')}</button>
@@ -647,7 +722,7 @@ function renderBlocks(){
      </div></div>`;
  }).join(''):'<div class="empty-blocks">Begin with one block.<br><span>Add your own, or choose a rhythm below.</span></div>';
  const focus=d.blocks.filter(b=>FOCUS_TYPES.has(b.type)).reduce((sum,b)=>sum+b.minutes,0),breaks=d.blocks.filter(b=>b.type==='break').reduce((sum,b)=>sum+b.minutes,0),admin=d.blocks.filter(b=>b.type==='admin').reduce((sum,b)=>sum+b.minutes,0);
- $('planTotal').textContent=`${duration(focus*60000)} focus${breaks?' · '+duration(breaks*60000)+' breaks':''}${admin?' · '+duration(admin*60000)+' admin':''}`;
+ $('planTotal').textContent=`${duration(programDurationMs(d))} program · ${duration(focus*60000)} focus · ${duration(programBreakMs(d))} breaks${admin?' · '+duration(admin*60000)+' admin':''}`;
  $('saveTemplate').disabled=d.blocks.length===0;
  if(document.activeElement!==$('timelineStart'))$('timelineStart').value=d.timelineStart||state.routine.time||'09:00';
  $('wrapPlanTime').textContent=plainTimelineTime(minutes);
@@ -723,6 +798,7 @@ function updateMoveTools(){
 }
 function saveBlock(event){
  event.preventDefault();const error=message=>{$('blockError').textContent=message;$('blockError').hidden=false;};
+ if(!guardProgramBreak())return;
  if(!guardBlockFeedback())return;
  if(editDate!==currentDate){error('The selected day changed. Close this editor and try again.');return;}
  const title=$('blockTitle').value.trim(),minutes=Number($('blockMinutes').value),type=$('blockType').value,output=$('blockOutput').value.trim(),entryAction=$('blockEntry').value.trim();
@@ -753,7 +829,7 @@ function saveBlock(event){
  }
  save();$('blockDialog').close();renderBlocks();renderTimer();renderStats();toast(editId?'Block updated. Recorded time is unchanged.':'Block added at the chosen time. Press Start when ready.');
 }
-async function deleteEditedBlock(){const workspace=state,date=currentDate,d=getDay(),b=d.blocks.find(x=>x.id===editId);if(!b||!guardBlockFeedback())return;const ok=await confirmAction('Delete this block?',`“${b.title}” and its recorded time will be removed from this day.`,'Delete');if(!ok||state!==workspace||date!==currentDate||!guardBlockFeedback())return;if(runningFor(b))pauseTimer(true);if(!guardBlockFeedback())return;d.blocks=d.blocks.filter(x=>x.id!==b.id);if(d.selectedId===b.id)d.selectedId=(d.blocks.find(x=>!x.done)||d.blocks[0])?.id||null;save();$('blockDialog').close();renderDaily();toast('Block deleted.');}
+async function deleteEditedBlock(){if(!guardProgramBreak())return;const workspace=state,date=currentDate,d=getDay(),b=d.blocks.find(x=>x.id===editId);if(!b||!guardBlockFeedback())return;const ok=await confirmAction('Delete this block?',`“${b.title}” and its recorded time will be removed from this day.`,'Delete');if(!ok||state!==workspace||date!==currentDate||!guardBlockFeedback()||!guardProgramBreak())return;if(runningFor(b))pauseTimer(true);if(!guardBlockFeedback())return;d.blocks=d.blocks.filter(x=>x.id!==b.id);if(d.selectedId===b.id)d.selectedId=(d.blocks.find(x=>!x.done)||d.blocks[0])?.id||null;save();$('blockDialog').close();renderDaily();toast('Block deleted.');}
 function confirmAction(title,message,accept='Continue'){
  return new Promise(resolve=>{
   const dialog=$('confirmDialog');if(dialog.open){resolve(false);return;}
@@ -795,6 +871,7 @@ function tick(){
  const progress=b?b.done?100:Math.min(100,Math.max(0,(1-ms/(b.minutes*60000))*100)):0;$('timerRing').style.setProperty('--progress',`${progress}%`);$('timerRing').setAttribute('aria-valuenow',String(Math.round(progress)));
  if(finished)renderTimer();$('runningPill').hidden=!state.timer;if(state.timer)$('runningText').textContent=clock(Math.max(0,state.timer.deadline-Date.now()));
  if(isRunning)document.title=`${clock(ms)} · ${b.title} — Metron`;updateInlineTimer();renderStats();if(currentView==='weekly')renderWeeklyStats();tickEntryUI();syncSessionAlarm();renderSoundControls();renderSessionNotice();window.MetronBreakControls?.changed();
+ if(breakFlow().active||breakFlow().ready?.kind==='break'&&breakFlow().ready.waiting){renderMinimalPlan();renderMinimalTimerState();window.Metron?.changed();}
 }
 /* Habit UI and entry timer. Expiring a timer NEVER confirms a behaviour.
    Entry time is stored separately and is not counted again as focus time. */
@@ -1155,6 +1232,7 @@ function renderSequencePreview(custom=false){
 }
 async function applySequence(event){
  event.preventDefault();if(sequenceSubmitting)return;
+ if(!guardProgramBreak())return;
  const fail=message=>{$('libraryError').textContent=message;$('libraryError').hidden=false;};
  if(sequenceDate!==currentDate){fail('The selected day changed. Reopen the block library.');return;}
  const seq=sequenceSpec();if(!seq){fail('Check the durations and rounds. Use whole numbers within the displayed limits.');return;}
@@ -1168,10 +1246,10 @@ async function applySequence(event){
    const ok=await confirmAction('Replace the untouched blocks?',`${d.blocks.length-preserved.length} unstarted block(s) will be replaced. ${preserved.length} completed or started block(s), their schedule and recorded time will be kept.`,'Replace untouched');
    if(!ok)return;
   }
-  if(state!==workspace||date!==currentDate||!$('libraryDialog').open)return;
+  if(state!==workspace||date!==currentDate||!$('libraryDialog').open||!guardProgramBreak())return;
   // Re-read Start now at confirmation, not at the time the dialog opened.
   choice=ensureStartChoice('sequence',seq.reduce((s,b)=>s+b.minutes,0),preserved);if(choice.error){fail(choice.error);return;}
-  if(state.timer)pauseTimer(true);pauseEntry();freezeWorkedSchedule(d);preserved=mode==='append'?d.blocks:d.blocks.filter(b=>hasWorked(b)||b.activityId);
+  if(state.timer)pauseTimer(true);pauseEntry();if(!guardProgramBreak())return;freezeWorkedSchedule(d);preserved=mode==='append'?d.blocks:d.blocks.filter(b=>hasWorked(b)||b.activityId);
   const added=seq.map(freshBlock);added[0].startMinute=choice.anchor;d.blocks=[...preserved,...added];d.selectedId=added[0].id;expandedBlockId=null;
   if($('cycleAsDefault').checked)state.template=seq;
   save();$('libraryDialog').close();renderDaily();toast('Sequence added at the chosen start. Earlier work is kept; each timer starts only when you choose.');
@@ -1256,6 +1334,7 @@ function jumpToDaily(selector,focusTarget=null){
 
 function bindDesignFive(){
  $('timelineStart').addEventListener('change',e=>{
+   if(!guardProgramBreak()){e.target.value=getDay().timelineStart;return;}
    if(!validTime(e.target.value)){e.target.value=getDay().timelineStart||'09:00';toast('Choose a valid start time.');return;}
    freezeWorkedSchedule(getDay());
    const d=getDay(),collision=newScheduleConflict({...d,timelineStart:e.target.value},d);
@@ -1386,6 +1465,7 @@ function openQuickHabit(){
  $('quickHabitChoice').value='Silence notifications';$('quickHabitText').value='';$('quickHabitCustom').hidden=true;$('quickHabitText').required=false;renderManageHabits();$('quickHabitDialog').showModal();
 }
 function reorderPlan(fromId,toIndex){
+ if(!guardProgramBreak())return;
  const d=getDay(),from=d.blocks.findIndex(b=>b.id===fromId);
  if(from<0||toIndex<0||toIndex>=d.blocks.length||from===toIndex)return;
  if(!canReorderBlock(from,toIndex)){toast('Started or completed blocks stay in place. Reorder untouched blocks within the remaining plan.');return;}
@@ -1483,21 +1563,22 @@ function wallMinute(key=currentDate,now=new Date()) {
 function hasWorked(b,key=currentDate,target=state) {
  return b.done||b.trackedMs>0||b.remainingMs<b.minutes*60000||(target.timer?.date===key&&target.timer.blockId===b.id);
 }
-function scheduleSlots(d,key=currentDate,target=state) {
+function baseScheduleSlots(d,key=currentDate,target=state) {
  let cursor=timeToMinutes(d.timelineStart||target.routine.time||'09:00')+(d.habit?.entryMinutes||target.routine.entryMinutes||2);
  return d.blocks.map(b=>{
   const lock=normalizeLockedSlot(b.lockedSlot),anchor=normalizedMinute(b.startMinute);
   const start=lock?lock.start:anchor!==null?anchor:cursor;
-  const end=lock&&b.done?lock.end:start+b.minutes;
+  const end=lock&&b.done?lock.end:Math.min(20520,start+b.minutes+Math.ceil((b.breakExtraMs||0)/60000));
   cursor=end;return {id:b.id,start,end,locked:!!lock,anchored:anchor!==null};
  });
 }
+function scheduleSlots(d,key=currentDate,target=state){const records=pendingBreakRecords(target).filter(r=>r.date===key);return records.length?reflowBreakRecords(d,key,records,target).slots:baseScheduleSlots(d,key,target);}
 function freezeWorkedSchedule(d,key=currentDate,target=state) {
- const slots=scheduleSlots(d,key,target);
+ const slots=baseScheduleSlots(d,key,target);
  d.blocks.forEach((b,i)=>{if(hasWorked(b,key,target)&&!b.lockedSlot)b.lockedSlot={start:slots[i].start,end:slots[i].end};});
 }
 function freezeBlockSlot(b,d=getDay()) {
- const slot=scheduleSlots(d).find(s=>s.id===b.id);
+ const slot=baseScheduleSlots(d).find(s=>s.id===b.id);
  if(slot)b.lockedSlot={start:slot.start,end:slot.end};
 }
 function scheduleEnd(blocks=getDay().blocks) {
@@ -1655,26 +1736,28 @@ function renderMinimalGoal(){
 function renderMinimalPlan(){
  if(!$('minimalPlan'))return;
  const d=getDay(),h=getHabit(),slots=scheduleSlots(d),checked=hasCheckIn(currentDate);
- const signature=JSON.stringify([currentDate,d.selectedId,d.timelineStart,h.entryMinutes,checked,state.timer?.blockId||null,d.blocks.map((b,i)=>[b.id,b.title,b.output,b.type,b.minutes,b.done,b.remainingMs,slots[i].start,b.startMinute])]);
+ const recordedBreaks=manualBreakEntries(d).filter(r=>r.kind==='manual'),signature=JSON.stringify([currentDate,d.selectedId,d.timelineStart,h.entryMinutes,checked,state.timer?.blockId||null,Math.floor(programDurationMs(d)/60000),recordedBreaks.map(r=>[r.id,r.start,r.end,r.pending]),d.blocks.map((b,i)=>[b.id,b.title,b.output,b.type,b.minutes,b.done,b.remainingMs,slots[i].start,slots[i].end,b.startMinute,Math.floor(blockExtraBreakMs(d,b)/60000)])]);
  if(signature===minimalPlanSignature)return;
  minimalPlanSignature=signature;
  const currentFocus=document.activeElement?.closest('[data-mini-block]')?.dataset.miniBlock;
  const scroll=$('minimalPlan').parentElement.scrollTop;
  const entryTitle=checked?'Tiny action confirmed':`Start your ${h.entryMinutes}-minute entry action: ${state.routine.action}`;
  let html=`<div role="listitem"><button class="compact-block compact-entry ${checked?'is-done':''}" data-mini-entry aria-label="${escapeHtml(entryTitle)}" title="${escapeHtml(entryTitle)}" ${currentDate>dateKey()?'disabled':''}><span class="compact-block-time">${escapeHtml(d.timelineStart||'09:00')}</span><span class="compact-block-icon">${icon('leaf')}</span><span class="compact-block-duration">${h.entryMinutes}′</span><span class="compact-block-status">${checked?icon('check'):''}</span></button></div>`;
- html+=d.blocks.map((b,i)=>{
+ const rows=d.blocks.map((b,i)=>{
   const active=d.selectedId===b.id,running=runningFor(b),slot=slots[i],time=plainTimelineTime(slot.start);
   const stateLabel=b.done?'Completed':running?'Running':b.remainingMs<b.minutes*60000?'Paused':'Planned';
-  const desc=`${b.title}. ${plainTimelineTime(slot.start)} to ${plainTimelineTime(slot.end)}, ${b.minutes} minutes. ${stateLabel}.${b.output?' '+b.output:''} Select to show this timer.`;
-  return `<div role="listitem" ${b.startMinute!==null&&i>0?'class="compact-new-session"':''}><button class="compact-block ${b.done?'is-done':''} ${b.type==='break'?'is-break':''}" data-mini-block="${b.id}" aria-label="${escapeHtml(desc)}" title="${escapeHtml(desc)}" aria-pressed="${active}"><span class="compact-block-time">${escapeHtml(time.split(' +')[0])}${time.includes(' +')?`<small>+${escapeHtml(time.split(' +')[1])}</small>`:''}</span><span class="compact-block-icon">${icon(minimalGlyph(b.type))}</span><span class="compact-block-duration">${b.minutes}′</span><span class="compact-block-status">${b.done?icon('check'):running?'<i class="compact-running-dot"></i>':''}</span></button></div>`;
- }).join('');
+  const desc=`${b.title}. ${plainTimelineTime(slot.start)} to ${plainTimelineTime(slot.end)}, ${blockProgramLabel(d,b)}. ${stateLabel}.${b.output?' '+b.output:''} Select to show this timer.`,minutes=['break','relax'].includes(b.type)?duration(blockProgramMs(d,b)):b.minutes+'′';
+  return {start:slot.start,html:`<div role="listitem" ${b.startMinute!==null&&i>0?'class="compact-new-session"':''}><button class="compact-block ${b.done?'is-done':''} ${['break','relax'].includes(b.type)?'is-break':''}" data-mini-block="${b.id}" aria-label="${escapeHtml(desc)}" title="${escapeHtml(desc)}" aria-pressed="${active}"><span class="compact-block-time">${escapeHtml(time.split(' +')[0])}${time.includes(' +')?`<small>+${escapeHtml(time.split(' +')[1])}</small>`:''}</span><span class="compact-block-icon">${icon(minimalGlyph(b.type))}</span><span class="compact-block-duration">${escapeHtml(minutes)}</span><span class="compact-block-status">${b.done?icon('check'):running?'<i class="compact-running-dot"></i>':''}</span></button></div>`};
+ });
+ for(const r of recordedBreaks){const desc=`${r.pending?'On a break':'Recorded break'} · ${duration(r.durationMs)} · added to program`;rows.push({start:r.start,html:`<div role="listitem"><div class="compact-block is-break ${r.pending?'':'is-done'}" title="${escapeHtml(desc)}" aria-label="${escapeHtml(desc)}"><span class="compact-block-time">${escapeHtml(plainTimelineTime(r.start))}</span><span class="compact-block-icon">${icon('coffee')}</span><span class="compact-block-duration">${escapeHtml(duration(r.durationMs))}</span><span class="compact-block-status">${r.pending?'<i class="compact-running-dot"></i>':icon('check')}</span></div></div>`});}
+ html+=rows.sort((a,b)=>a.start-b.start).map(r=>r.html).join('');
  if(!d.blocks.length)html+='<div class="compact-empty" aria-label="No blocks planned">—</div>';
  $('minimalPlan').innerHTML=html;
  $('minimalPlan').parentElement.scrollTop=scroll;
  if(currentFocus)$('minimalPlan').querySelector(`[data-mini-block="${currentFocus}"]`)?.focus({preventScroll:true});
- const planned=d.blocks.filter(b=>FOCUS_TYPES.has(b.type)).reduce((s,b)=>s+b.minutes*60000,0);
+ const planned=programDurationMs(d);
  minimalSetText('minimalPlanTotal',duration(planned));
- $('minimalPlanDetails').title=`${duration(planned)} planned focus. Open full plan.`;
+ $('minimalPlanDetails').title=`${duration(planned)} program, including ${duration(programBreakMs(d))} breaks. Open full plan.`;
 }
 function renderMinimalTimerState(){
  if(!$('minimalToggle'))return;
@@ -1691,7 +1774,7 @@ function renderMinimalTimerState(){
  $('minimalEditBlock').disabled=!b;
  $('minimalExpand').disabled=!b;
  minimalSetText('minimalBlockName',b?.title||'No blocks planned');
- minimalSetText('minimalBlockMinutes',b?`${b.minutes} min`:'');
+ minimalSetText('minimalBlockMinutes',b?blockProgramLabel(getDay(),b):'');
  $('minimalEditBlock').querySelector('.block-label-dot').hidden=!b;
  $('minimalEditBlock').title=b?`Edit ${b.title} · ${b.minutes} minutes`:'Add a block to begin';
  const type=b?.type||'planning';

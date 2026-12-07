@@ -240,6 +240,7 @@
     if (!context) return;
     if (context.owner !== state || context.date !== currentDate) { message('The day or workspace changed. Close this preview and open it again.'); return; }
     if (blocked()) { message('Resolve the local save notice before adding this plan.'); return; }
+    if (!guardProgramBreak()) { message('Continue your break before changing the program. Your draft is kept.'); return; }
     const previous = context.preview, replacing = startMode() === 'now';
     if (fingerprint() !== context.fingerprint) {
       context.fingerprint = fingerprint(); renderPreview(); message('Your calendar changed. Review the updated preview, then add it.'); return;

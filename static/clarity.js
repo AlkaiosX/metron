@@ -3,7 +3,7 @@
 (() => {
   'use strict';
   if (window.MetronUX || !window.Metron) return;
-  const VERSION = '2026.12.07-quick-plans.1';
+  const VERSION = '2026.12.07-break-time.1';
   const byId = id => document.getElementById(id);
   const E = escapeHtml;
   let frame = 0, signature = '', scrollDay = '', inspected = null, routineContext = null;
@@ -111,6 +111,7 @@
       const s = slotById.get(b.id); if (!s) continue;
       out.push({ id: b.id, group: false, title: b.title, start: s.start, end: s.end, category: FOCUS_TYPES.has(b.type) ? 'work' : b.type === 'break' || b.type === 'relax' ? 'rest' : 'life', rhythm: '', blocks: [b] });
     }
+    out.push(...manualBreakEntries(d).filter(x => x.kind === 'manual' && x.durationMs > 0).map(x => ({ ...x, title: x.pending ? 'On a break' : 'Recorded break', group: false, category: 'rest', rhythm: '', blocks: [], recorded: true })));
     return out.sort((a, b) => a.start - b.start || a.end - b.end);
   }
   // Allocate separate lanes only to real time overlaps. Tiny breaks stay thin.
@@ -128,12 +129,12 @@
   function refreshCalendar(force = false) {
     if (currentView !== 'plan') return;
     const items = entries(), d = getDay();
-    const sig = JSON.stringify([currentDate, d.selectedId, state.timer?.blockId, items.map(x => [x.id, x.title, x.start, x.end, x.category, x.rhythm, x.blocks.map(b => [b.id, b.done, b.remainingMs])])]);
+    const sig = JSON.stringify([currentDate, d.selectedId, state.timer?.blockId, items.map(x => [x.id, x.title, x.start, x.end, x.category, x.rhythm, x.pending, x.blocks.map(b => [b.id, b.done, b.remainingMs])])]);
     byId('uxCalendarDate').textContent = dayLabel();
     if (document.activeElement !== byId('uxDate')) byId('uxDate').value = currentDate;
     byId('uxToday').disabled = currentDate === dateKey(); byId('uxNow').hidden = currentDate !== dateKey();
-    const focus = d.blocks.filter(b => FOCUS_TYPES.has(b.type)).reduce((n, b) => n + b.minutes, 0);
-    byId('uxCalendarSummary').textContent = `${items.length} ${items.length === 1 ? 'block' : 'blocks'} · ${duration(focus * 60000)} focus planned`;
+    const focus = d.blocks.filter(b => FOCUS_TYPES.has(b.type)).reduce((n, b) => n + b.minutes * 60000, 0) + replannedFocusTime(d);
+    byId('uxCalendarSummary').textContent = `${duration(programDurationMs(d))} program · ${duration(focus)} focus · ${duration(programBreakMs(d))} breaks`;
     byId('uxSaveDefault').disabled = !d.blocks.length;
     if (force || sig !== signature) {
       signature = sig;
@@ -145,9 +146,9 @@
         return `<div class="ux-time-row ${full ? 'hour' : 'half'}" style="top:${m * 1.2}px">${full ? `<span>${E(plainTimelineTime(m))}</span>` : ''}${m < 1440 ? `<button type="button" data-ux-time="${m}" aria-label="Add block at ${E(plainTimelineTime(m))}"><span aria-hidden="true">+ ${E(plainTimelineTime(m))}</span></button>` : ''}</div>`;
       }).join('');
       byId('uxEvents').innerHTML = lanes(items).map(x => {
-        const done = x.blocks.every(b => b.done), running = x.blocks.some(b => runningFor(b));
+        const done = x.recorded ? !x.pending : x.blocks.every(b => b.done), running = x.recorded ? x.pending : x.blocks.some(b => runningFor(b));
         const start = plainTimelineTime(x.start), end = plainTimelineTime(x.end), short = x.end - x.start < 35;
-        const status = done ? 'Completed' : running ? 'Running' : 'Planned';
+        const status = x.recorded ? x.pending ? 'On a break' : 'Recorded rest' : done ? 'Completed' : running ? 'Running' : 'Planned';
         return `<div role="listitem" class="ux-event-wrap" style="top:${x.start * 1.2}px;height:${Math.max(5, (x.end - x.start) * 1.2 - 2)}px;left:calc(66px + (100% - 78px) * ${x.lane / x.columns});width:calc((100% - 78px) / ${x.columns} - 4px)"><button type="button" class="ux-event ${x.category} ${done ? 'is-done' : ''} ${running ? 'is-running' : ''} ${short ? 'is-short' : ''} ${x.end - x.start < 12 ? 'is-micro' : ''}" data-ux-event="${E(x.id)}" title="${E(`${x.title} · ${start}–${end} · ${status}`)}" aria-label="${E(`${x.title}, ${start} to ${end}, ${status}. Open block details.`)}"><span class="ux-event-top"><strong>${E(x.title)}</strong><span>${done ? '✓' : running ? '●' : ''}</span></span><span class="ux-event-time">${E(start)}–${E(end)}${!short && x.rhythm && x.blocks.length > 1 ? ' · ' + E(x.rhythm) : ''}</span></button></div>`;
       }).join('');
       if (activeId) [...byId('uxEvents').querySelectorAll('[data-ux-event]')].find(b => b.dataset.uxEvent === activeId)?.focus({ preventScroll: true });
@@ -223,8 +224,12 @@
     const x = entries().find(x => x.id === id); if (!x) return;
     inspected = { state, date: currentDate, id };
     byId('uxBlockDialogTitle').textContent = x.title;
+    if (x.recorded) {
+      byId('uxBlockDetails').innerHTML = `<p class="ux-block-time">${E(plainTimelineTime(x.start))}–${E(plainTimelineTime(x.end))} <span>· ${duration(x.durationMs)}</span></p><p class="ux-muted">${x.pending ? 'This break is still running. Continue from the break banner when you are ready.' : 'Recorded break time, included in your program. Focused-work time is unchanged.'}</p><div class="ux-dialog-actions">${button('uxCloseBlock', 'Done', 'btn primary')}</div>`;
+      byId('uxCloseBlock').onclick = () => inspector.close(); inspector.showModal(); return;
+    }
     byId('uxBlockDetails').innerHTML = `<p class="ux-block-time">${E(plainTimelineTime(x.start))}–${E(plainTimelineTime(x.end))} <span>· ${duration((x.end - x.start) * 60000)}</span></p>${x.rhythm && x.blocks.length > 1 ? `<p class="ux-muted">${E(x.rhythm)} · ${x.blocks.length} intervals</p>` : ''}
-      <div class="ux-intervals">${x.blocks.map(b => `<button type="button" class="ux-interval" data-ux-focus="${E(b.id)}"><span>${icon(FOCUS_TYPES.has(b.type) ? 'clock' : 'coffee')}<b>${E(b.title)}</b></span><small>${b.minutes} min ${b.done ? '· Done' : runningFor(b) ? '· Running' : '→'}</small></button>`).join('')}</div>
+      <div class="ux-intervals">${x.blocks.map(b => { const rest = ['break', 'relax'].includes(b.type), extra = blockExtraBreakMs(getDay(), b), span = rest ? blockProgramMs(getDay(), b) : b.minutes * 60000; return `<button type="button" class="ux-interval" data-ux-focus="${E(b.id)}"><span>${icon(FOCUS_TYPES.has(b.type) ? 'clock' : 'coffee')}<b>${E(b.title)}</b></span><small>${duration(span)} ${b.done ? '· Done' : runningFor(b) ? '· Running' : '→'}${extra ? `<span class="ux-break-duration-detail">${rest ? `${b.minutes}m planned + ${duration(extra)} extra` : `+ ${duration(extra)} break`}</span>` : ''}</small></button>`; }).join('')}</div>
       <p class="ux-muted">Choose an interval to open its timer. It will not start automatically.</p><div class="ux-dialog-actions">${button('uxEditBlock', 'Edit block')}${button('uxCloseBlock', 'Done', 'btn primary')}</div>`;
     byId('uxEditBlock').onclick = () => { if (!validInspector()) return; inspector.close(); if (x.group) window.Metron.openActivity(x.id); else openBlock(x.id); };
     byId('uxCloseBlock').onclick = () => inspector.close(); inspector.showModal();
@@ -269,7 +274,7 @@
   const originalDaily = renderDaily; renderDaily = function() { originalDaily(); changed(); };
   const originalHabits = renderHabits; renderHabits = function() { originalHabits(); changed(); };
   const originalBlocks = renderBlocks; renderBlocks = function() { originalBlocks(); changed(); };
-  const originalTime = updateMinimalTime; updateMinimalTime = function() { originalTime(); paintNow(); };
+  const originalTime = updateMinimalTime; updateMinimalTime = function() { originalTime(); paintNow(); if (breakFlow().active || breakFlow().ready?.waiting) changed(); };
   document.querySelectorAll('#editHabitSystem,#editSystem,#adjustSystem').forEach(b => b.addEventListener('click', () => { changed(); }));
   document.body.classList.add('ux-refined');
   window.MetronUX = { version: VERSION, refresh, openRoutine, entries, lanes };

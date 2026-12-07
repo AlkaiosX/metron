@@ -55,12 +55,12 @@
   }
   const readiness = createDialog('readinessDialog', 'readinessTitle', 'readinessHint', `<div class="break-flow-shell">
     <span class="break-flow-eyebrow">${glyph(coffee)}<span id="readinessEyebrow">BREAK TIMER FINISHED</span></span>
-    <h2 id="readinessTitle">Ready to get back to work?</h2><p id="readinessHint" class="break-flow-hint"></p>
+    <h2 id="readinessTitle">Ready to get back to work?</h2><p id="readinessHint" class="break-flow-hint"></p><p id="readinessTiming" class="break-flow-timing" hidden></p>
     <div class="break-ready-choices"><button type="button" id="readinessYes" class="break-flow-choice break-ready-yes">${glyph('<path d="m5 12 4 4L19 6"/>')}<strong>I’m ready</strong><span>Start focus</span></button><button type="button" id="readinessNotYet" class="break-flow-choice">${glyph(coffee)}<strong>Not yet</strong><span>Take more time</span></button></div>
     <p id="readinessFootnote" class="break-flow-note"></p><p id="readinessError" class="break-flow-error" role="alert" hidden></p><button type="button" id="readinessRecovery" class="break-recovery" hidden>Review local saving</button>
   </div>`);
   const reason = createDialog('breakReasonDialog', 'breakReasonTitle', 'breakReasonHint', `<div class="break-flow-shell">
-    <span class="break-flow-eyebrow">${glyph(coffee)} YOUR BREAK</span><h2 id="breakReasonTitle">What was your break for?</h2><p id="breakReasonHint" class="break-flow-hint">Choose one to continue where you paused.</p>
+    <span class="break-flow-eyebrow">${glyph(coffee)} YOUR BREAK</span><h2 id="breakReasonTitle">What was your break for?</h2><p id="breakReasonHint" class="break-flow-hint">Choose one to continue where you paused.</p><p id="breakReasonTiming" class="break-flow-timing" hidden></p>
     <div id="breakReasonChoices" class="break-reason-choices"></div>
     <div id="breakOtherPanel" class="break-other-panel" hidden>
       <button type="button" id="breakOtherBack" class="break-back break-other-back">← Back to reasons</button>
@@ -131,11 +131,26 @@
     if (show) byId('breakOtherNote').focus();
     else reason.querySelector('[data-break-reason="other"]').focus();
   }
+  function elapsedLabel(ms) {
+    const seconds = Math.floor(Math.max(0, ms) / 1000);
+    return `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
+  }
+  function progressLabel(progress) {
+    if (!progress) return '';
+    return progress.kind === 'extension' || progress.extending
+      ? `${elapsedLabel(progress.totalMs)} in program · ${duration(progress.baseMs)} planned + ${elapsedLabel(progress.extraMs)} extra`
+      : `${elapsedLabel(progress.elapsedMs)} on a break · added to your program`;
+  }
+  function paintTiming(id, progress) {
+    const node = byId(id); node.hidden = !progress;
+    node.textContent = progressLabel(progress);
+  }
   function renderBanner(flow) {
     const active = flow.active, ready = !active && flow.ready, visible = !!(active || ready || bannerError);
+    const progress = breakProgress(flow);
     banner.hidden = !visible; document.body.classList.toggle('has-break-banner', visible);
-    byId('breakBannerTitle').textContent = active ? 'On a break' : ready ? 'Ready when you are' : 'Your timer';
-    byId('breakBannerHint').textContent = active ? 'No countdown. Continue whenever you’re ready.' : ready ? 'Take your time. Start focus when you’re ready.' : '';
+    byId('breakBannerTitle').textContent = progress?.extending ? 'Break extended' : active ? 'On a break' : ready ? 'Ready when you are' : 'Your timer';
+    byId('breakBannerHint').textContent = progress ? progressLabel(progress) : active ? 'No countdown. Continue whenever you’re ready.' : ready ? 'Take your time. Start focus when you’re ready.' : '';
     byId('breakContinueButton').hidden = !active;
     byId('breakReadyButton').hidden = !ready;
     byId('breakBannerError').hidden = !bannerError; byId('breakBannerError').textContent = bannerError;
@@ -155,9 +170,10 @@
       byId('readinessEyebrow').textContent = entry ? 'TINY TIMER FINISHED' : 'BREAK TIMER FINISHED';
       byId('readinessTitle').textContent = entry ? 'Ready to start working?' : 'Ready to get back to work?';
       byId('readinessHint').textContent = entry ? 'Your tiny timer has ended. Choose when to begin your next focus block.' : 'Your break timer has ended. Start focus when you’re ready.';
-      byId('readinessFootnote').textContent = entry ? 'This choice does not mark your habit as done.' : 'Not yet leaves your timer stopped.';
+      byId('readinessFootnote').textContent = entry ? 'This choice does not mark your habit as done.' : item.kind === 'break' ? 'Not yet adds extra break time to your program.' : 'Not yet leaves your timer stopped.';
       byId('readinessError').hidden = true; byId('readinessRecovery').hidden = true;
     }
+    paintTiming('readinessTiming', breakProgress());
     if (!readiness.open) { readiness.showModal(); byId('readinessYes').focus(); }
   }
   function showReason(item) {
@@ -168,6 +184,7 @@
       byId('breakReasonHint').textContent = item.resume ? 'Choose one to continue where you paused.' : 'Choose one to finish your break.';
       byId('breakReasonError').hidden = true; byId('breakReasonRecovery').hidden = true;
     }
+    paintTiming('breakReasonTiming', breakProgress());
     if (!reason.open) { reason.showModal(); if (reasonView.otherOpen) byId('breakOtherNote').focus(); else reason.querySelector('[data-break-reason]')?.focus(); }
   }
   function openPending(force = false) {
