@@ -31,7 +31,7 @@
     const data=current;current=null;queue(data);status();
    });
    for(const a of document.querySelectorAll('[data-cloud-leave],.cloud-account'))a.remove();
-   window.addEventListener('storage',e=>{if(e.key!==key||!e.newValue)return;try{const r=JSON.parse(e.newValue);if(r.revision===revision)return;if(ok&&!conflict&&corrupt===null&&hooks.canApply()){const v=hooks.apply(r.data);current=v;revision=r.revision;conflict=null;}else{conflict=r;hooks.notify('Another tab changed the local workspace. Open save status to review.');}status();}catch(_){}});
+   window.addEventListener('storage',e=>{if(e.key!==key||!e.newValue)return;try{const r=JSON.parse(e.newValue);if(r.revision===revision)return;if(ok&&!conflict&&corrupt===null&&hooks.canApply()){const v=hooks.apply(r.data);current=JSON.parse(JSON.stringify(v));revision=r.revision;conflict=null;}else{conflict=r;hooks.notify('Another tab changed the local workspace. Open save status to review.');}status();}catch(_){}});
    window.addEventListener('beforeunload',e=>{if(!ok||conflict||corrupt!==null){e.preventDefault();e.returnValue='';}});
    status();
   }

@@ -1,10 +1,10 @@
-/* Metron Planner Engine 1.1.0 — deterministic, local, dependency-free.
+/* Metron Planner Engine 1.1.1 — deterministic, local, dependency-free.
    Heuristics, NOT a clinical model, LLM, or causal inference system.
    Raw confirmed feedback is the source of truth; all scores are recomputed.
    See docs/PLANNER.md for weights, thresholds, matching and limitations. */
 (function(root){
  'use strict';
- const VERSION='1.1.0';
+ const VERSION='1.1.1';
  const CFG=Object.freeze({halfLifeDays:28,retentionDays:180,prior:4,minDays:3,minN:4,minEffective:2.5,minContrast:.25,maxRatings:2000,maxExperiments:100,grid:15,sequenceWindow:120});
  const CATS=['work','relax','cooking','exercise','life','other'];
  const KINDS={work:'Work / study',gym:'Gym / strength',running:'Running',tennis:'Tennis',football:'Football',walking:'Walking',yoga:'Yoga / mobility',music:'Music / practice',creative:'Creative hobby',reading:'Leisure reading',social:'Friends / family',care:'Caregiving',commute:'Commute',chores:'Housework',meals:'Cooking / meals',relax:'Relaxation',other:'Other'};
@@ -86,7 +86,7 @@
  }
  function normalFeedback(r){
   if(!r||!id(r.id)||!dayOK(r.date)||![-1,0,1].includes(r.rating)||!['activity','interval','day'].includes(r.scope)||!id(r.targetId))return null;
-  const c=r.scope==='day'?null:context(r.context);if(r.scope!=='day'&&!c)return null;
+  const c=r.scope==='day'?null:context(r.context);if(r.scope!=='day'&&!c&&!(r.scope==='interval'&&r.context===null))return null;
   return {id:r.id,date:r.date,scope:r.scope,targetId:r.targetId,parentId:id(r.parentId)||r.targetId,title:txt(r.title),rating:r.rating,tags:[...new Set((Array.isArray(r.tags)?r.tags:[]).filter(x=>ALL_TAGS.has(x)))].slice(0,6),note:txt(r.note,1000),context:c,updatedAt:num(r.updatedAt,0,1e15,Date.now())};
  }
  function normalize(raw={},now=today()){
@@ -102,7 +102,9 @@
  }
  function observations(history,now=today()){
   if(!history?.consent?.enabled)return [];
-  const raw=normalize(history,now).feedback.filter(r=>r.scope!=='day');
+  // A required check-in can lack observed timing (for example manual Done).
+  // Keep the rating, but do not invent timing or use it in timing comparisons.
+  const raw=normalize(history,now).feedback.filter(r=>r.scope!=='day'&&r.context);
   // Prefer interval ratings over a whole-activity rating: never duplicate the same experience.
   const detailed=new Set(raw.filter(r=>r.scope==='interval').map(r=>r.date+'|'+r.parentId));
   const selected=raw.filter(r=>r.scope==='interval'||!detailed.has(r.date+'|'+r.targetId));

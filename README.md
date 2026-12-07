@@ -26,6 +26,12 @@ Metron is a lightweight, local-first productivity planner with Minimal and Full 
 
 The redesign keeps the existing local workspace and time accounting. See [implementation and test limits](docs/CLARITY.md).
 
+## A quick check-in after work
+
+Every newly completed focus block opens **How did it feel?**, in Minimal and Full mode. Choose **Great**, **OK**, or **Not good** with one tap before starting another block. Countdown completion and manual **Done** both count. Breaks and the tiny-start timer do not ask for this check-in. An unanswered prompt survives closing and reopening the app; old completed history is not queued retroactively.
+
+Answers stay on this device. Using them for planner learning is still optional and starts off. A manually completed block without observed timing can be rated without inventing focused minutes or timing patterns. Details remain available through **Feedback → History** when learning is enabled. See [completion feedback](docs/COMPLETION-FEEDBACK.md).
+
 ## Privacy model
 
 The planner stores its workspace in your browser. The deterministic planner runs on-device. Clearing browser/site data can remove progress, so export backups periodically.

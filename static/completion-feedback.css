@@ -1,0 +1,21 @@
+.completion-feedback-dialog{width:min(540px,calc(100vw - 32px));max-width:calc(100vw - 32px);max-height:calc(100dvh - 32px);padding:0;border:1px solid #dbe5dc;border-radius:24px;background:#fcfdfb;color:#29382f;box-shadow:0 24px 90px #182d2b38;overflow:auto}
+.completion-feedback-dialog::backdrop{background:#172b2a70;backdrop-filter:blur(5px)}
+.completion-feedback-shell{padding:36px;text-align:center}
+.completion-feedback-eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:11px;font-weight:750;letter-spacing:.14em;color:#4e705b}
+.completion-feedback-eyebrow svg{width:19px;height:19px}
+.completion-feedback-dialog h2{margin:18px 0 13px;font-size:clamp(25px,5vw,34px);font-weight:750;letter-spacing:-.035em;line-height:1.18}
+.completion-feedback-block{margin:0;font-size:16px;font-weight:650;overflow-wrap:anywhere;line-height:1.45}
+.completion-feedback-date{margin:5px 0 23px;font-size:12px;color:#69736c}
+#completionFeedbackHint{margin:0 0 17px;color:#4e5d53;font-size:14px;line-height:1.5}
+.completion-feedback-choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.completion-feedback-choice{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:13px;min-height:122px;padding:18px 6px;border:1px solid #ccd9ce;border-radius:17px;background:#f2f6ef;color:#345340;font:inherit;font-size:16px;font-weight:650;cursor:pointer;transition:background .15s,border-color .15s,transform .15s}
+.completion-feedback-choice[data-completion-rating="0"]{background:#f8f8f3;color:#5c6255;border-color:#dddeda}
+.completion-feedback-choice[data-completion-rating="-1"]{background:#faf4ed;color:#80634c;border-color:#e4d6c8}
+.completion-feedback-choice:hover{transform:translateY(-2px);border-color:currentColor}
+.completion-feedback-choice:focus-visible{outline:3px solid #52745c;outline-offset:4px}
+.completion-feedback-choice svg{width:34px;height:34px;flex:none}
+.completion-feedback-privacy{margin:22px 0 0;font-size:12px;color:#69736c;line-height:1.55}
+.completion-feedback-error{margin:20px 0 12px;font-size:13px;color:#993f31;line-height:1.55}
+#completionFeedbackRecovery{margin-top:4px}
+@media(max-width:480px){.completion-feedback-shell{padding:29px 20px}.completion-feedback-choices{gap:8px}.completion-feedback-choice{min-height:112px;font-size:14px}.completion-feedback-dialog{border-radius:21px}.completion-feedback-date{margin-bottom:20px}}
+@media(prefers-reduced-motion:reduce){.completion-feedback-choice{transition:none}.completion-feedback-choice:hover{transform:none}}

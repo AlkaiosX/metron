@@ -259,6 +259,11 @@ test('progressive cycles survive saved-state normalization and Friends counts on
   assert.equal(f.state().timer, null, 'finishing a focus interval never auto-starts the break');
   assert.equal(f.summary().today.focusMs, 10 * 60000);
   f.eval(`selectBlock(${JSON.stringify(blocks[1].id)})`);
+  assert.equal(f.q('#completionFeedbackDialog').open, true, 'the completed work needs a check-in before its break');
+  assert.equal(f.state().timer, null);
+  f.click('[data-completion-rating="0"]');
+  assert.equal(f.eval('pendingBlockFeedback()'), null);
+  f.eval(`selectBlock(${JSON.stringify(blocks[1].id)})`);
   f.click('#minimalToggle');
   f.advance(5 * 60000);
   assert.equal(f.state().timer, null);

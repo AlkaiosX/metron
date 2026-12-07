@@ -1,6 +1,6 @@
 # Metron — optional schedule and feedback planner
 
-Release `20261207.1`; engine `1.1.0`; document schema `1`.
+Release `20261207.2`; engine `1.1.1`; document schema `1`.
 Implemented 22 September 2026. This is a local, deterministic recommendation engine,
 not an LLM, a clinical model, a calibrated predictor, or proof of cause and effect.
 The “AI” label is accompanied by **Local engine · no LLM** in its window.
@@ -42,19 +42,26 @@ update when the draft is edited. Rebuild prepares a new preview before approval.
 ### Record an experience
 
 Feedback learning starts **off**. It can be enabled during onboarding or in Privacy.
-In Full mode, the selected interval has three feedback controls beside the timer:
-Great (+1), OK (0), and Not good (−1). Pause or finish before rating. The feedback
-window can rate the individual interval, whole activity, or overall day.
+Each newly completed focus interval now opens a required one-tap check-in in both
+Minimal and Full modes: Great (+1), OK (0), or Not good (−1). The next timer cannot
+start until the answer is saved. Old completed history, breaks, admin/personal
+blocks and tiny-start timers do not generate prompts. Pending prompts persist
+through reload. See `COMPLETION-FEEDBACK.md` for the completion/start contract.
+
+Answers are saved with their local calendar blocks even when learning is off.
+With learning enabled, new answers also enter the learning journal. **Review this
+block**, **History**, and **Day reflection** provide optional detailed feedback.
 
 After the initial rating, optional reason chips appear. Positive reasons include
 focused, energized, enjoyed it, restored, and right length. Negative reasons include
 tired, distracted, unclear next step, too long, rushed, interrupted, uncomfortable,
 hungry, and stressed. Neutral reasons include steady, mixed, some distraction, and
 enough energy. Up to six reasons and a 1,000-character private note can be saved.
-There is no obligation to answer or rate every block.
+The required completion check-in needs only a rating; reasons and notes remain optional.
 
 When learning is enabled, actual timer start/stop metadata can prefill timing.
-Without it, the user must confirm when the activity really happened. Choosing a
+An untimed manual completion can save a rating with unknown timing; it is excluded
+from timing comparisons until actual context is confirmed. Choosing a
 preceding activity confirms that it occurred; scheduled exercise is not assumed to
 have happened. Unknown context can be left unknown. Retrospective confirmation
 does not create focused minutes. Future or more-than-180-day-old experiences are
@@ -75,7 +82,7 @@ rated activities in its category/date. Its weight is:
 
     w_i = 2^(-a_i / 28) × (1 / k_g) × min(1, 2 / m_cd)
 
-When a whole-activity rating is used alone, k_g = 1. When any interval in that
+When a whole-activity rating is used alone, k_g = 1. When any interval with usable timing in that
 activity has feedback, the whole-activity score is omitted from analysis rather
 than counted again. The journal still retains both. Thus four Pomodoro ratings are
 not four independent days, and prolific rating on one day cannot dominate merely
@@ -212,21 +219,21 @@ verify treatment compliance. Work ratings improving after gym is moved later mea
 
 The optional learning permission is separate from authentication and necessary
 workspace saving. No advertising cookie, tracker, or LLM request is added. With
-learning disabled, basic schedule creation remains available; new feedback and extra
-learning timestamps are not collected and retained feedback is not used in suggestions.
+learning disabled, basic schedule creation and required local block check-ins remain
+available. New learning records and extra learning timestamps are not collected;
+local check-in answers and retained learning history are not used in suggestions.
 
-The local HTML saves in its existing local workspace. The account edition saves the
-same optional `assistant` document inside the existing account-isolated, revisioned
-workspace record. No database migration, extra account service, API key, new runtime
-package, or external AI endpoint is required. Existing conflict handling and offline
-account-copy opt-in remain in place. Notes are not end-to-end encrypted: the hosting
-operator/database can access account records. Do not store secrets in feedback.
+The hosted and portable apps save in their existing local workspace. Optional
+Friends does not upload check-ins, feedback, notes or learning records. No database
+migration, extra account service, API key, new runtime package, or external AI
+endpoint is required. Existing local-tab conflict handling remains in place.
 
 The active feedback window is 180 days, capped at 2,000 records; trial history is
 capped at 100 trials. Normalization on load and on feedback writes expires old records.
 There is no background server job that purges dormant accounts at precisely 180 days.
-Extra timing fields on calendar blocks remain until planner-data erasure or removal
-of the corresponding calendar data; they do not create unbounded event logs.
+Block check-ins and extra timing fields remain until planner-data erasure or removal
+of the corresponding calendar data. A restarted block replaces its current check-in;
+this does not create an unbounded per-block event log.
 
 **Erase planner data** removes the routine, ratings, notes inside those records,
 trials, dismissed suggestions, and extra learning timestamps from the active workspace
