@@ -1,10 +1,10 @@
-/* Metron Planner Engine 1.0.0 — deterministic, local, dependency-free.
+/* Metron Planner Engine 1.1.0 — deterministic, local, dependency-free.
    Heuristics, NOT a clinical model, LLM, or causal inference system.
    Raw confirmed feedback is the source of truth; all scores are recomputed.
    See docs/PLANNER.md for weights, thresholds, matching and limitations. */
 (function(root){
  'use strict';
- const VERSION='1.0.0';
+ const VERSION='1.1.0';
  const CFG=Object.freeze({halfLifeDays:28,retentionDays:180,prior:4,minDays:3,minN:4,minEffective:2.5,minContrast:.25,maxRatings:2000,maxExperiments:100,grid:15,sequenceWindow:120});
  const CATS=['work','relax','cooking','exercise','life','other'];
  const KINDS={work:'Work / study',gym:'Gym / strength',running:'Running',tennis:'Tennis',football:'Football',walking:'Walking',yoga:'Yoga / mobility',music:'Music / practice',creative:'Creative hobby',reading:'Leisure reading',social:'Friends / family',care:'Caregiving',commute:'Commute',chores:'Housework',meals:'Cooking / meals',relax:'Relaxation',other:'Other'};
@@ -36,11 +36,39 @@
  const cleanDays=x=>Array.isArray(x)?[...new Set(x.filter(v=>Number.isInteger(v)&&v>=0&&v<=6))].sort():[1,2,3,4,5];
  function normalRhythm(r){
   const known={continuous:[120,0],pomodoro:[25,5],balanced:[50,10],gentle:[15,5],deep:[90,15]};
+  if(r?.id==='progressive'){
+   const work=int(r.work??r.start,1,60,10),rest=int(r.rest,1,30,5);
+   return {id:'progressive',work,step:int(r.step,1,30,5),max:int(r.max,work,180,Math.max(work,40)),rest,long:int(r.long,rest+1,60,Math.max(rest+1,15)),every:[3,4,5].includes(r.every)?r.every:4};
+  }
   const k=Object.hasOwn(known,r?.id)?r.id:r?.id==='custom'?'custom':'balanced';
   return k==='custom'?{id:k,work:int(r.work,1,180,25),rest:int(r.rest,1,60,5),long:int(r.long,1,60,15),every:int(r.every,2,12,4)}:{id:k};
  }
- function rhythmTimes(r){r=normalRhythm(r);const m={continuous:[720,0],pomodoro:[25,5],balanced:[50,10],gentle:[15,5],deep:[90,15]};return r.id==='custom'?[r.work,r.rest]:m[r.id];}
- function focusMinutes(a){if(a.category!=='work')return 0;const r=normalRhythm(a.rhythm),[w,b]=rhythmTimes(r);if(!b)return a.duration;let at=0,total=0,round=0;while(at<a.duration){const n=Math.min(w,a.duration-at);total+=n;at+=n;round++;if(at>=a.duration)break;const br=r.id==='pomodoro'&&round%4===0?15:r.id==='custom'&&round%r.every===0?r.long:b;at+=Math.min(br,a.duration-at);}return total;}
+ function rhythmTimes(r){r=normalRhythm(r);const m={continuous:[720,0],pomodoro:[25,5],balanced:[50,10],gentle:[15,5],deep:[90,15]};return ['custom','progressive'].includes(r.id)?[r.work,r.rest]:m[r.id];}
+ function focusMinutes(a){if(a.category!=='work')return 0;const r=normalRhythm(a.rhythm),[w,b]=rhythmTimes(r);if(!b)return a.duration;let at=0,total=0,round=0;while(at<a.duration){const target=r.id==='progressive'?Math.min(r.max,w+round*r.step):w,n=Math.min(target,a.duration-at);total+=n;at+=n;round++;if(at>=a.duration)break;const br=r.id==='pomodoro'&&round%4===0?15:['custom','progressive'].includes(r.id)&&round%r.every===0?r.long:b;at+=Math.min(br,a.duration-at);}return total;}
+ // A work budget includes its breaks. Grouped activities already contain theirs;
+ // legacy timer breaks are separate rows and belong to the immediately preceding
+ // work chain, including a final break. Free gaps and personal rest do not count.
+ function workAccounting(activities=[]){
+  const rows=(Array.isArray(activities)?activities:[]).filter(a=>a&&Number.isInteger(a.start)&&Number.isInteger(a.duration)&&a.duration>0&&a.duration<=720).slice().sort((a,b)=>a.start-b.start);
+  let workMinutes=0,focused=0,standaloneBreakMinutes=0,workEnd=null;
+  const standaloneBreakIds=[];
+  for(const a of rows){
+   if(a.category==='work'){
+    workMinutes+=a.duration;focused+=focusMinutes(a);workEnd=a.start+a.duration;
+   }else if(a.group!==true&&a.category==='relax'&&a.workType==='break'&&a.start===workEnd){
+    workMinutes+=a.duration;standaloneBreakMinutes+=a.duration;workEnd=a.start+a.duration;
+    if(typeof a.id==='string')standaloneBreakIds.push(a.id);
+   }else workEnd=null;
+  }
+  return {workMinutes,focusMinutes:focused,breakMinutes:workMinutes-focused,standaloneBreakMinutes,standaloneBreakIds};
+ }
+ function workBudget(profile,date,occupied=[],plan=[]){
+  const p=normalProfile(profile),kept=workAccounting(occupied),added=workAccounting(plan);
+  // The budget is for the whole date. The work window only constrains new rows;
+  // moving that window must not make existing work disappear from the budget.
+  const targetMinutes=dayOK(date)&&p.workDays.includes(weekday(date))?p.workMinutes:0,totalMinutes=kept.workMinutes+added.workMinutes;
+  return {targetMinutes,keptMinutes:kept.workMinutes,newMinutes:added.workMinutes,totalMinutes,shortfallMinutes:Math.max(0,targetMinutes-totalMinutes),keptFocusMinutes:kept.focusMinutes,newFocusMinutes:added.focusMinutes,focusMinutes:kept.focusMinutes+added.focusMinutes,keptBreakMinutes:kept.breakMinutes,newBreakMinutes:added.breakMinutes,breakMinutes:kept.breakMinutes+added.breakMinutes,keptStandaloneBreakMinutes:kept.standaloneBreakMinutes};
+ }
  function normalProfile(raw={}){
   if(!raw||typeof raw!=='object'||Array.isArray(raw))raw={};
   const p=Object.hasOwn(PRESETS,raw.preset)?raw.preset:'weekday',base=PRESETS[p];
@@ -147,7 +175,7 @@
    candidates.sort((x,y)=>Math.abs(x-a.preferred)-Math.abs(y-a.preferred)||x-y);
    add({...a,start:candidates[0],rhythm:{id:'continuous'},preferenceId:a.id});
   }
-  let remaining=p.workDays.includes(dow)?Math.max(0,p.workMinutes-occupied.filter(a=>a.category==='work').reduce((s,a)=>s+a.duration,0)):0;
+  let remaining=workBudget(p,date,occupied).shortfallMinutes;
   const workMin=Math.max(lo,p.workStart),workMax=Math.min(p.workEnd,p.dayEnd);
   let guard=0;
   while(remaining>0&&guard++<30){
@@ -162,7 +190,7 @@
   if(!rows.length)notes.push('Editable template, not a population average or a personalised prediction.');else notes.push('Suggestions use only your opted-in feedback. Patterns are tentative associations.');
   if(!p.workDays.includes(dow))notes.push('This is not one of your selected workdays. No new work was added.');
   if(options.notBefore>p.dayStart)notes.push('Only the remaining part of this day is being planned.');
-  return {version:VERSION,date,plan,unplaced,notes,issues:validatePlan(plan,occupied,{dayStart:lo,dayEnd:p.dayEnd}),workMinutes:plan.filter(a=>a.category==='work').reduce((s,a)=>s+a.duration,0),focusMinutes:plan.reduce((s,a)=>s+focusMinutes(a),0)};
+  return {version:VERSION,date,plan,unplaced,notes,issues:validatePlan(plan,occupied,{dayStart:lo,dayEnd:p.dayEnd}),workMinutes:plan.filter(a=>a.category==='work').reduce((s,a)=>s+a.duration,0),focusMinutes:plan.reduce((s,a)=>s+focusMinutes(a),0),budget:workBudget(p,date,occupied,plan)};
  }
  function proposeChanges(activities,history,date,options={}){
   const p=normalProfile(history.profile),analysis=analyze(history,options.now||today()),out=[];
@@ -196,6 +224,6 @@
   return {before:a,after:b,delta,ready,status,caveat:'Before/after observation, not a randomised comparison. Task difficulty, sleep, time and other changes can explain differences.'};
  }
  function fmt(m){return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');}
- const api={VERSION,CFG,CATALOG,KINDS,TAGS,PRESETS,BINS,BIN_LABELS,WEEK,today,dayOK,age,weekday,bin,lengthBin,fmt,normalRhythm,rhythmTimes,focusMinutes,normalProfile,context,normalFeedback,normalize,upsert,observations,summary,contrast,analyze,prediction,validatePlan,makePlan,proposeChanges,experimentReport};
+ const api={VERSION,CFG,CATALOG,KINDS,TAGS,PRESETS,BINS,BIN_LABELS,WEEK,today,dayOK,age,weekday,bin,lengthBin,fmt,normalRhythm,rhythmTimes,focusMinutes,workAccounting,workBudget,normalProfile,context,normalFeedback,normalize,upsert,observations,summary,contrast,analyze,prediction,validatePlan,makePlan,proposeChanges,experimentReport};
  root.MetronPlannerEngine=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

@@ -3,7 +3,7 @@
 (() => {
   'use strict';
   if (window.MetronUX || !window.Metron) return;
-  const VERSION = '2026.09.24-clarity.1';
+  const VERSION = '2026.12.07-quick-plans.1';
   const byId = id => document.getElementById(id);
   const E = escapeHtml;
   let frame = 0, signature = '', scrollDay = '', inspected = null, routineContext = null;
@@ -24,24 +24,21 @@
   while (plan.firstChild) legacy.append(plan.firstChild);
   plan.append(legacy);
   const home = make('div', 'ux-plan');
-  home.innerHTML = `<header class="ux-heading"><div><p class="ux-eyebrow">PLAN</p><h1>Make room for your day.</h1><p>Work, breaks and everything else, in one place.</p></div></header>
-    <nav class="ux-routes" aria-label="Planning shortcuts">
-      <button type="button" id="uxScheduleRoute" class="ux-route is-current" aria-current="page"><span class="ux-route-icon">${icon('calendar')}</span><span><strong>Your schedule</strong><small>Add or adjust blocks of time.</small></span><span aria-hidden="true">↓</span></button>
-      <button type="button" id="uxHabitsRoute" class="ux-route"><span class="ux-route-icon">${icon('habit')}</span><span><strong>Start more easily</strong><small>A small first step. Fewer distractions.</small></span><span aria-hidden="true">↗</span></button>
-      <button type="button" id="uxNotesRoute" class="ux-route"><span class="ux-route-icon">${icon('note')}</span><span><strong>Notes &amp; next steps</strong><small>Keep ideas and tomorrow’s starting point.</small></span><span aria-hidden="true">↗</span></button>
-    </nav>
+  home.innerHTML = `<header class="ux-heading"><div><p class="ux-eyebrow">PLAN</p><h1>Just the next few hours.</h1><p>Choose a starting point. Add more when you know what comes next.</p></div></header>
+    <div id="uxQuickPlanMount"></div>
     <section class="ux-calendar" aria-labelledby="uxCalendarDate">
       <div class="ux-calendar-head"><div><h2 id="uxCalendarDate"></h2><span id="uxCalendarSummary" class="ux-muted"></span></div>
         <div class="ux-date-tools">${button('uxPrevDay', icon('chevron-left'), 'icon-btn')}${button('uxToday', 'Today')}${button('uxNextDay', icon('chevron-right'), 'icon-btn')}<label class="ux-date-pick">${icon('calendar')}<input type="date" id="uxDate" min="1900-01-01" max="2200-12-31" aria-label="Calendar date"></label></div></div>
-      <div class="ux-calendar-actions"><span class="ux-calendar-hint">Click an empty time to add a block.</span><div>${button('uxAI', '✦ AI plan')}${button('uxRhythm', 'Focus rhythms')}${button('uxAddActivity', icon('plus') + ' Add block', 'btn primary')}</div></div>
+      <div class="ux-calendar-actions"><span class="ux-calendar-hint">Click a free time, or add a block whenever your day changes.</span><div>${button('uxAddActivity', icon('plus') + ' Add block', 'btn primary')}</div></div>
       <div id="uxEmptyPlan" class="ux-empty" hidden><b>A little space to begin.</b><p>Add a block for work, a break, or anything else.</p>${button('uxEmptyAdd', 'Add your first block', 'btn primary')}</div>
       <div class="ux-calendar-scroll" id="uxCalendarScroll" tabindex="0" aria-label="Day schedule; scroll to see other hours">
         <div class="ux-calendar-canvas" id="uxCalendarCanvas"><div id="uxGrid"></div><div id="uxEvents" role="list" aria-label="Scheduled blocks"></div><div id="uxNowLine" class="ux-now" aria-hidden="true"><span>now</span></div></div>
       </div>
       <div class="ux-calendar-bottom"><span class="ux-legend"><i class="work"></i> Work <i class="rest"></i> Break <i class="life"></i> Life</span>${button('uxNow', 'Go to now', 'text-btn')}<span class="ux-muted">Planned time · timers start only when you choose.</span></div>
     </section>
-    <details class="ux-more"><summary>More planning tools</summary><div class="ux-tool-row">${button('uxDetailed', 'Edit individual intervals')}${button('uxTimeGuide', 'Daily time guide')}${button('uxSaveDefault', 'Save as default plan')}${button('uxManualLog', 'Log untimed work')}</div></details>`;
+    <details class="ux-more"><summary>More planning tools</summary><div class="ux-tool-row">${button('uxAI', 'Full-day planner')}${button('uxRhythm', 'All rhythms & templates')}${button('uxDetailed', 'Edit individual intervals')}${button('uxTimeGuide', 'Daily time guide')}${button('uxSaveDefault', 'Save as default plan')}${button('uxManualLog', 'Log untimed work')}${button('uxHabitsRoute', 'Starting routine')}${button('uxNotesRoute', 'Notes & next steps')}</div></details>`;
   plan.prepend(home);
+  window.MetronQuickPlan?.mount(byId('uxQuickPlanMount'));
   byId('uxPrevDay').setAttribute('aria-label', 'Previous day'); byId('uxNextDay').setAttribute('aria-label', 'Next day');
   const detailed = modal('uxDetailedDialog', 'Individual intervals', '<div class="ux-dialog-body" id="uxDetailedMount"></div>');
   move('focusBlocksPanel', byId('uxDetailedMount'));
@@ -242,13 +239,12 @@
     }
     inspector.close(); selectBlock(id); go('daily');
   });
-  byId('uxGrid').addEventListener('click', e => { const b = e.target.closest('[data-ux-time]'); if (b) window.Metron.openActivity(null, Number(b.dataset.uxTime)); });
+  byId('uxGrid').addEventListener('click', e => { const b = e.target.closest('[data-ux-time]'); if (b) window.MetronQuickPlan ? window.MetronQuickPlan.openBlock(Number(b.dataset.uxTime)) : window.Metron.openActivity(null, Number(b.dataset.uxTime)); });
   byId('uxEvents').addEventListener('click', e => { const b = e.target.closest('[data-ux-event]'); if (b) showBlock(b.dataset.uxEvent); });
-  for (const id of ['uxAddActivity', 'uxEmptyAdd']) byId(id).onclick = () => window.Metron.openActivity();
+  for (const id of ['uxAddActivity', 'uxEmptyAdd']) byId(id).onclick = () => window.MetronQuickPlan ? window.MetronQuickPlan.openBlock() : window.Metron.openActivity();
   byId('uxRhythm').onclick = openLibrary;
   byId('uxAI').onclick = () => byId('dmAIPlanner').click();
   byId('uxHabitsRoute').onclick = () => go('system'); byId('uxNotesRoute').onclick = () => go('notes');
-  byId('uxScheduleRoute').onclick = () => { byId('uxCalendarScroll').focus({ preventScroll: true }); byId('uxCalendarDate').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); };
   byId('uxPrevDay').onclick = () => setDate(shiftDate(currentDate, -1)); byId('uxNextDay').onclick = () => setDate(shiftDate(currentDate, 1));
   byId('uxToday').onclick = () => setDate(dateKey()); byId('uxDate').onchange = e => setDate(e.target.value);
   byId('uxNow').onclick = () => { byId('uxCalendarScroll').scrollTop = Math.max(0, wallMinute() * 1.2 - 80); };

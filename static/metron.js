@@ -73,7 +73,7 @@
  }
  function parseActivity(){
   const category=$('dmActivityCategory').value,custom=$('dmRhythm').value==='custom';
-  const r=custom?{id:'custom',work:Number($('dmCustomWork').value),rest:Number($('dmCustomRest').value),long:Number($('dmCustomLong').value),every:Number($('dmCustomEvery').value)}:{id:$('dmRhythm').value};
+  const r=custom?{id:'custom',work:Number($('dmCustomWork').value),rest:Number($('dmCustomRest').value),long:Number($('dmCustomLong').value),every:Number($('dmCustomEvery').value)}:$('dmRhythm').value==='progressive'&&edit?.rhythm?.id==='progressive'?edit.rhythm:{id:$('dmRhythm').value};
   const spec={id:edit?.id||'preview',title:$('dmActivityName').value,category,start:validTime($('dmActivityStart').value)?timeToMinutes($('dmActivityStart').value):-1,duration:Number($('dmActivityDuration').value),rhythm:category==='work'?r:{id:'continuous'},workType:$('dmWorkType').value,kind:$('dmActivityKind').value,fixed:$('dmActivityPinned').checked};
   return D.activity(spec);
  }
@@ -91,7 +91,7 @@
   const base=currentDate===dateKey()?Math.max(0,Math.min(1439,wallMinute())):540,defaultDuration=Math.min(60,1440-base);
   const slot=D.nextSpace(base,defaultDuration,available);
   const spec=a||{title:'',category:'work',start:start??slot??base,duration:start===null?defaultDuration:60,rhythm:D.rhythm({id:'continuous'}),workType:'writing'};
-  const locked=!!a&&children(a.id).some(b=>hasWorked(b));edit={state,date:currentDate,id:a?.id||null,locked,useNow:!a&&start===null&&slot===base&&currentDate===dateKey()};
+  const locked=!!a&&children(a.id).some(b=>hasWorked(b));edit={state,date:currentDate,id:a?.id||null,locked,rhythm:spec.rhythm,useNow:!a&&start===null&&slot===base&&currentDate===dateKey()};
   $('dmActivityKind').value=spec.kind||(spec.category==='work'?'work':'other');$('dmActivityPinned').checked=spec.fixed===true;$('dmActivityName').value=spec.title;$('dmActivityCategory').value=spec.category;$('dmActivityStart').value=minuteText(spec.start);$('dmActivityDuration').value=spec.duration;$('dmRhythm').value=spec.rhythm.id;$('dmWorkType').value=spec.workType;
   for(const [key,rkey]of [['dmCustomWork','work'],['dmCustomRest','rest'],['dmCustomLong','long'],['dmCustomEvery','every']])$(key).value=spec.rhythm.id==='custom'?spec.rhythm[rkey]:({work:25,rest:5,long:15,every:4})[rkey];
   for(const key of ['dmActivityCategory','dmActivityStart','dmActivityDuration','dmRhythm','dmWorkType','dmActivityKind','dmActivityPinned'])$(key).disabled=locked;
@@ -205,11 +205,11 @@
  if (window.MetronPortable || !document.currentScript?.src) return;
  const base = new URL('.', document.currentScript.src);
  const css = document.createElement('link'); css.rel = 'stylesheet';
- css.href = new URL('clarity.css?v=20260924.1', base).href; document.head.append(css);
+ css.href = new URL('clarity.css?v=20261207.1', base).href; document.head.append(css);
  const load = () => {
   if (window.MetronUX || document.getElementById('metronClarityScript')) return;
   const script = document.createElement('script'); script.id = 'metronClarityScript';
-  script.src = new URL('clarity.js?v=20260924.1', base).href;
+  script.src = new URL('clarity.js?v=20261207.1', base).href;
   script.onerror = () => console.warn('Metron: the simplified layout could not load; the original controls remain available.');
   document.body.append(script);
  };

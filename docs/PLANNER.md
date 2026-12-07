@@ -1,14 +1,16 @@
 # Metron — optional schedule and feedback planner
 
-Release `20260922.ai1`; engine `1.0.0`; document schema `1`.
+Release `20261207.1`; engine `1.1.0`; document schema `1`.
 Implemented 22 September 2026. This is a local, deterministic recommendation engine,
 not an LLM, a clinical model, a calibrated predictor, or proof of cause and effect.
 The “AI” label is accompanied by **Local engine · no LLM** in its window.
 
 ## 1. User flow
 
-In **Full** mode, click **AI** above the day calendar. Minimal mode stays unchanged.
-The first window offers **Make my schedule** and **Improve future days**.
+The main **Plan** page offers short plans for the next two or three hours, with
+repeat and progressive Start slow choices. See [Quick plans](QUICK-PLANS.md).
+The advanced full-day planner is under **More planning tools → Full-day planner**.
+Its first window offers **Make my schedule** and **Improve future days**.
 
 ### Create a schedule
 
@@ -16,7 +18,8 @@ Choose a starting template, workdays, day window, work window, and work budget.
 The standard, flexible, study, and evening templates are editable conveniences:
 they are **not estimates of population averages or an optimal work prescription**.
 The standard template has a 09:00–17:00 work window and a seven-hour inclusive work
-budget. “Inclusive” means focus rounds **and their internal breaks**. Actual focused
+budget. “Inclusive” means focus rounds **and their internal breaks**, including
+explicit standalone timer breaks directly following existing work. Actual focused
 minutes are shown separately; the planner never equates office hours with deep work.
 
 Select activities you actually do. Gym/strength, running, tennis, football, walking,
@@ -27,12 +30,14 @@ category. Each preference has a duration, preferred time, selected weekdays, and
 optional time pin. Routine notes are saved for the user; this version does not parse
 them into constraints. Enter constraints in the structured controls instead.
 
-Choose whether to keep the existing day or replace only untouched, unpinned work.
+Choose whether to keep the existing day or rebuild untouched, unpinned blocks.
 Generating a draft saves the routine/learning choice but does not change the
 calendar. Review, rename, change times/durations/rhythms, add or remove rows, and
 then explicitly approve. Impossible or conflicting entries are reported, not
 silently omitted without notice. No timer starts and no minutes are recorded by
-planning, rating, or accepting a suggestion.
+planning, rating, or accepting a suggestion. Kept blocks are visible with start/end
+times; preview totals reconcile existing and new work against the daily budget and
+update when the draft is edited. Rebuild prepares a new preview before approval.
 
 ### Record an experience
 
@@ -137,6 +142,8 @@ This is a bounded greedy scheduler, not an exact global optimizer.
 2. Place selected pinned commitments first; report any that cannot fit.
 3. Place selected flexible non-work activities near their preferred times.
 4. Subtract already-existing inclusive work from the requested daily work budget.
+   Standalone timer breaks contiguous after work count once, like internal breaks
+   in grouped work. Unrelated relaxation, personal activities and gaps do not.
 5. Fill free work-window slots in blocks of up to 120 minutes, using 15-minute
    candidate start increments. Apply the requested internal rhythm to each block.
 6. Check overlap, day limits, activity count, interval count, and current-time

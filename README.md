@@ -3,6 +3,11 @@
 <p align="center"><img src="static/metron-logo.jpeg" alt="Metron logo" width="160"></p>
 
 **Find your rhythm. Keep your measure.**
+
+## Quick plans
+
+Open **Plan** and choose **Next 2 hours**, **Next 3 hours**, or **Start slow**. Review the suggested free time, then add it. **Same plan again** repeats your last rhythm, and **Add block** adds work, a break or personal time in a short form. The Focus page has the same quick shortcuts. Start slow can increase work duration gradually, with fixed short breaks and a long break every 3, 4 or 5 work blocks. Existing plans and running timers are preserved. [How quick plans work](docs/QUICK-PLANS.md).
+
 ## Open Metron
 
 You can use Metron directly in your browser through GitHub Pages:
@@ -15,7 +20,7 @@ Metron is a lightweight, local-first productivity planner with Minimal and Full 
 
 ## A clearer Plan and Habits flow
 
-**Plan** opens a day calendar, with three routes: **Your schedule**, **Start more easily**, and **Notes & next steps**. Click an empty time to add a block, or a scheduled block to inspect its intervals and edit it. AI planning and focus rhythms remain alongside the calendar; detailed interval editing and the time guide are under **More planning tools**.
+**Plan** starts with the three quick choices above, followed by the day calendar. Click a free time to add a block, or a scheduled block to inspect and edit it. The full-day planner, all rhythm templates, the starting routine, notes, detailed interval editing and the time guide are under **More planning tools**.
 
 **Habits** starts with **Before you begin**: your small starting action, warm-up timer, preparation checks, and phone reminder. Change the cue, first step, or enjoyment/reward through a short three-step editor. The routine is optional; it does not gate access to the focus timer.
 
