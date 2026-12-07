@@ -79,6 +79,13 @@
 
   function openPending() {
     if (ThesisCloud.locked) { close(); return false; }
+    // A missed-break choice comes before this rating. Keep an existing note
+    // draft and its owner so suspending the dialog never discards typed text.
+    if (focusReturnInfo()?.needsPrompt) {
+      captureNote();
+      if (dialog.open) dialog.close();
+      return false;
+    }
     const item = pending();
     if (!item) { close(); return false; }
     if (!view || view.owner !== state || !same(view, item)) render(item);
@@ -159,6 +166,7 @@
       }
       close();
       window.MetronAI?.changed();
+      window.MetronFocusReturn?.changed();
       toast('Feedback saved. Choose your next block when you are ready.');
       openPending();
     } catch (e) {

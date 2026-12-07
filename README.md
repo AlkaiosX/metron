@@ -44,6 +44,12 @@ Break reasons and durations are available in **Feedback → History**, including
 
 The [adaptive-feedback design](docs/ADAPTIVE-FEEDBACK.md) describes proposed pattern detection, occasional follow-up questions and personal trials. These proposed changes are not active features; adding notes does not enable AI analysis.
 
+## Forgot to start the break?
+
+After a focus countdown ends, Metron remembers the time until your first click or keypress in the app. If more than one minute has passed, it asks how to count that time. Three minutes away from a five-minute break leaves two minutes to rest; ten minutes away covers the five-minute break and adds only five extra minutes to the program. You can instead take a full break now, or choose **Don’t count this time as a break**.
+
+The return time freezes when you first interact, so reading the prompt and answering the usual work check-in do not lengthen the break. Your choice is saved before another timer starts. Reloads and other tabs cannot add the same interval twice. [Missed-break recovery](docs/FOCUS-RETURN.md) explains the choices and accounting.
+
 ## Privacy model
 
 The planner stores its workspace in your browser. The deterministic planner runs on-device. Clearing browser/site data can remove progress, so export backups periodically.
