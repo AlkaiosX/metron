@@ -220,7 +220,8 @@ test('an answer from another tab applies through the real storage event while th
   const beforeAnswerRevision = other.saved().revision;
   await answer(other, 0);
   const newValue = other.w.localStorage.getItem('metron.local.record');
-  assert.equal(JSON.parse(newValue).revision, beforeAnswerRevision + 1);
+  // A short return may first persist its acknowledgement, then the rating.
+  assert.ok(JSON.parse(newValue).revision > beforeAnswerRevision);
   assert.ok(JSON.parse(newValue).revision > JSON.parse(oldValue).revision);
   // Browsers update shared storage before delivering the event to the other tab.
   first.w.localStorage.setItem('metron.local.record', newValue);

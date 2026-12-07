@@ -87,7 +87,7 @@ function normalizeEntryTimer(raw,target) {
  return {date:raw.date,startedAt:raw.startedAt,deadline:raw.deadline};
 }
 
-function freshState(){return {planner:MetronCore.normalizePlanner(),app:'thesisday',version:4,ui:normalizeWorkspaceUI(),template:defaultPlan(),days:{},weeks:{},parking:[],timer:null,entryTimer:null,routine:freshRoutine(),breakFlow:{active:null,ready:null,history:[]}};}
+function freshState(){return {planner:MetronCore.normalizePlanner(),app:'thesisday',version:4,ui:normalizeWorkspaceUI(),template:defaultPlan(),days:{},weeks:{},parking:[],timer:null,entryTimer:null,routine:freshRoutine(),breakFlow:{active:null,ready:null,history:[]},focusReturn:null};}
 function normalizeBreakPlan(raw,fallbackDate){return raw&&validDate(raw.date)&&['before','inside'].includes(raw.placement)?{date:raw.date,blockId:typeof raw.blockId==='string'&&/^[-\w]{1,100}$/.test(raw.blockId)?raw.blockId:'',placement:raw.placement}:{date:fallbackDate,blockId:'',placement:'before'};}
 function normalizeBreakFlow(raw,now=Date.now()){
  const out={active:null,ready:null,history:[]},id=value=>typeof value==='string'&&/^[-\w]{1,100}$/.test(value),time=value=>Number.isSafeInteger(value)&&value>0&&value<=now+60000;
@@ -117,6 +117,24 @@ function normalizeCompletionFeedback(raw,b){
  const answered=[-1,0,1].includes(raw.rating)&&Number.isFinite(raw.answeredAt)&&raw.answeredAt>=raw.completedAt&&raw.answeredAt<=Date.now()+60000;
  const out={token:raw.token,completedAt:raw.completedAt,rating:answered?raw.rating:null,answeredAt:answered?raw.answeredAt:0,note:answered?feedbackNote(raw.note):''},t=raw.timing;
  if(t&&Number.isFinite(t.startedAt)&&t.startedAt>0&&Number.isFinite(t.stoppedAt)&&t.stoppedAt>=t.startedAt&&t.stoppedAt<=raw.completedAt&&Number.isFinite(t.trackedMs)&&t.trackedMs>0&&t.trackedMs<=b.trackedMs&&t.trackedMs<=t.stoppedAt-t.startedAt+1)out.timing={startedAt:t.startedAt,stoppedAt:t.stoppedAt,trackedMs:t.trackedMs};
+ return out;
+}
+/* A return record is created by a real countdown completion, never inferred
+   from old completed blocks. Its timing snapshot survives reloads unchanged. */
+function normalizeFocusReturn(raw,target,now=Date.now()){
+ const id=value=>typeof value==='string'&&/^[-\w]{1,100}$/.test(value),stamp=value=>Number.isSafeInteger(value)&&value>0&&value<=now+60000;
+ if(!raw||!id(raw.token)||!validDate(raw.date)||!id(raw.blockId)||!id(raw.completionToken)||!stamp(raw.completedAt)||!['awaiting','captured','resume'].includes(raw.phase))return null;
+ const source=target.days[raw.date]?.blocks.find(b=>b.id===raw.blockId);
+ if(!source?.done||!FOCUS_TYPES.has(source.type)||source.completedAt!==raw.completedAt||source.completionFeedback?.token!==raw.completionToken)return null;
+ const returnedAt=raw.returnedAt===0?0:stamp(raw.returnedAt)&&raw.returnedAt>=raw.completedAt?raw.returnedAt:null;
+ if(returnedAt===null||raw.phase!=='awaiting'&&!returnedAt||typeof raw.planKey!=='string'||!raw.planKey||raw.planKey.length>128000)return null;
+ if(raw.breakId!==''&&!id(raw.breakId)||raw.nextId!==''&&!id(raw.nextId)||!Number.isSafeInteger(raw.plannedMs)||raw.plannedMs<0||raw.plannedMs>720*60000||!!raw.breakId!==(raw.plannedMs>0))return null;
+ const out={token:raw.token,phase:raw.phase,date:raw.date,blockId:raw.blockId,completionToken:raw.completionToken,completedAt:raw.completedAt,returnedAt,breakId:raw.breakId,nextId:raw.nextId,plannedMs:raw.plannedMs,planKey:raw.planKey};
+ if(raw.phase==='resume'){
+  if(!raw.resume||!id(raw.resume.blockId)||!['credit','full'].includes(raw.choice))return null;
+  out.choice=raw.choice;out.resume={blockId:raw.resume.blockId};
+ }
+ if(out.planKey===focusReturnPlanKey(out.date,target)&&!validFocusReturnTargets(out,target))return null;
  return out;
 }
 /* Imported data is whitelisted, bounded, and rendered as text (never raw HTML). */
@@ -151,8 +169,12 @@ function normalizeState(raw){
  }
  out.entryTimer=normalizeEntryTimer(raw.entryTimer,out);
  out.breakFlow=normalizeBreakFlow(raw.breakFlow);
+ out.focusReturn=normalizeFocusReturn(raw.focusReturn,out);
  // An active break or unanswered readiness record never restores a running timer.
  if(out.breakFlow.active||out.breakFlow.ready){out.timer=null;out.entryTimer=null;}
+ // A newer running timer/break supersedes an inconsistent old return record.
+ // Valid return records already have no timer; they never restart on import.
+ if(out.timer||out.entryTimer||out.breakFlow.active||out.breakFlow.ready)out.focusReturn=null;
  return out;
 }
 
@@ -170,8 +192,8 @@ function updateSaveStatus(){ThesisCloud.status();}
 function save(){
  if(ThesisCloud.locked)return;
  syncSessionAlarm();renderSoundControls();
- if(saveBlocked){updateSaveStatus();window.MetronCompletionFeedback?.changed();window.MetronBreakControls?.changed();return;}
- ThesisCloud.queue(state);storageOK=ThesisCloud.cacheOK;updateSaveStatus();window.Metron?.changed();window.MetronAI?.changed();window.MetronCompletionFeedback?.changed();window.MetronBreakControls?.changed();
+ if(saveBlocked){updateSaveStatus();window.MetronCompletionFeedback?.changed();window.MetronBreakControls?.changed();window.MetronFocusReturn?.changed();return;}
+ ThesisCloud.queue(state);storageOK=ThesisCloud.cacheOK;updateSaveStatus();window.Metron?.changed();window.MetronAI?.changed();window.MetronCompletionFeedback?.changed();window.MetronBreakControls?.changed();window.MetronFocusReturn?.changed();
  if(storageOK&&!ThesisCloud.pending)window.MetronFriends?.changed();
 }
 function toast(message){$('toast').textContent=message;$('toast').classList.add('show');clearTimeout(toastTimeout);toastTimeout=setTimeout(()=>$('toast').classList.remove('show'),4200);}
@@ -189,6 +211,7 @@ function pendingBlockFeedback(target=state){
  return pending;
 }
 function guardBlockFeedback(){
+ if(!guardFocusReturn())return false;
  if(!pendingBlockFeedback())return true;
  window.MetronCompletionFeedback?.openPending();return false;
 }
@@ -198,6 +221,150 @@ function breakFlow(target=state){
 }
 function breakResult(ok,message='',started=false){return {ok,message,started};}
 function breakSaveBlocked(){return ThesisCloud.locked||ThesisCloud.pending||saveBlocked||ThesisCloud.cacheOK===false;}
+/* Keep the original plan identity, not just an array position. A changed plan
+   cannot receive delayed credit or start an unrelated timer. Feedback answers
+   and labels are deliberately outside this schedule fingerprint. */
+function focusReturnPlanKey(date,target=state){
+ const day=target.days[date];if(!day)return '';
+ return JSON.stringify({start:day.timelineStart,blocks:day.blocks.map(b=>[b.id,b.type,b.minutes,b.remainingMs,b.trackedMs,b.done,b.completedAt,b.completionFeedback?.token||'',b.startMinute,b.lockedSlot,b.activityId||'',b.breakExtraMs||0,b.breakBeforeMs||0]),parents:(target.planner?.days[date]||[]).map(a=>[a.id,a.start,a.duration,a.fixed===true])});
+}
+function validFocusReturnTargets(record,target){
+ const blocks=target.days[record.date]?.blocks||[],index=blocks.findIndex(b=>b.id===record.blockId),following=blocks.slice(index+1),first=following.find(b=>!b.done),next=following.find(b=>!b.done&&FOCUS_TYPES.has(b.type)&&b.remainingMs>0);
+ if(index<0||(next?.id||'')!==record.nextId)return false;
+ const rest=following.find(b=>b.id===record.breakId),elapsed=record.returnedAt?record.returnedAt-record.completedAt:0;
+ if(record.breakId){
+  if(!rest||!['break','relax'].includes(rest.type)||following.slice(0,following.indexOf(rest)).some(b=>!b.done)||record.plannedMs>rest.minutes*60000)return false;
+  const credited=record.phase==='resume'&&record.choice==='credit'?Math.min(elapsed,record.plannedMs):0,remainingMs=record.plannedMs-credited;
+  if(rest.remainingMs!==remainingMs||rest.done!==(remainingMs===0)||rest.trackedMs<credited)return false;
+  if(remainingMs===0&&rest.completedAt!==record.completedAt+credited)return false;
+ }else if(first&&['break','relax'].includes(first.type))return false;
+ if(record.phase==='resume'){
+  if(record.choice==='full'&&!rest)return false;
+  const expected=record.choice==='full'||rest?.remainingMs>0?record.breakId:record.nextId;
+  if(record.resume.blockId!==expected)return false;
+ }
+ return true;
+}
+function armFocusReturn(target,date,block){
+ if(!FOCUS_TYPES.has(block.type)||!block.done||!block.completionFeedback)return;
+ const day=target.days[date],index=day?.blocks.findIndex(b=>b.id===block.id);if(index===undefined||index<0)return;
+ const following=day.blocks.slice(index+1),first=following.find(b=>!b.done),rest=first&&['break','relax'].includes(first.type)&&first.remainingMs>0?first:null;
+ const next=following.find(b=>!b.done&&FOCUS_TYPES.has(b.type)&&b.remainingMs>0);
+ target.focusReturn={token:uid(),phase:'awaiting',date,blockId:block.id,completionToken:block.completionFeedback.token,completedAt:block.completedAt,returnedAt:0,breakId:rest?.id||'',nextId:next?.id||'',plannedMs:rest?.remainingMs||0,planKey:focusReturnPlanKey(date,target)};
+}
+function focusReturnInfo(now=Date.now(),target=state){
+ const record=normalizeFocusReturn(target.focusReturn,target,now);if(!record)return null;
+ const elapsedMs=Math.max(0,(record.returnedAt||now)-record.completedAt),remainingMs=Math.max(0,record.plannedMs-elapsedMs),stale=record.planKey!==focusReturnPlanKey(record.date,target),day=target.days[record.date];
+ const targetId=record.phase==='resume'?record.resume.blockId:remainingMs>0?record.breakId:record.nextId;
+ const next=day?.blocks.find(b=>b.id===targetId);
+ return {...record,elapsedMs,remainingMs,exhausted:elapsedMs>=record.plannedMs,stale,needsPrompt:record.phase==='captured'&&elapsedMs>60000,canResume:!stale&&record.date===dateKey(new Date(now))&&!!next&&!next.done&&next.remainingMs>0};
+}
+function refreshFocusReturn(){refreshBreakFlow();window.MetronFocusReturn?.changed();}
+function focusReturnResult(ok,message='',extra={}){return {...breakResult(ok,message),needsPrompt:false,...extra};}
+/* Accounting and its deferred action are a single local save. Keep the state
+   owner stable so an already-written completion-feedback draft is preserved. */
+function commitFocusReturn(next,message=''){
+ if(breakSaveBlocked())return focusReturnResult(false,'Review local saving before recording this time.');
+ const owner=state,previous={days:state.days,focusReturn:state.focusReturn,timer:state.timer,entryTimer:state.entryTimer};
+ Object.assign(state,next);
+ try{save();}catch(_){storageOK=false;}
+ if(owner!==state||!storageOK||breakSaveBlocked()){
+  if(owner===state){Object.assign(state,previous);try{ThesisCloud.queue(state);}catch(_){}syncSessionAlarm();refreshFocusReturn();}
+  return focusReturnResult(false,'This change was not saved. Your elapsed time is still waiting; review local saving and try again.');
+ }
+ refreshFocusReturn();return focusReturnResult(true,message);
+}
+function captureFocusReturn(now=Date.now()){
+ const info=focusReturnInfo(now);if(!info)return focusReturnResult(true);
+ if(info.phase==='resume')return focusReturnResult(true,'',{...info,needsPrompt:false});
+ if(info.returnedAt){
+  if(info.elapsedMs<=60000)return commitFocusReturn({focusReturn:null});
+  return focusReturnResult(!breakSaveBlocked(),breakSaveBlocked()?'Review local saving, then choose how to count this time.':'',info);
+ }
+ if(!Number.isSafeInteger(now)||now<info.completedAt||now>Date.now()+60000)return focusReturnResult(false,'The return time could not be checked.');
+ const owner=state,captured={...state.focusReturn,phase:now-info.completedAt>60000?'captured':'awaiting',returnedAt:now};
+ // Remember the very first interaction even when browser storage fails. No
+ // break time or countdown is changed; recovery saves this same timestamp.
+ state.focusReturn=now-info.completedAt>60000?captured:null;
+ try{save();}catch(_){storageOK=false;}
+ if(owner!==state)return focusReturnResult(false,'The workspace changed. Review the current timer.',focusReturnInfo()||{});
+ if(!storageOK||breakSaveBlocked()){
+  state.focusReturn=captured;try{ThesisCloud.queue(state);}catch(_){}
+  window.MetronFocusReturn?.changed();
+  return focusReturnResult(false,'The return time is kept in this tab. Review local saving before continuing.',focusReturnInfo(now)||{});
+ }
+ return focusReturnResult(true,'',focusReturnInfo(now)||{});
+}
+function focusReturnRecords(record,choice,creditedMs){
+ const startedAt=record.completedAt+creditedMs,endedAt=record.returnedAt;
+ if(endedAt<=startedAt)return [];
+ const blockId=record.breakId||record.blockId,placement=choice==='full'&&record.breakId?'before':'inside',kind=choice==='credit'&&record.breakId?'extension':'manual';
+ return MetronBreakTimeCore.splitInterval(startedAt,endedAt).map(part=>({...part,token:record.token+'-'+part.date,eventToken:record.token,kind,blockId:part.date===record.date?blockId:'',placement}));
+}
+function resolveFocusReturn(choice,token){
+ const info=focusReturnInfo();
+ if(!info||info.token!==token||info.phase!=='captured'||!info.returnedAt)return focusReturnResult(false,'This return check has changed or was already answered.');
+ if(!['credit','full','ignore'].includes(choice))return focusReturnResult(false,'Choose how to count this time.');
+ if(choice==='ignore')return commitFocusReturn({focusReturn:null},'No time was added. Choose your next block when you are ready.');
+ if(breakSaveBlocked())return focusReturnResult(false,'Review local saving before recording this time.');
+ if(info.stale)return focusReturnResult(false,'The plan changed while this check was waiting. No time was added. Choose “Do not count” and review the current plan.');
+ const flow=breakFlow();
+ if(state.timer||state.entryTimer||flow.active||flow.ready)return focusReturnResult(false,'Another timer or break is active. Finish it before recording this interval.');
+ if(choice==='full'&&!info.breakId)return focusReturnResult(false,'There is no scheduled break to start. You can count the elapsed time or leave it unrecorded.');
+ const draft={...state,days:{...state.days}},day=structuredClone(state.days[info.date]);draft.days[info.date]=day;
+ const rest=day.blocks.find(b=>b.id===info.breakId),creditedMs=choice==='credit'&&rest?Math.min(info.elapsedMs,info.plannedMs):0;
+ let conflict=false;
+ try{
+  if(creditedMs){
+   if(!rest||rest.done||rest.remainingMs!==info.plannedMs||!['break','relax'].includes(rest.type))return focusReturnResult(false,'The scheduled break changed. No time was added.');
+   const slot=baseScheduleSlots(day,info.date,draft).find(s=>s.id===rest.id);
+   if(!rest.lockedSlot&&slot)rest.lockedSlot={start:slot.start,end:slot.end};
+   rest.trackedMs+=creditedMs;rest.remainingMs-=creditedMs;
+   if(draft.assistant?.consent?.enabled){if(!rest.actualStartedAt)rest.actualStartedAt=info.completedAt;rest.actualStoppedAt=info.completedAt+creditedMs;}
+   if(rest.remainingMs===0){rest.done=true;rest.completedAt=info.completedAt+creditedMs;rest.feedbackRun=null;}
+  }
+  const records=focusReturnRecords(info,choice,creditedMs);
+  for(const date of [...new Set(records.map(r=>r.date))]){
+   if(!draft.days[date]&&Object.keys(draft.days).length>=2000)throw Error('This workspace has reached its daily-history limit.');
+   const result=reflowBreakRecords(draft.days[date]||freshDay(draft,[]),date,records.filter(r=>r.date===date),draft);
+   draft.days[date]=result.day;conflict=conflict||result.conflicts.length>0||result.overflow;
+  }
+ }catch(error){return focusReturnResult(false,error.message||'This interval could not be recorded. Your program is unchanged.');}
+ const updatedDay=draft.days[info.date],resumeId=choice==='full'||rest?.remainingMs>0?info.breakId:info.nextId,resumeBlock=updatedDay.blocks.find(b=>b.id===resumeId),canResume=info.date===dateKey()&&resumeBlock&&!resumeBlock.done&&resumeBlock.remainingMs>0;
+ const pending=canResume?{...state.focusReturn,phase:'resume',choice,resume:{blockId:resumeId},planKey:focusReturnPlanKey(info.date,draft)}:null;
+ const message=(choice==='full'?'Elapsed time added. Your full scheduled break is ready.':info.breakId?'Elapsed time counted toward your break.':'Elapsed time recorded as a break.')+(canResume&&pendingBlockFeedback()?' Answer the work check-in to continue.':'')+(conflict?' Review overlapping or out-of-range times in Plan; fixed sessions kept their start time.':'');
+ const result=commitFocusReturn({days:draft.days,focusReturn:pending},message);
+ return {...result,queued:result.ok&&!!pending};
+}
+function resumeFocusReturn(){
+ const info=focusReturnInfo();
+ if(!info||info.phase!=='resume')return focusReturnResult(false);
+ if(breakSaveBlocked())return focusReturnResult(false,'Review local saving before starting the timer.');
+ const flow=breakFlow();
+ if(state.timer||state.entryTimer||flow.active||flow.ready)return commitFocusReturn({focusReturn:null},'Your break time is saved. The current timer or break was kept.');
+ if(pendingBlockFeedback())return focusReturnResult(false);
+ if(info.stale||!info.canResume)return commitFocusReturn({focusReturn:null},'Your break time is saved. The plan or date changed; choose a block when you are ready.');
+ const day=structuredClone(state.days[info.date]),block=day.blocks.find(b=>b.id===info.resume.blockId),now=Date.now(),draft={...state,days:{...state.days,[info.date]:day}};
+ day.selectedId=block.id;
+ if(!block.lockedSlot){const slot=baseScheduleSlots(day,info.date,draft).find(s=>s.id===block.id);if(slot)block.lockedSlot={start:slot.start,end:slot.end};}
+ if(state.assistant?.consent?.enabled){
+  if(!block.actualStartedAt)block.actualStartedAt=now;
+  if(FOCUS_TYPES.has(block.type)&&block.remainingMs===block.minutes*60000)block.feedbackRun={startedAt:now,trackedAtStart:block.trackedMs};
+ }else block.feedbackRun=null;
+ const result=commitFocusReturn({days:draft.days,focusReturn:null,timer:{date:info.date,blockId:block.id,startedAt:now,deadline:now+block.remainingMs}},'Your timer has started.');
+ if(result.ok){currentDate=info.date;weekStart=monday(currentDate);calendarMonth=currentDate.slice(0,7)+'-01';armSessionAudio();setView('daily');refreshFocusReturn();result.started=true;}
+ return result;
+}
+function guardFocusReturn(){
+ let info=focusReturnInfo();if(!info)return true;
+ if(info.phase==='resume'){
+  if(pendingBlockFeedback())window.MetronCompletionFeedback?.openPending();else resumeFocusReturn();
+  return false;
+ }
+ if(!info.returnedAt){const result=captureFocusReturn();if(!result.ok&&!result.needsPrompt)return false;info=focusReturnInfo();}
+ if(!info||!info.needsPrompt)return true;
+ window.MetronFocusReturn?.openPending();return false;
+}
 /* Break time belongs to the program, independently of optional feedback. Exact
    elapsed milliseconds are saved; calendar boundaries use whole minutes. */
 function breakPlanFor(resume,ready=null,target=state){
@@ -274,7 +441,7 @@ function guardBreakFlow(){
  const flow=breakFlow();if(!flow.active&&!flow.ready)return true;
  window.MetronBreakControls?.openPending(true);return false;
 }
-function guardProgramBreak(date=currentDate){const flow=breakFlow(),active=flow.active,ready=flow.ready?.kind==='break'&&flow.ready.waiting?flow.ready:null;if(!active&&!ready)return true;const affected=active&&(active.date===date||active.plan?.date===date)||ready?.date===date||pendingBreakRecords().some(r=>r.date===date);if(!affected)return true;window.MetronBreakControls?.openPending(true);toast('Continue your break before changing this program. Your draft is kept.');return false;}
+function guardProgramBreak(date=currentDate){if(!guardFocusReturn())return false;const flow=breakFlow(),active=flow.active,ready=flow.ready?.kind==='break'&&flow.ready.waiting?flow.ready:null;if(!active&&!ready)return true;const affected=active&&(active.date===date||active.plan?.date===date)||ready?.date===date||pendingBreakRecords().some(r=>r.date===date);if(!affected)return true;window.MetronBreakControls?.openPending(true);toast('Continue your break before changing this program. Your draft is kept.');return false;}
 function validBreakResume(resume){
  if(!resume||resume.date!==dateKey())return null;
  const day=state.days[resume.date];if(!day)return null;
@@ -304,6 +471,7 @@ function readinessResume(ready){
 /* Persist the complete transition before allowing a timer to continue. If local
    saving fails, restore the pending break and the adapter's recovery snapshot. */
 function commitBreakTransition(nextFlow,resume=null,message='',habitUpdate=null,timeRecords=[]){
+ if(!guardFocusReturn())return breakResult(false,'Answer the return check before continuing.');
  if(breakSaveBlocked())return breakResult(false,'Review local saving before continuing your break.');
  if(state.timer||state.entryTimer)return breakResult(false,'Pause the current timer before continuing.');
  const owner=state,oldFlow=state.breakFlow,oldTimer=state.timer,oldEntry=state.entryTimer,oldDays=new Map(),now=Date.now();let scheduleConflict=false;
@@ -519,7 +687,7 @@ function settleTimer({forcePause=false,target=state}={}){
  if(!b.lockedSlot){const slot=scheduleSlots(target.days[t.date],t.date,target).find(s=>s.id===b.id);if(slot)b.lockedSlot={start:slot.start,end:slot.end};}
  const now=Date.now();if(!forcePause&&now<t.deadline)return null;
  const consumed=liveElapsed(t,now);if(target.assistant?.consent?.enabled)b.actualStoppedAt=Math.min(now,t.deadline);b.trackedMs+=consumed;b.remainingMs=Math.max(0,t.deadline-t.startedAt-consumed);target.timer=null;
- if(b.remainingMs<=0){finishBlock(target,b,Math.min(now,t.deadline),t.date);return b;}return null;
+ if(b.remainingMs<=0){if(finishBlock(target,b,Math.min(now,t.deadline),t.date))armFocusReturn(target,t.date,b);return b;}return null;
 }
 /* End-of-session sound is scheduled against the audio clock, not the UI tick.
    There are no external sound files, continuous silent loops or notification permissions.
@@ -870,7 +1038,7 @@ function tick(){
  const b=getSelected(),ms=b?remaining(b):0,isRunning=runningFor(b);$('timerDigits').textContent=b?clock(ms):'00:00';
  const progress=b?b.done?100:Math.min(100,Math.max(0,(1-ms/(b.minutes*60000))*100)):0;$('timerRing').style.setProperty('--progress',`${progress}%`);$('timerRing').setAttribute('aria-valuenow',String(Math.round(progress)));
  if(finished)renderTimer();$('runningPill').hidden=!state.timer;if(state.timer)$('runningText').textContent=clock(Math.max(0,state.timer.deadline-Date.now()));
- if(isRunning)document.title=`${clock(ms)} · ${b.title} — Metron`;updateInlineTimer();renderStats();if(currentView==='weekly')renderWeeklyStats();tickEntryUI();syncSessionAlarm();renderSoundControls();renderSessionNotice();window.MetronBreakControls?.changed();
+ if(isRunning)document.title=`${clock(ms)} · ${b.title} — Metron`;updateInlineTimer();renderStats();if(currentView==='weekly')renderWeeklyStats();tickEntryUI();syncSessionAlarm();renderSoundControls();renderSessionNotice();window.MetronBreakControls?.changed();window.MetronFocusReturn?.changed();
  if(breakFlow().active||breakFlow().ready?.kind==='break'&&breakFlow().ready.waiting){renderMinimalPlan();renderMinimalTimerState();window.Metron?.changed();}
 }
 /* Habit UI and entry timer. Expiring a timer NEVER confirms a behaviour.
@@ -1892,20 +2060,21 @@ bindHabits();bindUpgrades();bindDesignFive();bindSage();bindRefinements();getDay
 // remain local until explicitly saved; a remote read never closes an active editor.
 ThesisCloud.attach({
  notify:toast,
- canApply:()=>!systemDirty&&!window.MetronCompletionFeedback?.hasDraft?.()&&!window.MetronBreakControls?.hasDraft?.()&&!document.querySelector('dialog[open]:not(#completionFeedbackDialog):not(#designFocusDialog):not(#readinessDialog):not(#breakReasonDialog)')&&!document.activeElement?.closest('input,textarea,select,[contenteditable="true"]'),
- lock:()=>{cancelScheduledEndSound();clearSessionNotice();window.Metron?.lock();window.MetronAI?.lock();window.MetronCompletionFeedback?.lock();window.MetronBreakControls?.lock();},
+ canApply:()=>!systemDirty&&!window.MetronCompletionFeedback?.hasDraft?.()&&!window.MetronBreakControls?.hasDraft?.()&&!window.MetronFocusReturn?.hasDraft?.()&&!document.querySelector('dialog[open]:not(#completionFeedbackDialog):not(#designFocusDialog):not(#readinessDialog):not(#breakReasonDialog):not(#focusReturnDialog)')&&!document.activeElement?.closest('input,textarea,select,[contenteditable="true"]'),
+ lock:()=>{cancelScheduledEndSound();clearSessionNotice();window.Metron?.lock();window.MetronAI?.lock();window.MetronCompletionFeedback?.lock();window.MetronBreakControls?.lock();window.MetronFocusReturn?.lock();},
  apply:raw=>{
   const localAlarm=activeAlarmInfo();
   const updated=raw?normalizeState(raw):freshState();
   window.MetronCompletionFeedback?.lock();
   window.MetronBreakControls?.lock();
+  window.MetronFocusReturn?.lock();
   for(const dialog of document.querySelectorAll('dialog[open]'))if(dialog.id!=='cloudDialog')dialog.close();
   state=updated;saveBlocked=false;recoveryRaw='';entryContext=null;editId=null;expandedBlockId=null;
   const newAlarm=activeAlarmInfo();remoteAlarmTimer=!!newAlarm&&localAlarm?.key!==newAlarm.key;
   if(!newAlarm)clearSessionNotice();
   getDay();
   if(currentView==='weekly')renderWeekly();else if(currentView==='system')renderSystem();else renderDaily();
-  renderTimer();tickEntryUI();renderWorkspaceNotice();syncSessionAlarm();renderSoundControls();window.Metron?.refresh();window.MetronFriends?.changed();window.MetronCompletionFeedback?.changed();window.MetronBreakControls?.changed();
+  renderTimer();tickEntryUI();renderWorkspaceNotice();syncSessionAlarm();renderSoundControls();window.Metron?.refresh();window.MetronFriends?.changed();window.MetronCompletionFeedback?.changed();window.MetronBreakControls?.changed();window.MetronFocusReturn?.changed();
   return state;
  }
 });
