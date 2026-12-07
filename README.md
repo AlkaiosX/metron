@@ -9,7 +9,7 @@ You can use Metron directly in your browser through GitHub Pages:
 
 **https://alkaiosx.github.io/metron/**
 
-No account is required. Your plans, history, feedback, and learning data stay on your device.
+The planner works without an account. Your plans, notes, detailed history, feedback, and learning data stay on your device. **Friends** is optional: sign in with Google and choose whether to share your recorded times.
 
 Metron is a lightweight, local-first productivity planner with Minimal and Full day-planning modes, focus rhythms, timers, configurable alarms, optional movement reminders, and an on-device feedback-learning planner.
 
@@ -23,9 +23,23 @@ The redesign keeps the existing local workspace and time accounting. See [implem
 
 ## Privacy model
 
-Metron has **no accounts, backend database, analytics SDK, or server-side user-data storage**. Plans, timer history, notes, feedback, and learning state are stored in the user's browser. The deterministic planner runs on-device. Clearing browser/site data can remove progress, so users should export backups periodically.
+The planner stores its workspace in your browser. The deterministic planner runs on-device. Clearing browser/site data can remove progress, so export backups periodically.
 
-The app can be hosted as static files. A host necessarily receives ordinary web-server request metadata (for example IP address and user agent) according to that host's own infrastructure/logging policy; Metron itself does not send productivity data to a backend.
+Optional **Friends** uses Firebase Authentication and Firestore. Google sign-in creates a Firebase identity. The cloud stores your chosen display name, invitations, accepted connections, and—when you enable sharing—daily and weekly time totals and the current timer segment's timestamps. Friends never receives your task titles, notes, habit details, feedback, or learning history.
+
+The Firebase project owner can access cloud records; this is **not end-to-end encryption**. Metron does not include an Analytics SDK. GitHub, Google, and Firebase may process ordinary connection and service metadata under their own practices. Read the [privacy notice](privacy.html) and [Friends guide](docs/FRIENDS.md) for sharing, deletion, and setup details.
+
+## Friends
+
+Open **Friends**, sign in with Google, and choose a display name. Create an invitation link for a friend; they send a request, and you accept it before they can read your shared times. Invitation links expire after seven days and can be replaced sooner.
+
+Enable sharing from the browser whose times you want to show. Only the chosen device uploads its latest snapshot; enabling sharing on another browser switches the source. These snapshots are not merged and do not sync the full workspace.
+
+Times include recorded focus, manually logged work, and tiny-start timers. They are self-reported measures of elapsed time, not verified attention. Last-update dates remain visible when a friend is offline.
+
+Turning sharing off revokes access to your shared times. Signing out alone leaves your last shared snapshot available. **Delete Friends data** removes your Friends profile, times, invitations, and connections, and signs you out. It keeps your local workspace and the Firebase Authentication identity record.
+
+The Firebase project must have Google sign-in and the supplied Firestore rules enabled before Friends can work. See [setup and publishing](docs/FRIENDS.md#enable-friends-for-this-project).
 
 ## Run locally
 
@@ -35,7 +49,7 @@ Serve the repository folder locally:
 python3 -m http.server 8000
 ```
 
-Then open `http://localhost:8000`. For a single file to open from disk, rebuild the portable edition below.
+Then open `http://localhost:8000`. Local Google sign-in also requires `localhost` in Firebase's authorized domains. The hosted application includes its built Friends SDK; visitors do not install npm or run a server. For a single file to open from disk, rebuild the portable edition below.
 
 ## Chrome mini widget
 
@@ -60,11 +74,22 @@ The portable `metron-offline.html` is a generated snapshot and may lag behind so
 python3 scripts/build_offline.py
 ```
 
-This embeds the current application, simplified Plan/Habits layout, and repository logo in one HTML file. Keep your exported workspace backup separately. The September 24 clarity commit updates the source and PWA cache; it does not replace the previous generated portable file.
+This embeds the local planner and repository logo in one HTML file. Friends needs an internet connection and is available in the hosted application. Keep your exported workspace backup separately.
 
 ## Moving data between devices
 
-Use **Data & backup → Export**, transfer the JSON file yourself, then **Import** on the other device. There is intentionally no automatic cross-device synchronization.
+Use **Data & backup → Export**, transfer the JSON file yourself, then **Import** on the other device. Friends sharing is separate from workspace backup and does not provide automatic workspace synchronization.
+
+## Developing Friends
+
+The Firebase browser SDK is pinned to `13.4.0` and bundled into the static application. After changing its source or dependencies:
+
+```bash
+npm ci
+npm run build:friends
+```
+
+Publish the updated static files to GitHub Pages and deploy the matching Firestore rules as described in [the Friends guide](docs/FRIENDS.md). The UI and database rules must use the same schema.
 
 ## Future external AI
 

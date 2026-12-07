@@ -1,8 +1,8 @@
 /* Scope-local static cache. Local workspace data is never in this cache. */
-const VERSION = 'metron-clarity-20260924-1';
+const VERSION = 'metron-clarity-friends-20261206-1';
 const SCOPE = new URL(self.registration.scope);
 const CACHE = VERSION + ':' + SCOPE.pathname;
-const ASSETS = ['./','./index.html','./static/workspace.css','./static/account-app.css','./static/metron.css','./static/planner.css','./static/clarity.css','./static/local.js','./static/cloud.js','./static/metron-core.js','./static/planner-engine.js','./static/planner-ui.js','./static/workspace.js','./static/metron.js','./static/clarity.js','./static/pwa.js','./static/favicon.svg','./static/icon-192.png','./static/icon-512.png','./manifest.webmanifest','./privacy.html'];
+const ASSETS = ['./','./index.html','./static/workspace.css','./static/account-app.css','./static/metron.css','./static/planner.css','./static/clarity.css','./static/local.js','./static/cloud.js','./static/metron-core.js','./static/planner-engine.js','./static/planner-ui.js','./static/workspace.js','./static/metron.js','./static/clarity.js','./static/pwa.js','./static/favicon.svg','./static/icon-192.png','./static/icon-512.png','./manifest.webmanifest','./privacy.html','./static/firebase-config.js','./static/friends-core.js','./static/friends.js','./static/friends-ui.js','./static/friends.css'];
 const paths = new Set(ASSETS.map(p => new URL(p, SCOPE).pathname));
 self.addEventListener('install', event => event.waitUntil((async () => {
  const cache = await caches.open(CACHE);

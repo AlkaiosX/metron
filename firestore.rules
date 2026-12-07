@@ -1,0 +1,206 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Friends is optional. No rule grants access to a local Metron workspace.
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function owns(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    function validUid(uid) {
+      return uid is string && uid.matches('[A-Za-z0-9_-]{1,128}');
+    }
+
+    function validName(name) {
+      return name is string && name.size() >= 1 && name.size() <= 40
+        && name.matches('.*[^\\s].*');
+    }
+
+    function validDate(value) {
+      return value is string
+        && value.matches('((19|20|21)[0-9]{2}|2200)-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])');
+    }
+
+    function validToken(token) {
+      return token is string && token.matches('[a-f0-9]{32}');
+    }
+
+    function connectionPath(fromUid, toUid) {
+      return /databases/$(database)/documents/metronConnections/$(fromUid + '~' + toUid);
+    }
+
+    function accepted(fromUid, toUid) {
+      return exists(connectionPath(fromUid, toUid))
+        && get(connectionPath(fromUid, toUid)).data.status == 'accepted';
+    }
+
+    function friends(uid) {
+      return signedIn() && uid != request.auth.uid
+        && (accepted(request.auth.uid, uid) || accepted(uid, request.auth.uid));
+    }
+
+    function profilePath(uid) {
+      return /databases/$(database)/documents/metronProfiles/$(uid);
+    }
+
+    function sharing(uid) {
+      return exists(profilePath(uid)) && get(profilePath(uid)).data.sharing == true;
+    }
+
+    function validProfile(data) {
+      return data.keys().hasAll(['name', 'sharing', 'sourceId', 'updatedAt'])
+        && data.keys().hasOnly(['name', 'sharing', 'sourceId', 'updatedAt'])
+        && validName(data.name) && data.sharing is bool
+        && (data.sharing ? validToken(data.sourceId) : data.sourceId == null)
+        && data.updatedAt == request.time;
+    }
+
+    match /metronProfiles/{uid} {
+      allow get: if owns(uid) || friends(uid);
+      allow list: if false;
+      allow create, update: if owns(uid) && validUid(uid)
+        && validProfile(request.resource.data);
+      allow delete: if owns(uid);
+    }
+
+    function validInvite(data, token) {
+      return validToken(token)
+        && data.keys().hasAll(['ownerId', 'ownerName', 'createdAt', 'expiresAt'])
+        && data.keys().hasOnly(['ownerId', 'ownerName', 'createdAt', 'expiresAt'])
+        && validUid(data.ownerId) && data.ownerId == request.auth.uid
+        && validName(data.ownerName)
+        && exists(profilePath(data.ownerId))
+        && data.ownerName == get(profilePath(data.ownerId)).data.name
+        && data.createdAt == request.time
+        && data.expiresAt is timestamp
+        && data.expiresAt > request.time
+        && data.expiresAt <= request.time + duration.value(7, 'd');
+    }
+
+    match /metronInvites/{token} {
+      // A high-entropy link reveals only its owner's chosen name, not their times.
+      allow get: if signedIn() && validToken(token)
+        && (resource.data.ownerId == request.auth.uid
+          || resource.data.expiresAt > request.time);
+      // This requires a query filtered by ownerId; users cannot enumerate invites.
+      allow list: if signedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if signedIn() && validInvite(request.resource.data, token);
+      allow update: if false;
+      allow delete: if signedIn() && resource.data.ownerId == request.auth.uid;
+    }
+
+    function participantId(connectionId) {
+      return signedIn() && validUid(request.auth.uid)
+        && (connectionId.matches(request.auth.uid + '~[A-Za-z0-9_-]{1,128}')
+          || connectionId.matches('[A-Za-z0-9_-]{1,128}~' + request.auth.uid));
+    }
+
+    function validConnection(data, connectionId) {
+      return data.keys().hasAll(['fromUid', 'toUid', 'members', 'fromName', 'toName',
+          'status', 'inviteToken', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['fromUid', 'toUid', 'members', 'fromName', 'toName',
+          'status', 'inviteToken', 'createdAt', 'updatedAt'])
+        && validUid(data.fromUid) && validUid(data.toUid)
+        && data.fromUid == request.auth.uid && data.fromUid != data.toUid
+        && connectionId == data.fromUid + '~' + data.toUid
+        && data.members == [data.fromUid, data.toUid]
+        && validName(data.fromName) && validName(data.toName)
+        && exists(profilePath(data.fromUid))
+        && exists(profilePath(data.toUid))
+        && data.fromName == get(profilePath(data.fromUid)).data.name
+        && data.status == 'pending' && validToken(data.inviteToken)
+        && data.createdAt == request.time && data.updatedAt == request.time;
+    }
+
+    function hasInvitation(data) {
+      let invitation = get(/databases/$(database)/documents/metronInvites/$(data.inviteToken));
+      return invitation != null
+        && invitation.data.ownerId == data.toUid
+        && invitation.data.ownerName == data.toName
+        && invitation.data.expiresAt > request.time;
+    }
+
+    match /metronConnections/{connectionId} {
+      // Participant-ID checks also permit safe reads of a missing connection.
+      allow get: if participantId(connectionId);
+      allow list: if signedIn() && request.auth.uid in resource.data.members;
+      allow create: if signedIn()
+        && validConnection(request.resource.data, connectionId)
+        && hasInvitation(request.resource.data)
+        && !existsAfter(connectionPath(request.resource.data.toUid, request.resource.data.fromUid));
+      allow update: if signedIn()
+        && resource.data.toUid == request.auth.uid
+        && resource.data.status == 'pending'
+        && request.resource.data.status == 'accepted'
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if signedIn() && request.auth.uid in resource.data.members;
+    }
+
+    function validMilliseconds(value) {
+      // Recorded effort is self-reported. These bounds constrain payloads, not attention.
+      return value is int && value >= 0 && value <= 604800000;
+    }
+
+    function validToday(data) {
+      return data is map
+        && data.keys().hasAll(['date', 'focusMs', 'manualMs', 'entryMs'])
+        && data.keys().hasOnly(['date', 'focusMs', 'manualMs', 'entryMs'])
+        && validDate(data.date)
+        && validMilliseconds(data.focusMs)
+        && validMilliseconds(data.manualMs)
+        && validMilliseconds(data.entryMs);
+    }
+
+    function validWeek(data) {
+      return data is map
+        && data.keys().hasAll(['start', 'end', 'focusMs', 'manualMs', 'entryMs'])
+        && data.keys().hasOnly(['start', 'end', 'focusMs', 'manualMs', 'entryMs'])
+        && validDate(data.start) && validDate(data.end)
+        && validMilliseconds(data.focusMs)
+        && validMilliseconds(data.manualMs)
+        && validMilliseconds(data.entryMs);
+    }
+
+    function validActive(data) {
+      return data == null || (data is map
+        && data.keys().hasAll(['date', 'startedAt', 'deadline', 'type'])
+        && data.keys().hasOnly(['date', 'startedAt', 'deadline', 'type'])
+        && validDate(data.date)
+        && data.type in ['focus', 'entry']
+        && data.startedAt is int && data.deadline is int
+        && data.startedAt > 0
+        && data.startedAt <= request.time.toMillis() + 60000
+        && data.deadline > data.startedAt
+        && data.deadline - data.startedAt <= (data.type == 'entry' ? 120000 : 43200000));
+    }
+
+    function validSummary(data) {
+      return data.keys().hasAll(['today', 'week', 'active', 'timezone', 'sourceId', 'updatedAt'])
+        && data.keys().hasOnly(['today', 'week', 'active', 'timezone', 'sourceId', 'updatedAt'])
+        && validToday(data.today) && validWeek(data.week) && validActive(data.active)
+        && validToken(data.sourceId)
+        && data.timezone is string && data.timezone.size() >= 1 && data.timezone.size() <= 80
+        && data.updatedAt == request.time;
+    }
+
+    match /metronSummaries/{uid} {
+      allow get: if signedIn() && (owns(uid) || (sharing(uid) && friends(uid)));
+      allow list: if false;
+      allow create, update: if owns(uid) && validUid(uid)
+        && existsAfter(profilePath(uid))
+        && getAfter(profilePath(uid)).data.sharing == true
+        && getAfter(profilePath(uid)).data.sourceId == request.resource.data.sourceId
+        && validSummary(request.resource.data);
+      allow delete: if owns(uid);
+    }
+
+    // No local plans, notes, habit details, email addresses or arbitrary documents.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -1,6 +1,6 @@
 
 'use strict';
-/* Metron account edition. Database saving lives in cloud.js.
+/* Metron local planner. Optional friend summaries are separate from workspace saving.
    Method/source links open external pages only when clicked.
    Timer state is based on a deadline, rather than trusting background intervals.
    Only committed focus time + the live active segment are counted in totals. */
@@ -122,6 +122,7 @@ function save(){
  syncSessionAlarm();renderSoundControls();
  if(saveBlocked){updateSaveStatus();return;}
  ThesisCloud.queue(state);storageOK=ThesisCloud.cacheOK;updateSaveStatus();window.Metron?.changed();window.MetronAI?.changed();
+ if(storageOK&&!ThesisCloud.pending)window.MetronFriends?.changed();
 }
 function toast(message){$('toast').textContent=message;$('toast').classList.add('show');clearTimeout(toastTimeout);toastTimeout=setTimeout(()=>$('toast').classList.remove('show'),4200);}
 function runningFor(b,key=currentDate){return !!b&&state.timer?.date===key&&state.timer.blockId===b.id;}
@@ -460,8 +461,9 @@ function toggleFocus(){
 }
 function exportWorkspace(){const copy=JSON.parse(JSON.stringify(state));settleTimer({forcePause:true,target:copy});settleEntry({forcePause:true,target:copy});copy.exportedAt=new Date().toISOString();const blob=new Blob([JSON.stringify(copy,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`metron-backup-${dateKey()}.json`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('Backup exported. It contains your full workspace.');}
 async function importWorkspace(event){const input=event.target,file=input.files?.[0];if(!file)return;try{if(file.size>12*1024*1024)throw new Error('The backup is too large (maximum 12 MB).');const imported=normalizeState(JSON.parse(await file.text()));settleTimer({forcePause:true,target:imported});settleEntry({forcePause:true,target:imported});const ok=await confirmAction('Replace your workspace?','This replaces all current plans, notes, and recorded time with the backup. Export your current workspace first to keep a separate copy.','Restore backup');if(!ok)return;state=imported;saveBlocked=false;recoveryRaw='';systemDirty=false;editId=null;expandedBlockId=null;currentDate=dateKey();calendarMonth=currentDate.slice(0,7)+'-01';weekStart=monday(currentDate);getDay();save();$('dataDialog').close();setView('daily');renderWorkspaceNotice();toast('Workspace restored. All timers are paused.');}catch(e){toast(e instanceof SyntaxError?'The selected file is not valid JSON.':e.message||'The backup could not be read.');}finally{input.value='';}}
-async function clearWorkspace(){const ok=await confirmAction('Clear all saved work?','Every plan, handover, parked idea, and recorded timer in your account will be removed and synced to your other devices. Export a backup first to keep your work.','Clear workspace');if(!ok)return;state=freshState();saveBlocked=false;recoveryRaw='';systemDirty=false;editId=null;expandedBlockId=null;currentDate=dateKey();calendarMonth=currentDate.slice(0,7)+'-01';weekStart=monday(currentDate);getDay();save();$('dataDialog').close();setView('daily');renderWorkspaceNotice();toast('Workspace cleared. The starter plan is ready.');}
+async function clearWorkspace(){const ok=await confirmAction('Clear all saved work?','Every plan, note, and recorded timer in this local workspace will be removed. Export a backup first. If this is your sharing device, your Friends totals will also update.','Clear workspace');if(!ok)return;state=freshState();saveBlocked=false;recoveryRaw='';systemDirty=false;editId=null;expandedBlockId=null;currentDate=dateKey();calendarMonth=currentDate.slice(0,7)+'-01';weekStart=monday(currentDate);getDay();save();$('dataDialog').close();setView('daily');renderWorkspaceNotice();toast('Workspace cleared. The starter plan is ready.');}
 function tick(){
+ window.MetronFriends?.clockChanged(dateKey());
  window.Metron?.tick();
  if(ThesisCloud.locked)return;
  if(dateKey()!==observedWallDate){lastWallDate=observedWallDate;observedWallDate=dateKey();renderWorkspaceNotice();$('todayButton').disabled=currentDate===dateKey();}
@@ -1483,7 +1485,7 @@ ThesisCloud.attach({
   if(!newAlarm)clearSessionNotice();
   getDay();
   if(currentView==='weekly')renderWeekly();else if(currentView==='system')renderSystem();else renderDaily();
-  renderTimer();tickEntryUI();renderWorkspaceNotice();syncSessionAlarm();renderSoundControls();window.Metron?.refresh();
+  renderTimer();tickEntryUI();renderWorkspaceNotice();syncSessionAlarm();renderSoundControls();window.Metron?.refresh();window.MetronFriends?.changed();
   return state;
  }
 });
