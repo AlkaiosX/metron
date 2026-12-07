@@ -6,7 +6,7 @@
 
 ## Quick plans
 
-Open **Plan** and choose **Next 2 hours**, **Next 3 hours**, or **Start slow**. Review the suggested free time, then add it. **Same plan again** repeats your last rhythm, and **Add block** adds work, a break or personal time in a short form. The Focus page has the same quick shortcuts. Start slow can increase work duration gradually, with fixed short breaks and a long break every 3, 4 or 5 work blocks. Existing plans and running timers are preserved. [How quick plans work](docs/QUICK-PLANS.md).
+Open **Plan** and choose **Next 2 hours**, **Next 3 hours**, or **Start slow**. Review the suggested free time, then add it. **Same plan again** repeats your last rhythm, and **Add block** adds work, a break or personal time in a short form. The Focus page has the same quick shortcuts. Start slow can increase work duration gradually, with fixed short breaks and a long break every 3, 4 or 5 work blocks. Choose **Start now** to replace unused work with a fresh plan from the current time, or **After my plan** to keep existing blocks and append more. Started work is kept in local history with its exact logged time; a replan pauses the old timer. [How quick plans work](docs/QUICK-PLANS.md). [Changing today’s plan](docs/REPLANNING.md).
 
 ## Open Metron
 
@@ -31,6 +31,14 @@ The redesign keeps the existing local workspace and time accounting. See [implem
 Every newly completed focus block opens **How did it feel?**, in Minimal and Full mode. Choose **Great**, **OK**, or **Not good** with one tap before starting another block. Countdown completion and manual **Done** both count. Breaks and the tiny-start timer do not ask for this check-in. An unanswered prompt survives closing and reopening the app; old completed history is not queued retroactively.
 
 Answers stay on this device. Using them for planner learning is still optional and starts off. A manually completed block without observed timing can be rated without inventing focused minutes or timing patterns. Details remain available through **Feedback → History** when learning is enabled. See [completion feedback](docs/COMPLETION-FEEDBACK.md).
+
+## Break whenever you need to
+
+**BREAK** pauses the current timer without changing its remaining time. There is no countdown for this pause. When ready, choose **Continue**, then one of six reasons: food/drink, phone call, something urgent, feeling tired, other, or not sure/no answer. The reason is saved on this device and the interrupted timer resumes only after that choice. Time away never counts as focus or tiny-start time.
+
+After a scheduled break or tiny-start timer finishes, **Ready to continue?** offers **I'm ready** and **Not yet**. Nothing starts by itself. **Not yet** leaves time open until you choose to continue. A readiness answer does not automatically mark a habit as done.
+
+Break reasons and durations are available in **Feedback → History**, including while learning is off. They remain separate from Friends sharing and the planner's existing focus-rating model. See [breaks and readiness](docs/BREAKS.md).
 
 ## Privacy model
 

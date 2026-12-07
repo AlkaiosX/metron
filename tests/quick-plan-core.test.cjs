@@ -13,6 +13,95 @@ const asActivity = (session, overrides = {}) => ({ id: 'quick-group',
 const workParts = session => session.segments.filter(s => s.type !== 'break');
 const focusTotal = parts => parts.filter(s => s.type !== 'break').reduce((n, s) => n + s.minutes, 0);
 
+const replanBlock = (id, overrides = {}) => ({id, type:'writing', minutes:50, remainingMs:3000000, trackedMs:0, done:false, ...overrides});
+const replanActivity = (id, overrides = {}) => ({id, title:'Earlier plan', category:'work', start:540, duration:480, rhythm:{id:'balanced'}, ...overrides});
+const replanSlots = blocks => blocks.map((b,i)=>({id:b.id,start:540+i*60,end:540+i*60+b.minutes}));
+
+test('Start now releases an old work plan while preserving completed and one-second interrupted history', () => {
+  const blocks=[
+    replanBlock('finished',{done:true,trackedMs:2099000,remainingMs:0,activityId:'old'}),
+    replanBlock('one-second',{trackedMs:1000,remainingMs:2999000,activityId:'old',lockedSlot:{start:600,end:650}}),
+    replanBlock('rest',{type:'break',minutes:10,remainingMs:600000,activityId:'old'}),
+    replanBlock('later',{activityId:'old'}),
+    replanBlock('gym',{type:'exercise',minutes:60,remainingMs:3600000,activityId:'personal'})
+  ];
+  const activities=[replanActivity('old'),replanActivity('personal',{category:'exercise',start:1080,duration:60})];
+  const slots=[{id:'finished',start:600,end:680},{id:'one-second',start:600,end:650},{id:'rest',start:650,end:660},{id:'later',start:660,end:710},{id:'gym',start:1080,end:1140}];
+  const before=structuredClone({blocks,activities,slots});
+  const result=Q.replanImpact({blocks,activities,slots,start:637,duration:100});
+  assert.deepEqual(result.removeIds,['rest','later']);
+  assert.deepEqual(result.archiveIds,['one-second']);
+  assert.deepEqual(result.keepIds,['finished','gym']);
+  assert.deepEqual(result.occupiedSlots,[{id:'gym',start:1080,end:1140}]);
+  assert.equal(result.conflict,null,'an already completed planned reservation is not a current commitment');
+  assert.equal(result.archivedTrackedMs,1000);
+  assert.equal(result.archivedFocusMs,1000);
+  assert.equal(result.archivedRemainingMs,2999000);
+  assert.equal(result.removeMinutes,60);
+  assert.deepEqual({blocks,activities,slots},before,'projection does not finish, retime, remove or mutate any record');
+});
+
+test('Start now preserves fixed work and personal commitments and reports an exact conflict', () => {
+  const blocks=[replanBlock('fixed',{activityId:'pinned'}),replanBlock('call',{type:'admin'}),replanBlock('meal',{type:'cooking'}),replanBlock('new-work')];
+  const activities=[replanActivity('pinned',{start:650,duration:50,fixed:true})];
+  const slots=[{id:'fixed',start:650,end:700},{id:'call',start:637,end:642},{id:'meal',start:700,end:750},{id:'new-work',start:750,end:800}];
+  const result=Q.replanImpact({blocks,activities,slots,start:637,duration:120});
+  assert.deepEqual(result.keepIds,['fixed','call','meal']);
+  assert.deepEqual(result.removeIds,['new-work']);
+  assert.deepEqual(result.archiveIds,[]);
+  assert.deepEqual(result.conflict,{id:'call',start:637,end:642});
+  assert.equal(Object.hasOwn(result,'start'),false,'the immediate plan is never silently moved to later free time');
+});
+
+test('ratings retain their target records rather than deleting unworked reviewed blocks', () => {
+  const blocks=[replanBlock('rated-interval'),replanBlock('rated-parent-child',{activityId:'rated-parent'}),replanBlock('untouched')];
+  const result=Q.replanImpact({blocks,activities:[replanActivity('rated-parent')],slots:replanSlots(blocks),start:637,duration:120,feedbackTargetIds:['rated-interval','rated-parent']});
+  assert.deepEqual(result.archiveIds,['rated-interval','rated-parent-child']);
+  assert.deepEqual(result.removeIds,['untouched']);
+  assert.equal(result.archivedTrackedMs,0,'preserving a rating never invents worked time');
+  assert.equal(result.archivedRemainingMs,6000000);
+});
+
+test('live or observed starts are retained while a mere calendar lock does not reserve unused work', () => {
+  const blocks=[
+    replanBlock('live'),
+    replanBlock('observed',{actualStartedAt:1796630400000}),
+    replanBlock('run',{feedbackRun:{startedAt:1796630400000,trackedAtStart:0}}),
+    replanBlock('anchor-only',{lockedSlot:{start:720,end:770}}),
+    replanBlock('used-rest',{type:'relax',trackedMs:5000,remainingMs:2995000})
+  ];
+  const result=Q.replanImpact({blocks,slots:replanSlots(blocks),start:637,duration:120,runningBlockId:'live'});
+  assert.deepEqual(result.archiveIds,['live','observed','run','used-rest']);
+  assert.deepEqual(result.removeIds,['anchor-only']);
+  assert.equal(result.archivedTrackedMs,5000);
+  assert.equal(result.archivedFocusMs,0,'logged rest is not labelled focused work');
+});
+
+test('replanning checks exact protected interval boundaries without requiring later work to move', () => {
+  const blocks=[replanBlock('appointment',{type:'life'})];
+  const slots=[{id:'appointment',start:720,end:750}];
+  assert.equal(Q.replanImpact({blocks,slots,start:600,duration:120}).conflict,null);
+  assert.equal(Q.replanImpact({blocks,slots,start:750,duration:120}).conflict,null);
+  assert.equal(Q.replanImpact({blocks,slots,start:601,duration:120}).conflict.id,'appointment');
+});
+
+test('invalid replan inputs fail closed instead of releasing an unchecked commitment', () => {
+  const blocks=[replanBlock('protected',{type:'life'})],slots=[{id:'protected',start:637,end:680}],base={blocks,slots,start:637,duration:120};
+  for(const change of [
+    {start:1430,duration:120},
+    {slots:[]},
+    {slots:[...slots,...slots]},
+    {slots:[{id:'unknown',start:637,end:680}]},
+    {slots:[{id:'protected',start:637,end:636}]},
+    {slots:[{id:'protected',start:637,end:637}]},
+    {runningBlockId:'unknown'},
+    {feedbackTargetIds:['invalid target']},
+    {blocks:[...blocks,...blocks]},
+    {blocks:[{...blocks[0],trackedMs:NaN}]},
+    {activities:[{id:'malformed',fixed:true}]}
+  ]) assert.throws(()=>Q.replanImpact({...base,...change}));
+});
+
 test('Balanced quick plans use the full 2/3-hour horizon with inclusive breaks', () => {
   for (const [minutes, focus, rest] of [[120, 100, 20], [180, 150, 30]]) {
     const session = Q.makeSession({ preset: 'balanced', minutes });

@@ -1,8 +1,8 @@
 /* Scope-local static cache. Local workspace data is never in this cache. */
-const VERSION = 'metron-clarity-feedback-20261207-2';
+const VERSION = 'metron-clarity-replan-20261207-4';
 const SCOPE = new URL(self.registration.scope);
 const CACHE = VERSION + ':' + SCOPE.pathname;
-const ASSETS = ['./','./index.html','./static/workspace.css','./static/account-app.css','./static/metron.css','./static/planner.css','./static/clarity.css','./static/local.js','./static/cloud.js','./static/metron-core.js','./static/planner-engine.js','./static/planner-ui.js','./static/workspace.js','./static/metron.js','./static/clarity.js','./static/pwa.js','./static/favicon.svg','./static/icon-192.png','./static/icon-512.png','./manifest.webmanifest','./privacy.html','./static/firebase-config.js','./static/friends-core.js','./static/friends.js','./static/friends-ui.js','./static/friends.css','./static/quick-plan-core.js','./static/quick-plan.js','./static/quick-plan.css','./static/completion-feedback.js','./static/completion-feedback.css'];
+const ASSETS = ['./','./index.html','./static/workspace.css','./static/account-app.css','./static/metron.css','./static/planner.css','./static/clarity.css','./static/local.js','./static/cloud.js','./static/metron-core.js','./static/planner-engine.js','./static/planner-ui.js','./static/workspace.js','./static/metron.js','./static/clarity.js','./static/pwa.js','./static/favicon.svg','./static/icon-192.png','./static/icon-512.png','./manifest.webmanifest','./privacy.html','./static/firebase-config.js','./static/friends-core.js','./static/friends.js','./static/friends-ui.js','./static/friends.css','./static/quick-plan-core.js','./static/quick-plan.js','./static/quick-plan.css','./static/completion-feedback.js','./static/completion-feedback.css','./static/break-controls.js','./static/break-controls.css'];
 const paths = new Set(ASSETS.map(p => new URL(p, SCOPE).pathname));
 self.addEventListener('install', event => event.waitUntil((async () => {
  const cache = await caches.open(CACHE);

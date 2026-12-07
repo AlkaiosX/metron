@@ -1,10 +1,19 @@
 # Plan the next few hours
 
-Metron's main Plan page now starts with three choices: **Next 2 hours**, **Next 3 hours**, and **Start slow**. Choose one, review its exact start/end and work/break split, then **Add plan**. The Focus page also has large planning and add-block buttons.
+Metron's Plan page starts with **Next 2 hours**, **Next 3 hours**, and **Start slow**. The Focus page has the same planning shortcuts and **Add block**.
 
-The application finds the next continuous free slot using exact calendar minutes. It keeps every existing block, including completed history, and never shifts old floating schedules when inserting new intervals. The selected date is shown in the preview. On today, the default start is the later of the current displayed minute and the saved work/routine start; on future dates it uses the saved start. **Change name or start time** lets the user choose another time. Overlaps and cross-midnight plans are rejected.
+Today's plan preview has two prominent choices:
 
-**Same plan again** recalls the last successfully added rhythm, duration and Start slow settings. It opens a new preview positioned around the current calendar. **Add a block** is a separate short form for work, a break or personal time, with common durations and an optional name. Neither action starts or pauses an existing focus or tiny-start timer. **Add & start** is available only for a plan at the current displayed minute, on today, with no timer already running; that explicit action starts the new first interval using the actual current timestamp.
+| Choice | Behavior |
+|---|---|
+| **Start now** | Build from the current minute and replace unused flexible work. The primary action saves the new plan and starts its first block. |
+| **After my plan** | Preserve the existing schedule and append after its last block. |
+
+**Start now** is the default for a new short plan today. Its consequence line shows how many unused blocks will be replaced and how much work is already recorded. Partly used blocks are moved to local history with their exact tracked and remaining milliseconds; they are not marked completed or converted into manual entries. Completed history, personal commitments and fixed activities are retained. A protected conflict is shown explicitly, with a shorter-work-block option when there is space before it. The planner does not move an immediate plan into the evening without telling the user.
+
+**Save plan** applies the replacement without starting a timer. Both immediate actions pause the previous timer first. Required completion feedback, readiness and open BREAK flows still gate any new timer start. Future dates use after-plan or explicitly chosen-time scheduling. **Change name or start time** remains available for a custom non-overlapping start.
+
+**Same plan again** recalls the last successfully saved rhythm, duration and Start slow settings and opens a fresh preview. **Add a block** remains a separate add-only flow for work, breaks or personal time, with common durations and an optional name. Adding one block does not replace the day's remaining work or pause a running timer. Appended/custom plans keep their existing calendar and timer protections.
 
 ## Rhythms
 
@@ -24,7 +33,7 @@ The calendar remains underneath the quick choices. Full-day planning, individual
 
 Inclusive budget accounting counts explicit standalone work breaks that directly follow work, matching grouped rhythm breaks. Personal activities, unrelated relaxation, leading breaks and gaps are not silently counted as work. The existing full-day engine still uses a 15-minute candidate grid; quick planning uses exact minutes.
 
-The app keeps profiles, plans and quick preferences in the existing local workspace. Progressive rhythm settings survive normalization, export and reload. This update makes no additional network service or account necessary. Existing Firebase Friends behavior is unchanged.
+The app keeps profiles, plans and quick preferences in the existing local workspace. Progressive rhythm settings survive normalization, export and reload. This update makes no additional network service or account necessary. Friends continues to receive aggregate time only, including actual time retained from interrupted blocks. Replanning history, titles and notes stay local.
 
 ## Validation
 

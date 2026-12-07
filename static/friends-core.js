@@ -72,6 +72,11 @@
         if (record(block) && FOCUS_TYPES.has(block.type)) totals.focusMs = add(totals.focusMs, block.trackedMs);
       }
     }
+    if (Array.isArray(day.replannedBlocks)) {
+      for (const block of day.replannedBlocks.slice(0, 500)) {
+        if (record(block) && FOCUS_TYPES.has(block.type)) totals.focusMs = add(totals.focusMs, block.trackedMs);
+      }
+    }
     if (Array.isArray(day.manualSessions)) {
       for (const session of day.manualSessions.slice(0, 1000)) {
         if (record(session)) totals.manualMs = add(totals.manualMs, session.ms);

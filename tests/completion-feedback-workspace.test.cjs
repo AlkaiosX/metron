@@ -173,6 +173,12 @@ test('breaks, admin blocks and the tiny-action timer do not create work-feedback
     assert.equal(f.block(id).done, true);
     assert.equal(f.block(id).completionFeedback || null, null);
     assert.equal(f.pending(), null);
+    if (id === 'break') {
+      await until(()=>f.q('#readinessDialog').open, 'a completed break has its separate readiness question');
+      f.click('#readinessYes');
+      assert.equal(f.state().breakFlow.ready, null);
+      assert.equal(f.state().timer, null, 'there is no unfinished focus block to start in this fixture');
+    }
   }
   f.click('#startTiny');
   f.advance(120000);
@@ -180,6 +186,7 @@ test('breaks, admin blocks and the tiny-action timer do not create work-feedback
   assert.equal(f.state().entryTimer, null);
   assert.equal(f.pending(), null);
   assert.equal(f.q('#completionFeedbackDialog').open, false);
+  assert.equal(f.state().breakFlow.ready.kind, 'entry', 'tiny timers use readiness rather than work feedback');
   assert.equal(f.summary().today.focusMs, 0);
   assert.equal(f.summary().today.entryMs, 120000);
 });
@@ -316,7 +323,7 @@ test('deadline races block both another focus block and entry timer before they 
 test('a previously valid Quick Add & start action cannot bypass a new pending answer', async t => {
   const f = await fixture(t);
   seed(f, { blocks:[{id:'first',title:'Work to finish',type:'writing',minutes:1,startMinute:540}] });
-  f.click('#qpFocusPlan');
+  f.click('#qpFocusPlan');f.click('#qpPlacementAfter');
   assert.equal(f.q('#qpDialog').open, true);
   assert.equal(f.q('#qpApplyStart').hidden, false);
   f.eval('completeBlock("first")');
@@ -445,7 +452,7 @@ test('restarting a completed interval requires a new answer and keeps learning t
 test('a later progressive work interval records its own length rather than the rhythm’s first work length', async t => {
   const f = await fixture(t);
   seed(f, { learning:true, blocks:[] });
-  f.w.MetronQuickPlan.open({preset:'slow',minutes:120});
+  f.w.MetronQuickPlan.open({preset:'slow',minutes:120});f.click('#qpPlacementAfter');
   f.click('#qpApply');
   const day = f.state().days['2026-12-09'];
   const later = day.blocks.filter(b=>b.type==='writing')[1];

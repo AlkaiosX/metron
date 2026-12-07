@@ -20,7 +20,7 @@
  const minuteText=m=>`${String(Math.floor(m/60)%24).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`;
  function activities(){return state.planner.days[currentDate]||[];}
  function children(id){return getDay().blocks.filter(b=>b.activityId===id);}
- function autoWork(){return getDay().blocks.reduce((n,b)=>n+(FOCUS_TYPES.has(b.type)?blockTime(b,currentDate):0),0);}
+ function autoWork(){return getDay().blocks.reduce((n,b)=>n+(FOCUS_TYPES.has(b.type)?blockTime(b,currentDate):0),0)+replannedFocusTime(getDay());}
  function care(){const d=getDay();return d.care||(d.care={anchorMs:autoWork(),breakId:null});}
  function resetCare(){care().anchorMs=autoWork();}
  function full(){return state.ui.mode==='full';}
@@ -142,6 +142,7 @@
   if(state.ui.reminderSound&&state.ui.endSoundEnabled&&audioContext?.state==='running')scheduleEndSound(null,0,state.ui.endSoundVolume,state.ui.alarmSound,1);
  }
  function hideReminder(){reminderShown=false;$('dmReminder').hidden=true;$('dmReminderLive').textContent='';}
+ function cancelWellnessBreak(){const previous=wellness;wellness=null;hideReminder();return previous?{date:previous.date,blockId:previous.blockId,deadline:previous.deadline}:null;}
  function takeBreak(){
   if(wellness){
    const w=wellness;wellness=null;hideReminder();resetCare();
@@ -159,7 +160,7 @@
   if(wellness){
    if(wellness.date!==currentDate||state.timer){wellness=null;hideReminder();return;}
    const ms=Math.max(0,wellness.deadline-Date.now());$('dmReminderText').textContent=ms>0?clock(ms)+' · Focus time is paused.':'Break complete. Resume when you are ready.';
-   if(ms===0&&!wellness.finished){wellness.finished=true;$('dmReminderTitle').textContent='Ready when you are.';$('dmTakeBreak').textContent='Resume work';if(state.ui.endSoundEnabled&&audioContext?.state==='running')scheduleEndSound(null,0,state.ui.endSoundVolume,state.ui.alarmSound,1);}
+   if(ms===0){const finished=wellness;wellness=null;hideReminder();resetCare();queueReadiness('wellness',finished.date,finished.blockId,finished.deadline);save();if(state.ui.endSoundEnabled&&audioContext?.state==='running')scheduleEndSound(null,0,state.ui.endSoundVolume,state.ui.alarmSound,1);}
    return;
   }
   const t=state.timer,b=t?state.days[t.date]?.blocks.find(x=>x.id===t.blockId):null;
@@ -195,7 +196,7 @@
  $('dmOfflineSettings').addEventListener('click',()=>{$('workspaceSettings').close();window.MetronPWA?.open();});
  // Minimal activity labels remain neutral for non-work time.
  const orig=renderMinimalTimerState;renderMinimalTimerState=function(){orig();const b=getSelected();if(b&&!FOCUS_TYPES.has(b.type)&&b.type!=='break'){$('minimalPhoneText').textContent='Make room for this part of your day.';if(!b.done&&!runningFor(b))$('minimalToggleText').textContent=b.remainingMs<b.minutes*60000?'Resume':'Start activity';}};
- window.Metron={refresh,refreshMode,changed,openActivity,fillSettings,readSettings,tick,lock};
+ window.Metron={refresh,refreshMode,changed,openActivity,fillSettings,readSettings,tick,lock,cancelWellnessBreak};
  refresh();fillSettings();
 })();
 

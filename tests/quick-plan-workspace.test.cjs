@@ -68,6 +68,8 @@ function dayOf(state, date = '2026-12-09') { return state.days[date]; }
 function plansOf(state, date = '2026-12-09') { return state.planner.days[date] || []; }
 function nonAnchor(block) { const result = { ...block }; delete result.startMinute; return result; }
 function unavailable(node) { return node.hidden || node.disabled; }
+// These existing cases exercise addition; immediate replacement has its own suite.
+function appendMode(f) { if (f.q('#qpDialog').open) f.click('#qpPlacementAfter'); }
 
 test('real Focus and Plan shortcuts expose one compact quick-plan dialog without cloud startup', async t => {
   const f = await fixture(t);
@@ -90,7 +92,7 @@ test('previewing, customizing and cancelling a session never adds or logs anythi
   const f = await fixture(t);
   seed(f);
   const before = f.state(), record = f.w.localStorage.getItem('metron.local.record');
-  f.click('#qpFocusPlan');
+  f.click('#qpFocusPlan'); appendMode(f);
   assert.equal(f.q('#qpDialog').open, true);
   assert.equal(f.preview().preview.activity.start, 720);
   assert.equal(f.preview().preview.activity.duration, 120);
@@ -112,7 +114,7 @@ test('previewing, customizing and cancelling a session never adds or logs anythi
 test('invalid slow options stop affecting native form submission after choosing a balanced plan', async t => {
   const f = await fixture(t);
   seed(f);
-  f.click('#qpSlow');
+  f.click('#qpSlow'); appendMode(f);
   f.change('#qpSlowLong', 12);
   assert.equal(f.preview().settings.slow.long, 12);
   f.change('#qpSlowLong', 1);
@@ -123,7 +125,7 @@ test('invalid slow options stop affecting native form submission after choosing 
   f.change('#qpPreset', 'balanced');
   assert.equal(f.q('#qpSlowOptions').hidden, true);
   assert.equal(f.q('#qpSlowLong').disabled, true, 'inactive fields cannot block native form submission');
-  assert.equal(f.q('#qpStartTime').disabled, true, 'the custom start field is inactive in Next free time mode');
+  assert.equal(f.q('#qpStartTime').disabled, true, 'the custom start field is inactive in After existing plan mode');
   assert.equal(f.q('#qpForm').checkValidity(), true);
   f.click('#qpApply');
   assert.equal(f.q('#qpDialog').open, false, 'the actual submit button completes the addition');
@@ -148,7 +150,7 @@ test('adding a plan preserves completed history, notes, manual time, old slots a
   f.click('#minimalToggle');
   f.advance(45000);
   const before = f.state(), slots = f.slots(), totals = f.totals();
-  f.click('#qpTwoHours');
+  f.click('#qpTwoHours'); appendMode(f);
   assert.equal(f.preview().preview.activity.start, 900, 'skip a gap too short for the complete session');
   assert.equal(unavailable(f.q('#qpApplyStart')), true, 'an existing timer cannot be interrupted');
   f.click('#qpApply');
@@ -186,7 +188,7 @@ test('a live timer with a fractional-minute deadline reserves the entire next ca
   assert.equal(running.deadline, START + 50 * 60000 + 30000);
   assert.deepEqual(f.slots(), [{ id: 'late-start', start: 540, end: 590 }], 'the old calendar anchor is earlier than the live timer');
 
-  f.click('#qpTwoHours');
+  f.click('#qpTwoHours'); appendMode(f);
   assert.equal(f.preview().preview.activity.start, 771, '12:50:30 must reserve through 12:51');
   assert.equal(unavailable(f.q('#qpApplyStart')), true);
   f.click('#qpApply');
@@ -202,7 +204,7 @@ test('a live timer with a fractional-minute deadline reserves the entire next ca
 test('repeat remembers the successful rhythm and duration and adds the next session sequentially', async t => {
   const f = await fixture(t);
   seed(f);
-  f.click('#qpThreeHours');
+  f.click('#qpThreeHours'); appendMode(f);
   f.change('#qpPreset', 'pomodoro');
   f.click('#qpApply');
   const first = f.state(), firstActivity = plansOf(first)[0];
@@ -211,7 +213,7 @@ test('repeat remembers the successful rhythm and duration and adds the next sess
   assert.equal(firstActivity.rhythm.id, 'pomodoro');
   assert.equal(first.ui.quickPlan.used, true);
   assert.equal(f.eval('state.timer'), null);
-  f.click('#qpFocusRepeat');
+  f.click('#qpFocusRepeat'); appendMode(f);
   assert.equal(f.preview().settings.preset, 'pomodoro');
   assert.equal(f.preview().settings.minutes, 180);
   assert.equal(f.preview().preview.activity.start, 900);
@@ -230,7 +232,7 @@ test('an active tiny-action timer remains intact when a normal plan is added', a
   f.click('#startTiny');
   f.advance(30000);
   const before = f.state();
-  f.w.MetronQuickPlan.open({ preset: 'balanced', minutes: 120 });
+  f.w.MetronQuickPlan.open({ preset: 'balanced', minutes: 120 }); appendMode(f);
   assert.equal(unavailable(f.q('#qpApplyStart')), true);
   f.click('#qpApply');
   assert.deepEqual(f.state().entryTimer, before.entryTimer);
@@ -243,7 +245,7 @@ test('an active tiny-action timer remains intact when a normal plan is added', a
 test('progressive cycles survive saved-state normalization and Friends counts only the focus intervals', async t => {
   const f = await fixture(t);
   seed(f);
-  f.click('#qpSlow');
+  f.click('#qpSlow'); appendMode(f);
   f.change('#qpSlowMax', 30);
   assert.equal(f.preview().preview.session.freeMinutes, 20);
   f.click('#qpApply');
@@ -275,22 +277,23 @@ test('progressive cycles survive saved-state normalization and Friends counts on
   assert.deepEqual(restored.state().ui.quickPlan, f.state().ui.quickPlan);
   assert.deepEqual(dayOf(restored.state()).blocks.map(b => [b.id, b.activityId, b.type, b.minutes, b.startMinute, b.trackedMs, b.remainingMs, b.done]),
     dayOf(f.state()).blocks.map(b => [b.id, b.activityId, b.type, b.minutes, b.startMinute, b.trackedMs, b.remainingMs, b.done]));
-  restored.eval(`selectBlock(${JSON.stringify(blocks[2].id)})`);
-  restored.click('#minimalToggle');
+  assert.equal(restored.q('#readinessDialog').open, true, 'the completed break awaits readiness after reload');
+  restored.click('#readinessYes');
+  assert.equal(restored.state().timer.blockId, blocks[2].id, 'readiness explicitly starts the next focus interval');
   restored.advance(2 * 60000);
   restored.click('#minimalToggle');
   assert.equal(restored.summary().today.focusMs, 12 * 60000);
   assert.equal(restored.w.MetronFriends.snapshot().phase, 'idle');
 });
 
-test('default placement uses the displayed calendar minute and honors a future day’s configured work start', async t => {
+test('append placement uses the displayed calendar minute and honors a future day’s configured work start', async t => {
   const f = await fixture(t, { now: START + 30500 });
   seed(f);
-  f.click('#qpTwoHours');
+  f.click('#qpTwoHours'); appendMode(f);
   assert.equal(f.preview().preview.activity.start, 720);
   f.q('#qpDialog').close();
   seed(f, { date: '2026-12-10', profile: { configured: true, workStart: 615, workEnd: 1080 } });
-  f.click('#qpTwoHours');
+  f.click('#qpTwoHours'); appendMode(f);
   assert.equal(f.preview().preview.activity.start, 615);
   assert.equal(unavailable(f.q('#qpApplyStart')), true, 'future plans cannot start a timer');
   f.click('#qpApply');
@@ -309,7 +312,7 @@ test('past dates, explicit overlaps and an overnight session fail without modify
   ]) {
     seed(f, scenario.seed);
     const before = f.state(), record = f.w.localStorage.getItem('metron.local.record');
-    f.w.MetronQuickPlan.open({ preset: 'balanced', minutes: 120 });
+    f.w.MetronQuickPlan.open({ preset: 'balanced', minutes: 120 }); appendMode(f);
     if (scenario.label === 'past day') {
       assert.equal(f.q('#qpDialog').open, false);
       assertUntouched(f, before, record, scenario.label);
@@ -331,7 +334,7 @@ test('the day’s interval and activity limits reject the whole addition atomica
   for (const scenario of [{ label: '160 intervals', seed: { blocks: crowded } }, { label: '40 activities', seed: { activities } }]) {
     seed(f, scenario.seed);
     const before = f.state(), record = f.w.localStorage.getItem('metron.local.record');
-    f.click('#qpTwoHours');
+    f.click('#qpTwoHours'); appendMode(f);
     f.click('#qpApply');
     assertUntouched(f, before, record, scenario.label);
     assert.ok(f.preview().error || f.q('#qpError').textContent.trim());
@@ -348,7 +351,7 @@ test('changing the calendar, workspace or selected date invalidates an old previ
     { label: 'date changed', mutate: "currentDate = '2026-12-10'; getDay();" }
   ]) {
     seed(f, { blocks: [{ id: 'original', minutes: 20, startMinute: 600 }] });
-    f.click('#qpTwoHours');
+    f.click('#qpTwoHours'); appendMode(f);
     f.eval(scenario.mutate);
     const changed = f.state(), record = f.w.localStorage.getItem('metron.local.record');
     f.click('#qpApply');
@@ -361,7 +364,7 @@ test('changing the calendar, workspace or selected date invalidates an old previ
 test('a later clock minute refreshes placement and asks for another Add before changing the calendar', async t => {
   const f = await fixture(t);
   seed(f);
-  f.click('#qpTwoHours');
+  f.click('#qpTwoHours'); appendMode(f);
   assert.equal(f.preview().preview.activity.start, 720);
   const before = f.state(), record = f.w.localStorage.getItem('metron.local.record');
   f.clock.now += 61000;
@@ -377,7 +380,7 @@ test('a later clock minute refreshes placement and asks for another Add before c
 test('an unresolved local-tab conflict prevents quick-plan commits', async t => {
   const f = await fixture(t);
   seed(f);
-  f.click('#qpTwoHours');
+  f.click('#qpTwoHours'); appendMode(f);
   const oldValue = f.w.localStorage.getItem('metron.local.record');
   const previous = JSON.parse(oldValue), other = f.state();
   dayOf(other).deliverable = 'Other tab edit';
@@ -396,7 +399,7 @@ test('Add & start is explicit and starts only the newly added current-day focus 
   const now = START + 30500;
   const f = await fixture(t, { now });
   seed(f);
-  f.click('#qpTwoHours');
+  f.click('#qpTwoHours'); appendMode(f);
   assert.equal(f.state().timer, null);
   assert.equal(unavailable(f.q('#qpApplyStart')), false);
   f.click('#qpApplyStart');
@@ -413,7 +416,7 @@ test('Add & start is explicit and starts only the newly added current-day focus 
 test('Add block creates one named calendar activity and leaves successful session preferences intact', async t => {
   const f = await fixture(t);
   seed(f);
-  f.click('#qpThreeHours');
+  f.click('#qpThreeHours'); appendMode(f);
   f.change('#qpPreset', 'pomodoro');
   f.click('#qpApply');
   const prefs = f.state().ui.quickPlan, old = f.state();
