@@ -7,6 +7,15 @@
 .completion-feedback-block{margin:0;font-size:16px;font-weight:650;overflow-wrap:anywhere;line-height:1.45}
 .completion-feedback-date{margin:5px 0 23px;font-size:12px;color:#69736c}
 #completionFeedbackHint{margin:0 0 17px;color:#4e5d53;font-size:14px;line-height:1.5}
+.completion-feedback-goals{min-width:0;margin:0 0 23px;padding:15px 16px 13px;border:1px solid #d5e0d2;border-radius:14px;background:#f7faf4;text-align:left}
+.completion-feedback-goals legend{padding:0 5px;color:#3d5442;font-size:14px;font-weight:650}.completion-feedback-goals legend span{margin-left:5px;color:#71816d;font-size:11px;font-weight:450}
+.completion-feedback-goal-list{display:grid;gap:7px;max-height:min(230px,30dvh);overflow-y:auto;overscroll-behavior:contain}.completion-feedback-goal-list:empty{display:none}
+.completion-feedback-goal{display:flex;align-items:flex-start;gap:10px;min-height:44px;box-sizing:border-box;padding:10px 11px;border:1px solid #dfe7dc;border-radius:9px;background:#fff;cursor:pointer}
+.completion-feedback-goal:has(input:checked){border-color:#6b8862;background:#edf5e8}.completion-feedback-goal:has(input:disabled){opacity:.65;cursor:default}
+.completion-feedback-goal input{flex:none;width:17px;height:17px;margin:2px 0 0;accent-color:#57774e;cursor:inherit}.completion-feedback-goal input:focus-visible{outline:2px solid #52745c;outline-offset:3px}
+.completion-feedback-goal-text{min-width:0;color:#334a38;font-size:13px;line-height:1.5;overflow-wrap:anywhere}.completion-feedback-goal-text small{display:block;color:#71816d;font-size:11px}
+.completion-feedback-goal-summary{margin:12px 0 0;color:#3e5b3e;font-size:12px;font-weight:600;line-height:1.55}.completion-feedback-goal-list:empty+.completion-feedback-goal-summary{margin-top:0}
+.completion-feedback-goal-hint{margin:7px 0 0;color:#69736c;font-size:11px;line-height:1.5}.completion-feedback-goal-hint[hidden]{display:none!important}
 .completion-feedback-choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .completion-feedback-choice{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:13px;min-height:122px;padding:18px 6px;border:1px solid #ccd9ce;border-radius:17px;background:#f2f6ef;color:#345340;font:inherit;font-size:16px;font-weight:650;cursor:pointer;transition:background .15s,border-color .15s,transform .15s}
 .completion-feedback-choice[data-completion-rating="0"]{background:#f8f8f3;color:#5c6255;border-color:#dddeda}

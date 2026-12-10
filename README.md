@@ -4,9 +4,17 @@
 
 **Find your rhythm. Keep your measure.**
 
+## Daily goals
+
+**Plan** is your checklist for today or tomorrow. Write your own goals, edit them, and tick them off when finished. Planning tomorrow does not pause today's timer. Existing priorities are kept and now appear in this checklist. Work blocks and quick plans remain under **Focus schedule**.
+
+At the end of each focus block, select any goals you worked on before choosing **Great**, **OK**, or **Not good**. The block's recorded focus time is split equally between the selected goals: **25 minutes across two goals gives each 12 minutes 30 seconds**. Breaks and paused time are excluded; selecting a goal does not mark it complete. Leave the selection empty when the block was unrelated to your list. Each goal shows its accumulated recorded time.
+
+Goals and their time history stay on this device and work with optional planner learning turned off. [Daily goal behavior and accounting](docs/DAILY-GOALS.md).
+
 ## Quick plans
 
-Open **Plan** and choose **Next 2 hours**, **Next 3 hours**, or **Start slow**. Review the suggested free time, then add it. **Same plan again** repeats your last rhythm, and **Add block** adds work, a break or personal time in a short form. The Focus page has the same quick shortcuts. Start slow can increase work duration gradually, with fixed short breaks and a long break every 3, 4 or 5 work blocks. Choose **Start now** to replace unused work with a fresh plan from the current time, or **After my plan** to keep existing blocks and append more. Started work is kept in local history with its exact logged time; a replan pauses the old timer. [How quick plans work](docs/QUICK-PLANS.md). [Changing today’s plan](docs/REPLANNING.md).
+Open **Plan → Focus schedule** and choose **Next 2 hours**, **Next 3 hours**, or **Start slow**. Review the suggested free time, then add it. **Same plan again** repeats your last rhythm, and **Add block** adds work, a break or personal time in a short form. The Focus page has the same quick shortcuts. Start slow can increase work duration gradually, with fixed short breaks and a long break every 3, 4 or 5 work blocks. Choose **Start now** to replace unused work with a fresh plan from the current time, or **After my plan** to keep existing blocks and append more. Started work is kept in local history with its exact logged time; a replan pauses the old timer. [How quick plans work](docs/QUICK-PLANS.md). [Changing today’s plan](docs/REPLANNING.md).
 
 ## Open Metron
 
@@ -20,7 +28,7 @@ Metron is a lightweight, local-first productivity planner with Minimal and Full 
 
 ## A clearer Plan and Habits flow
 
-**Plan** starts with the three quick choices above, followed by the day calendar. Click a free time to add a block, or a scheduled block to inspect and edit it. The full-day planner, all rhythm templates, the starting routine, notes, detailed interval editing and the time guide are under **More planning tools**.
+**Plan** starts with the daily goal checklist. Expand **Focus schedule** for the three quick choices above and the day calendar. Click a free time to add a block, or a scheduled block to inspect and edit it. The full-day planner, all rhythm templates, the starting routine, notes, detailed interval editing and the time guide are under **More planning tools**.
 
 **Habits** starts with **Before you begin**: your small starting action, warm-up timer, preparation checks, and phone reminder. Change the cue, first step, or enjoyment/reward through a short three-step editor. The routine is optional; it does not gate access to the focus timer.
 

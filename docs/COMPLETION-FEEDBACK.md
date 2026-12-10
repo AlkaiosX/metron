@@ -80,3 +80,9 @@ HTML passed both localhost and direct-file opening. No browser errors or externa
 requests occurred. These are desktop-browser viewport checks, not physical-device
 Safari, installed-Mac-app or Chrome-extension tests. JavaScript syntax and diff
 whitespace checks also passed.
+
+## Daily goal selection
+
+The check-in includes an optional **What did you work on?** checklist for the completed block's date, above the rating buttons. Select goals first, then choose a rating to save the answer, note and goal allocation together. The preview shows the equal share of the actual recorded focus duration, including seconds. Selecting no goals is valid; a manually completed block with no recorded focus time cannot allocate invented minutes.
+
+Goal completion checkboxes remain manual in **Plan**. Goal time is saved independently from optional learning, so disabling or erasing learning does not erase it. Note and goal-selection drafts both survive suspension for the missed-break prompt. See [daily goals](DAILY-GOALS.md) for run boundaries, history and recovery.

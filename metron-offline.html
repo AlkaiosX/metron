@@ -409,6 +409,15 @@ body.minimal-home{--sidebar:90px;--bg:#f9faf8;background:#f9faf8;color:#253c31}
 .completion-feedback-block{margin:0;font-size:16px;font-weight:650;overflow-wrap:anywhere;line-height:1.45}
 .completion-feedback-date{margin:5px 0 23px;font-size:12px;color:#69736c}
 #completionFeedbackHint{margin:0 0 17px;color:#4e5d53;font-size:14px;line-height:1.5}
+.completion-feedback-goals{min-width:0;margin:0 0 23px;padding:15px 16px 13px;border:1px solid #d5e0d2;border-radius:14px;background:#f7faf4;text-align:left}
+.completion-feedback-goals legend{padding:0 5px;color:#3d5442;font-size:14px;font-weight:650}.completion-feedback-goals legend span{margin-left:5px;color:#71816d;font-size:11px;font-weight:450}
+.completion-feedback-goal-list{display:grid;gap:7px;max-height:min(230px,30dvh);overflow-y:auto;overscroll-behavior:contain}.completion-feedback-goal-list:empty{display:none}
+.completion-feedback-goal{display:flex;align-items:flex-start;gap:10px;min-height:44px;box-sizing:border-box;padding:10px 11px;border:1px solid #dfe7dc;border-radius:9px;background:#fff;cursor:pointer}
+.completion-feedback-goal:has(input:checked){border-color:#6b8862;background:#edf5e8}.completion-feedback-goal:has(input:disabled){opacity:.65;cursor:default}
+.completion-feedback-goal input{flex:none;width:17px;height:17px;margin:2px 0 0;accent-color:#57774e;cursor:inherit}.completion-feedback-goal input:focus-visible{outline:2px solid #52745c;outline-offset:3px}
+.completion-feedback-goal-text{min-width:0;color:#334a38;font-size:13px;line-height:1.5;overflow-wrap:anywhere}.completion-feedback-goal-text small{display:block;color:#71816d;font-size:11px}
+.completion-feedback-goal-summary{margin:12px 0 0;color:#3e5b3e;font-size:12px;font-weight:600;line-height:1.55}.completion-feedback-goal-list:empty+.completion-feedback-goal-summary{margin-top:0}
+.completion-feedback-goal-hint{margin:7px 0 0;color:#69736c;font-size:11px;line-height:1.5}.completion-feedback-goal-hint[hidden]{display:none!important}
 .completion-feedback-choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .completion-feedback-choice{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:13px;min-height:122px;padding:18px 6px;border:1px solid #ccd9ce;border-radius:17px;background:#f2f6ef;color:#345340;font:inherit;font-size:16px;font-weight:650;cursor:pointer;transition:background .15s,border-color .15s,transform .15s}
 .completion-feedback-choice[data-completion-rating="0"]{background:#f8f8f3;color:#5c6255;border-color:#dddeda}
@@ -424,6 +433,24 @@ body.minimal-home{--sidebar:90px;--bg:#f9faf8;background:#f9faf8;color:#253c31}
 .completion-feedback-note-panel{margin:0 0 19px;text-align:left}.completion-feedback-note-panel[hidden]{display:none!important}.completion-feedback-note-panel label{display:block;margin-bottom:7px;font-size:13px;font-weight:650;color:#3d5442}.completion-feedback-note-panel textarea{display:block;box-sizing:border-box;width:100%;min-height:88px;max-height:200px;padding:11px 12px;border:1px solid #c5d4c2;border-radius:11px;background:#fff;color:#29382f;font:inherit;font-size:14px;line-height:1.5;resize:vertical}.completion-feedback-note-panel textarea:focus{outline:2px solid #6a8960;outline-offset:2px}.completion-feedback-note-panel p{margin:8px 0 0;color:#69736c;font-size:12px;line-height:1.5}
 @media(max-width:480px){.completion-feedback-shell{padding:29px 20px}.completion-feedback-choices{gap:8px}.completion-feedback-choice{min-height:112px;font-size:14px}.completion-feedback-dialog{border-radius:21px}.completion-feedback-date{margin-bottom:20px}}
 @media(prefers-reduced-motion:reduce){.completion-feedback-choice{transition:none}.completion-feedback-choice:hover{transform:none}}
+
+</style>
+<style>
+.goal-plan-panel{padding:27px 28px;background:#fff;border:1px solid #dce5d8;border-radius:20px;box-shadow:0 6px 24px #29442d04;color:#2d4233;margin-bottom:24px}
+.goal-plan-heading{display:flex;align-items:center;justify-content:space-between;gap:22px;flex-wrap:wrap}.goal-eyebrow{font-size:10px;font-weight:700;letter-spacing:.13em;color:#6b8165}.goal-plan-heading h2{margin:8px 0 6px;font-size:26px;font-weight:650;letter-spacing:-.03em}.goal-plan-heading p{margin:0;font-size:12px;color:#74816d}
+.goal-date-controls{display:flex;align-items:center;flex-wrap:wrap;gap:10px}.goal-day-tabs{display:flex;padding:4px;gap:3px;background:#f2f5ee;border:1px solid #e4e9de;border-radius:12px}.goal-day-tabs button{font:inherit;font-size:12px;font-weight:600;min-height:36px;padding:8px 13px;border:0;border-radius:8px;background:transparent;color:#73806b;cursor:pointer}.goal-day-tabs button[aria-pressed=true]{background:#fff;color:#405b38;box-shadow:0 1px 5px #35422e12}.goal-date-label input{font:inherit;font-size:12px;color:#52644b;min-height:42px;width:144px;border:1px solid #dde5d7;background:#fff;padding:8px;border-radius:10px}
+.goal-plan-intro{font-size:13px;line-height:1.6;color:#687761;margin:22px 0 14px}.goal-add-form{display:flex;gap:10px;align-items:stretch;margin-bottom:15px}.goal-add-form input{flex:1;min-width:0;padding:13px 15px;border:1px solid #cddac5;background:#fbfcf9;border-radius:12px;font:inherit;font-size:14px;color:#334a2b}.goal-add-form input::placeholder{color:#8e9c85}.goal-add-form .btn{flex:none;padding:11px 16px;font-size:13px;min-height:46px;border-radius:12px}.goal-add-form .btn svg{width:16px;height:16px}
+.goal-plan-summary{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;font-size:12px;color:#6e7c65;padding:10px 0 9px;border-bottom:1px solid #edf0e9;font-variant-numeric:tabular-nums}.goal-plan-summary span:last-child{color:#537248}
+.goal-checklist{margin:4px 0 0!important;gap:0!important}.goal-checklist .goal-item{display:flex;gap:13px;align-items:center;min-height:65px;padding:14px 0;border-bottom:1px solid #edf0e9}.goal-checklist .goal-item:last-child{border-bottom:0}.goal-checklist label{flex:1;min-width:0;gap:13px;font-size:14px;line-height:1.5;color:#3e5135}.goal-checklist input[type=checkbox]{width:19px;height:19px;accent-color:#62854f;flex:none}.goal-checklist .priority-done label span{color:#87947d;text-decoration:line-through}.goal-checklist .goal-tracked-time{flex:none;min-width:30px;text-align:right;font-size:12px;line-height:1.4;color:#76846c;font-variant-numeric:tabular-nums}.goal-row-actions{display:flex;gap:2px;flex:none}.goal-checklist .goal-row-actions .icon-btn{width:31px;height:34px;color:#819175;border-radius:8px}.goal-checklist .goal-row-actions .icon-btn:hover{color:#3f5b33;background:#f1f5ec}.goal-checklist .goal-row-actions .icon-btn svg{width:15px;height:15px}
+.goal-edit-form{display:flex;flex:1;align-items:center;gap:10px}.goal-edit-form>input{flex:1;min-width:0;width:auto;height:43px;padding:10px 12px;border:1px solid #b7c9aa;border-radius:10px;background:#fff;font:inherit;font-size:14px;color:#334a2b}.goal-edit-form>div{display:flex;gap:6px;flex:none}.goal-edit-form .btn{font-size:12px;min-height:38px;padding:8px 12px}
+.goal-empty{padding:38px 20px;text-align:center;border-bottom:1px solid #edf0e9}.goal-empty>svg{width:32px;height:32px;color:#9eb58d}.goal-empty h3{margin:12px 0 6px;font-size:17px;font-weight:600;color:#526849}.goal-empty p{margin:0;font-size:12px;color:#89967f;line-height:1.65}.goal-plan-hint{margin:18px 0 0;font-size:12px;line-height:1.7;color:#78856f;max-width:680px}.goal-plan-error{font-size:13px;line-height:1.5;color:#943e2d;margin:9px 0}.goal-plan-panel [hidden]{display:none!important}.goal-plan-panel :is(button,input):focus-visible{outline:2px solid #69875a;outline-offset:3px}
+.goal-logged-history{margin-top:22px;border-top:1px solid #e5ebdf;padding-top:14px}.goal-logged-history summary{font-size:12px;color:#718068;cursor:pointer}.goal-logged-history p{font-size:12px;line-height:1.6;color:#87917e}.goal-logged-history ul{list-style:none;padding:0;margin:0}.goal-logged-history li{display:flex;justify-content:space-between;gap:20px;padding:8px 0;font-size:12px;line-height:1.5;color:#6f7d65}.goal-logged-history li>span:first-child{overflow-wrap:anywhere;min-width:0}.goal-logged-history li>span:last-child{white-space:nowrap;font-variant-numeric:tabular-nums}
+.goal-notes-link{font-size:11px;color:#829177;margin:13px 0 0}.goal-notes-link .text-btn{font-size:inherit;display:inline;padding:0;color:#55734a;text-decoration:underline}
+.goal-schedule{border:1px solid #dfe6d9;border-radius:16px;background:#fafcf7;overflow:hidden}.goal-schedule>summary{display:flex;align-items:center;gap:15px;padding:18px 22px;cursor:pointer;list-style:none;color:#516649;font-size:14px;font-weight:600}.goal-schedule>summary::-webkit-details-marker{display:none}.goal-schedule>summary:after{content:'+';font-size:22px;font-weight:400;margin-left:4px;color:#7e9272}.goal-schedule[open]>summary:after{content:'−'}.goal-schedule-date{font-size:12px;font-weight:400;color:#8a977f}.goal-schedule-toggle{font-size:11px;font-weight:400;color:#87957b;margin-left:auto}.goal-schedule-body{padding:0 20px 20px}.goal-schedule[open]>summary{padding-bottom:22px}.goal-schedule .qp-hub{margin-top:0}.goal-schedule .ux-more{margin-bottom:0}
+#planView>.goal-plan-panel~.tool-view-intro{display:none}
+@media(min-width:1200px){.ux-refined #planView{max-width:1040px}}
+@media(max-width:700px){.goal-plan-panel{padding:22px 18px;border-radius:17px}.goal-plan-heading{gap:16px}.goal-plan-heading h2{font-size:24px}.goal-date-controls{width:100%;justify-content:space-between}.goal-date-label input{width:140px}.goal-plan-intro{margin-top:18px}.goal-checklist .goal-item{gap:8px;padding:13px 0}.goal-checklist label{font-size:13px;gap:10px}.goal-checklist .goal-tracked-time{font-size:11px;max-width:75px}.goal-row-actions{gap:0}.goal-checklist .goal-row-actions .icon-btn{width:29px;height:36px}.goal-edit-form{flex-wrap:wrap}.goal-edit-form>input{min-width:180px}.goal-schedule>summary{padding:16px;flex-wrap:wrap;gap:8px}.goal-schedule-date{flex-basis:calc(100% - 25px);order:3}.goal-schedule-toggle{font-size:10px}.goal-schedule-body{padding:0 10px 12px}.goal-schedule .ux-calendar-head{padding-left:12px;padding-right:12px}}
+@media(max-width:400px){.goal-add-form{gap:7px}.goal-add-form .btn{padding:10px;font-size:12px}.goal-add-form .btn svg{display:none}.goal-plan-panel{padding:20px 14px}.goal-checklist .goal-item{flex-wrap:wrap}.goal-checklist label{flex-basis:calc(100% - 75px)}.goal-checklist .goal-tracked-time{order:3;padding-left:29px;margin-top:-7px;text-align:left}.goal-date-controls{gap:7px}.goal-day-tabs button{padding:8px 10px}.goal-date-label input{width:133px}}
 
 </style>
 <style>
@@ -543,7 +570,19 @@ body.minimal-home{--sidebar:90px;--bg:#f9faf8;background:#f9faf8;color:#253c31}
 </div>
 </aside>
 </div>
-</section><section aria-labelledby="libraryShortcut" hidden="" id="planView" role="tabpanel"><div class="tool-view-intro"><div><h1>Your day, in detail.</h1><p>Arrange the time. Keep the work manageable.</p></div></div>
+</section><section aria-labelledby="libraryShortcut" hidden="" id="planView" role="tabpanel">
+<section class="goal-plan-panel" id="dailyGoalsPanel" aria-labelledby="goalPlanHeading">
+  <div class="goal-plan-heading"><div><span class="goal-eyebrow">A CLEAR NEXT STEP</span><h2 id="goalPlanHeading">Today’s goals</h2><p id="goalPlanDayLabel"></p></div><div class="goal-date-controls"><div class="goal-day-tabs" role="group" aria-label="Plan goals for"><button type="button" id="goalToday" aria-pressed="true">Today</button><button type="button" id="goalTomorrow" aria-pressed="false">Tomorrow</button></div><label class="goal-date-label" for="goalPlanDate"><span class="sr-only">Goal date</span><input type="date" id="goalPlanDate" min="1900-01-01" max="2200-12-31" aria-label="Goal date"></label></div></div>
+  <p class="goal-plan-intro">What would you like to move forward? Write your goals, then tick them off when they are done.</p>
+  <form class="goal-add-form" id="priorityForm"><label class="sr-only" for="priorityInput">Add a goal</label><input id="priorityInput" maxlength="300" placeholder="e.g. Finish the introduction draft" required="" type="text" autocomplete="off"/><button class="btn primary" type="submit" id="goalAddButton"><span data-icon="plus"></span>Add goal</button></form>
+  <p class="goal-plan-error" id="goalPlanError" role="alert" hidden></p>
+  <button type="button" class="text-btn" id="goalPlanRecovery" hidden>Local saving &amp; recovery</button>
+  <div class="goal-plan-summary" aria-live="polite" aria-atomic="true"><span id="goalPlanCount">0 goals</span><span id="goalPlanTime">0m on goals</span></div>
+  <ul class="priority-list goal-checklist" id="priorityList" aria-label="Daily goals"></ul>
+  <div class="goal-empty" id="goalPlanEmpty"><span data-icon="check-badge"></span><h3>Give the day a direction.</h3><p>Start with one small, specific goal. You can add more as you go.</p></div>
+  <p class="goal-plan-hint">After each focus block, choose the goals you worked on in feedback. Its recorded focus time is shared equally between your selections.</p>
+  <details class="goal-logged-history" id="goalRemovedHistory" hidden><summary>Previously logged goals</summary><p>These goals were removed from the checklist. Their recorded time is kept.</p><ul id="goalRemovedList"></ul></details>
+</section><div class="tool-view-intro"><div><h1>Make a little room for progress.</h1><p>Choose your goals for today or tomorrow.</p></div></div>
 <div class="sr-only" id="dateHeading"></div>
 <div class="recovery-banner" hidden="" id="recoveryBanner"><span data-icon="reset"></span><div><strong>A small return is enough.</strong><span id="recoveryText"></span></div><button class="btn" id="recoveryStart">Take the small step</button></div>
 <div class="dashboard-grid"><section class="card blocks-card" id="focusBlocksPanel"><div class="card-header"><div class="card-heading"><div><h2>Today’s Plan</h2><p class="panel-subtitle">Drag to reorder your focus blocks. Keep it realistic.</p></div></div><div class="block-actions"><button class="btn" id="addBlock"><span data-icon="plus"></span><span>Add block</span></button><button aria-label="Open block library and Pomodoro rhythms" class="btn library-menu" id="openBlockLibrary" title="Block library · Pomodoro and other rhythms"><span data-icon="more"></span></button></div></div><div class="timeline-toolbar"><label class="start-time-label" for="timelineStart">Day starts <input aria-describedby="timelineHelp" id="timelineStart" required="" type="time" value="09:00"/></label><span class="timeline-plan-label" id="timelinePlanLabel"></span></div><div class="blocks" id="blockList"></div><div aria-label="Choose a work and break rhythm" class="rhythm-presets"><span>Try a rhythm</span><button data-rhythm="pomodoro">25 / 5 <span>Pomodoro</span></button><button data-rhythm="long">50 / 10 <span>Focus</span></button><button data-rhythm="deep">90 / 15 <span>Deep work</span></button></div><div class="blocks-footer"><span id="planTotal"></span><button class="text-btn" id="saveTemplate" title="Use these blocks for new days"><span data-icon="copy"></span>Use as default plan</button></div><p class="timeline-help" id="timelineHelp">New sessions can start at the current time or a time you choose. Completed blocks stay in place. Planned times never start timers.</p><button class="text-btn plan-handover-link" id="wrapShortcut"><span data-icon="note"></span>Leave tomorrow a starting point<span class="sr-only" id="wrapPlanTime"></span></button></section><div class="dashboard-insights"><div class="dashboard-hero"><section aria-labelledby="timeProgressHeading" class="day-progress-card card">
@@ -560,11 +599,11 @@ body.minimal-home{--sidebar:90px;--bg:#f9faf8;background:#f9faf8;color:#253c31}
 <p class="habit-note" id="habitNote">Do the action, then record it. A running timer alone is not a check-in.</p>
 <div class="day-mode"><label for="dayMode">This day</label><select id="dayMode"><option value="auto">Use my weekly schedule</option><option value="work">Planned work day</option><option value="rest">Rest / time off</option></select><span id="dayModeHint"></span></div>
 </section></details></div></div><div class="phone-cue progress-phone"><span data-icon="phone-off"></span><div><strong>Do not check your phone!</strong><span>Put it out of reach. Keep only the work you need open.</span></div></div></section></div></div><div class="dashboard-bottom"><aside class="landscape-card" style="--landscape:url(data:image/jpeg;base64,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)"><div><p>A clear next step.<br/>A calmer tomorrow.</p><span>—</span><small>Progress over perfection.</small></div></aside></div><p class="dashboard-footnote"><span data-icon="compass"></span>Keep the work connected to a named project section. Time is feedback, not a measure of quality.</p></div>
-</section><section aria-labelledby="handoverShortcut" hidden="" id="notesView" role="tabpanel"><div class="tool-view-intro"><div><h1>Keep the next step close.</h1><p>Direction, priorities, captured ideas, and your handover.</p></div></div><div class="notes-panel-grid"><section class="card daily-card" id="deliverableCard"><div class="card-header"><div class="card-heading"><span data-icon="note"></span><h2>Notes &amp; Priorities</h2></div><span class="pill priority-badge" id="deliverableBadge">THE DAY’S PRIORITY</span></div>
+</section><section aria-labelledby="handoverShortcut" hidden="" id="notesView" role="tabpanel"><div class="tool-view-intro"><div><h1>Keep the next step close.</h1><p>Direction, priorities, captured ideas, and your handover.</p></div></div><div class="notes-panel-grid"><section class="card daily-card" id="deliverableCard"><div class="card-header"><div class="card-heading"><span data-icon="note"></span><h2>Notes &amp; Direction</h2></div><span class="pill priority-badge" id="deliverableBadge">THE DAY’S PRIORITY</span></div>
 <div class="carry-note" hidden="" id="carryNote"><span id="carryText"></span><button id="useCarry">Use this</button></div>
 <label class="field-label" for="deliverable">What will you finish?</label><textarea id="deliverable" maxlength="600" placeholder="The useful piece of your work you will finish today…" rows="2"></textarea>
 <details class="deliverable-details"><summary>Project / area &amp; definition of done <span data-icon="chevron-right"></span></summary><div class="deliverable-fields"><div><label class="field-label" for="thesisSection">Project / area</label><input id="thesisSection" maxlength="180" placeholder="e.g. Numerical verification" type="text"/></div><div><label class="field-label" for="doneMeans">Done means…</label><input id="doneMeans" maxlength="300" placeholder="e.g. Figure + paragraph in chapter 3" type="text"/></div></div></details><div class="deliverable-footer"><label class="check-control"><input id="deliverableDone" type="checkbox"/>This is now in the project</label><span class="footer-hint">One finished piece.</span></div>
-<div class="priorities-section"><ul class="priority-list" id="priorityList"></ul><form class="priority-form" id="priorityForm"><span data-icon="plus"></span><input aria-label="Add a note or priority" id="priorityInput" maxlength="300" placeholder="Add a note or priority…" required="" type="text"/><button aria-label="Save priority" class="icon-btn" type="submit"><span data-icon="chevron-right"></span></button></form></div></section><section class="card handover-card" id="designHandover"><div class="card-header"><div class="card-heading"><h2>End-of-day handover</h2></div><span class="pill">10 MIN</span></div><p class="handover-intro">Give tomorrow a clear first step.</p><label for="nextAction">Tomorrow’s exact first action</label><textarea id="nextAction" maxlength="2000" placeholder="The exact first action for your next session…" rows="2"></textarea>
+<p class="goal-notes-link">Your daily checklist is in <button type="button" class="text-btn" id="notesGoalsLink">Plan</button>.</p></section><section class="card handover-card" id="designHandover"><div class="card-header"><div class="card-heading"><h2>End-of-day handover</h2></div><span class="pill">10 MIN</span></div><p class="handover-intro">Give tomorrow a clear first step.</p><label for="nextAction">Tomorrow’s exact first action</label><textarea id="nextAction" maxlength="2000" placeholder="The exact first action for your next session…" rows="2"></textarea>
 <details class="handover-details"><summary>Progress notes &amp; unresolved issues <span data-icon="chevron-right"></span></summary><label for="progressNote">What moved forward?</label><textarea id="progressNote" maxlength="4000" placeholder="What did you write, verify, or decide?" rows="2"></textarea><label for="blockerNote">Unresolved issue → next test</label><textarea id="blockerNote" maxlength="4000" placeholder="Name the hypothesis and the next bounded test." rows="2"></textarea></details><div class="shutdown-note"><label class="check-control"><input id="resetReady" type="checkbox"/>Tomorrow’s workspace is ready</label><details class="friction-details"><summary>What made starting difficult?</summary><label class="field-label friction-label" for="frictionToday">What made starting difficult? <span>(optional)</span></label><select id="frictionToday"><option value="">Not recorded</option><option value="clear">Nothing in particular</option><option value="unclear">The next action was unclear</option><option value="large">The task felt too large</option><option value="distraction">Phone, email, or other distractions</option><option value="energy">Low energy or too much planned</option><option value="cue">The cue / start time did not fit</option><option value="other">Something else</option></select></details></div>
 </section><section class="card capture-card" id="quickCaptureCard"><div class="card-header"><div class="card-heading"><span data-icon="edit"></span><h2>Quick Capture</h2></div><button aria-label="View captured ideas" class="icon-btn" id="showSavedIdeas" title="View captured ideas"><span data-icon="more"></span></button></div><form class="park-form" id="parkForm"><textarea aria-label="A thought, idea or reminder to capture" id="parkInput" maxlength="500" placeholder="Jot down a thought, idea, or reminder…" required="" rows="3"></textarea><div class="capture-toolbar"><div aria-label="Capture category" class="capture-tags"><button aria-pressed="true" data-capture-tag="idea" type="button"># idea</button><button aria-pressed="false" data-capture-tag="reference" type="button"># reference</button><button aria-pressed="false" data-capture-tag="todo" type="button"># todo</button></div><button class="btn primary" type="submit">Save</button></div></form><details class="captured-notes" id="capturedNotes"><summary>Saved ideas <span class="pill" id="parkCount">PARKING LOT</span><span data-icon="chevron-right"></span></summary><ul class="park-list" id="parkList"></ul><div class="empty-note" id="parkEmpty">Nothing parked. Keep the scope small.</div></details></section></div></section><section aria-labelledby="calendarShortcut" hidden="" id="calendarView" role="tabpanel"><div class="tool-view-intro"><div><h1>Time, over time.</h1><p>Your recorded hours and check-ins stay separate.</p></div></div><div class="calendar-panel-grid"><section aria-labelledby="rhythmTitle" class="card rhythm-card"><div class="card-header"><h2 id="rhythmTitle">Your consistency</h2><span class="pill" id="rhythmRun">YOUR RHYTHM</span></div><div class="calendar-toolbar"><div aria-label="Calendar view" class="calendar-view-toggle" role="group"><button aria-pressed="true" id="calendarMonthView">Month</button><button aria-pressed="false" id="calendarFortnightView">2 weeks</button></div><div class="calendar-arrows"><button aria-label="Previous month" class="icon-btn" id="calendarPrev"><span data-icon="chevron-left"></span></button><button aria-label="Show this month" class="icon-btn" id="calendarNow" title="Show this month"><span data-icon="calendar"></span></button><button aria-label="Next month" class="icon-btn" id="calendarNext"><span data-icon="chevron-right"></span></button></div></div><p class="calendar-period" id="rhythmRange"></p><div aria-hidden="true" class="calendar-weekdays" id="calendarWeekdays"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div><div aria-label="Recorded time and confirmed habit check-ins by date" class="rhythm-grid" id="rhythmGrid"></div><div class="rhythm-legend"><span><i class="legend-fill"></i>Green = time / guide</span><span><b class="legend-check">✓</b>Check-in</span><span>— Rest</span></div><p class="calendar-caption">Each day fills with recorded time. A check-in stays separate.</p><p class="habit-note" id="rhythmSummary"></p></section><section aria-labelledby="segmentWeekTitle" class="card segment-calendar"><div class="card-header"><h2 id="segmentWeekTitle">This week</h2><div><button aria-label="Previous seven days" class="icon-btn" id="segmentPrev"><span data-icon="chevron-left"></span></button><button aria-label="Next seven days" class="icon-btn" id="segmentNext"><span data-icon="chevron-right"></span></button></div></div><p class="sr-only" id="segmentWeekRange"></p><div aria-label="Showing-up time by day" class="segment-week" id="segmentWeek"></div><p class="segment-legend"><span></span> Recorded time / daily guide</p><button class="text-btn" id="openFullCalendar">Open full calendar <span data-icon="chevron-right"></span></button></section></div></section>
 <section aria-labelledby="weeklyTab" hidden="" id="weeklyView" role="tabpanel"><div class="page-intro"><div><div class="eyebrow">REVIEW THE OUTPUTS</div><h1>What entered the project?</h1><p class="intro-sub">Review the work and the routine separately. Adjust one thing, not everything.</p></div><div class="week-controls"><button aria-label="Previous week" class="icon-btn" id="prevWeek"><span data-icon="chevron-left"></span></button><span class="week-range" id="weekRange"></span><button aria-label="Next week" class="icon-btn" id="nextWeek"><span data-icon="chevron-right"></span></button><button class="today-btn" id="thisWeek">This week</button></div></div><div class="week-goal-card"><label class="field-label" for="weekGoal">This week’s main deliverable</label><input id="weekGoal" maxlength="500" placeholder="e.g. Complete the numerical verification section" type="text"/></div><div class="weekly-stats"><div class="metric-card"><div class="stat-value" id="weekOutputs">0</div><div class="stat-label">outputs in the project</div></div><div class="metric-card"><div class="stat-value" id="weekTime">0m</div><div class="stat-label">time focused</div></div><div class="metric-card"><div class="stat-value" id="weekBlocks">0</div><div class="stat-label">focus blocks done</div></div></div>
@@ -1198,6 +1237,7 @@ const BREAK_REASONS=Object.freeze({food:'Food / drink',phone:'Phone call',urgent
 const BREAK_RETENTION_MS=180*86400000;
 const FEEDBACK_NOTE_LIMIT=1000;
 const MAX_REPLANNED_BLOCKS=500;
+const MAX_GOAL_SESSIONS=2000;
 const ICONS={menu:'<path d="M4 6h16M4 12h16M4 18h16"/>','phone-off':'<path d="M8 3h8a2 2 0 0 1 2 2v10M6 9v10a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2M10 17h4M3 3l18 18"/>',layers:'<path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5"/>',logo:'<path d="M5 5h5v14H5zM14 5h5v6h-5zM14 15h5v4h-5z" fill="currentColor" stroke="none"/>',sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>',calendar:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 11h18m-13 4h2m4 0h2"/>',database:'<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v7c0 4 16 4 16 0V5M4 12v7c0 4 16 4 16 0v-7"/>',plus:'<path d="M12 5v14M5 12h14"/>',check:'<path d="m5 12 4 4L19 6"/>',circle:'<circle cx="12" cy="12" r="8"/>',edit:'<path d="m15 5 4 4M4 20l5-1L20 8a2.8 2.8 0 0 0-4-4L5 15l-1 5Z"/>','chevron-left':'<path d="m14 6-6 6 6 6"/>','chevron-right':'<path d="m9 6 6 6-6 6"/>',play:'<path d="m8 5 11 7-11 7V5Z" fill="currentColor" stroke="none"/>',pause:'<path d="M7 5h3v14H7zm7 0h3v14h-3z" fill="currentColor" stroke="none"/>',reset:'<path d="M4 10a8 8 0 1 1 1 9M4 4v6h6"/>',expand:'<path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/>',collapse:'<path d="M3 8h5V3m8 0v5h5M8 21v-5H3m18 0h-5v5"/>',coffee:'<path d="M4 8h13v7a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V8Zm13 1h2a3 3 0 0 1 0 6h-2M7 2v3m4-3v3m4-3v3"/>',compass:'<circle cx="12" cy="12" r="9"/><path d="m16 8-2 6-6 2 2-6 6-2Z"/>',copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M15 8V4H4v11h4"/>',archive:'<rect x="3" y="3" width="18" height="5" rx="1"/><path d="M5 8v13h14V8m-10 4h6"/>',x:'<path d="m6 6 12 12M6 18 18 6"/>',trash:'<path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/>',up:'<path d="M12 20V4m-6 6 6-6 6 6"/>',down:'<path d="M12 4v16m-6-6 6 6 6-6"/>',download:'<path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/>',upload:'<path d="M12 16V4m-5 5 5-5 5 5M4 16v5h16v-5"/>'};
 Object.assign(ICONS,{"leaf": "<path d=\"M20 3C12 3 4 6 4 13c0 5 7 7 11 3 3-3 4-8 5-13Z\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M3 22c2-8 6-11 12-15\" stroke=\"currentColor\"/><path d=\"M7 16c2-4 4-6 8-9\" stroke=\"#f8faf8\" stroke-width=\"1\"/>", "grid": "<rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"1.3\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"1.3\"/><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1.3\"/><rect x=\"14\" y=\"14\" width=\"7\" height=\"7\" rx=\"1.3\"/>", "habit": "<path d=\"m4 13 5 5L20 5\"/><path d=\"M20 12a8 8 0 1 1-8-8\"/>", "chart": "<rect x=\"4\" y=\"13\" width=\"3\" height=\"8\" rx=\"1\"/><rect x=\"10.5\" y=\"8\" width=\"3\" height=\"13\" rx=\"1\"/><rect x=\"17\" y=\"3\" width=\"3\" height=\"18\" rx=\"1\"/>", "note": "<path d=\"M14 3H5v18h14V8l-5-5Zm0 0v5h5M8 12h8m-8 4h6\"/>", "book": "<path d=\"M12 5v15M3 4h5a5 5 0 0 1 4 2 5 5 0 0 1 4-2h5v15h-5a5 5 0 0 0-4 2 5 5 0 0 0-4-2H3V4Z\"/>", "clock": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7v5h4\"/>", "flame": "<path d=\"M13 2s1 5-3 8c0-3-2-4-2-4s-5 6-4 11c1 7 15 7 16-1 1-4-2-8-4-10 0 4-2 6-2 6s2-6-1-10Z\" fill=\"currentColor\" stroke=\"none\"/>", "check-badge": "<circle cx=\"12\" cy=\"12\" r=\"9\" fill=\"currentColor\" stroke=\"none\"/><path d=\"m8 12 3 3 5-6\" stroke=\"white\" stroke-width=\"2\"/>", "search": "<circle cx=\"10.5\" cy=\"10.5\" r=\"6.5\"/><path d=\"m16 16 5 5\"/>", "settings": "<path d=\"m9 3 1-1h4l1 3 3 1 3 2-1 3v3l1 3-3 2-3 1-1 2h-4l-1-3-3-1-3-2 1-3v-3L3 7l3-2 3-1Z\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>", "more": "<circle cx=\"5\" cy=\"12\" r=\"1\" fill=\"currentColor\"/><circle cx=\"12\" cy=\"12\" r=\"1\" fill=\"currentColor\"/><circle cx=\"19\" cy=\"12\" r=\"1\" fill=\"currentColor\"/>", "grip": "<path d=\"M8 5h.01M8 10h.01M8 15h.01M8 20h.01M14 5h.01M14 10h.01M14 15h.01M14 20h.01\" stroke-width=\"2.5\"/>", "info": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 11v6m0-10v.1\"/>", "chevron-down": "<path d=\"m6 9 6 6 6-6\"/>", "code": "<path d=\"m8 7-5 5 5 5m8-10 5 5-5 5M14 4l-4 16\"/>"});
 Object.assign(ICONS,{
@@ -1224,7 +1264,7 @@ const defaultPlan=()=>[
  {title:'Step away from the screen',type:'break',minutes:15,output:'Take a proper break. No email or extra tasks.'},
  {title:'Continue what matters',type:'analysis',minutes:90,output:'One task, with a clear place to start.'}
 ];
-function freshBlock(spec){return {id:uid(),startMinute:null,lockedSlot:null,title:spec.title,type:spec.type,minutes:spec.minutes,output:spec.output||'',entryAction:spec.entryAction||'',remainingMs:spec.minutes*60000,trackedMs:0,breakExtraMs:0,breakBeforeMs:0,done:false,completedAt:null,completionFeedback:null,feedbackRun:null};}
+function freshBlock(spec){return {id:uid(),startMinute:null,lockedSlot:null,title:spec.title,type:spec.type,minutes:spec.minutes,output:spec.output||'',entryAction:spec.entryAction||'',remainingMs:spec.minutes*60000,trackedMs:0,goalRunStartMs:0,breakExtraMs:0,breakBeforeMs:0,done:false,completedAt:null,completionFeedback:null,feedbackRun:null};}
 /* Schema 3 (backward-compatible with v1/v2): scheduled-day history is separate from outputs and timer totals.
    Legacy v1 data is read but never overwritten by this edition. */
 const WEEKDAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
@@ -1299,8 +1339,109 @@ function normalizeCompletionFeedback(raw,b){
  if(!raw||!b.done||!FOCUS_TYPES.has(b.type)||typeof raw.token!=='string'||!/^[-\w]{1,100}$/.test(raw.token)||!Number.isFinite(raw.completedAt)||raw.completedAt<=0||raw.completedAt>Date.now()+60000||raw.completedAt!==b.completedAt)return null;
  const answered=[-1,0,1].includes(raw.rating)&&Number.isFinite(raw.answeredAt)&&raw.answeredAt>=raw.completedAt&&raw.answeredAt<=Date.now()+60000;
  const out={token:raw.token,completedAt:raw.completedAt,rating:answered?raw.rating:null,answeredAt:answered?raw.answeredAt:0,note:answered?feedbackNote(raw.note):''},t=raw.timing;
+ // Goal accounting is part of the local checklist, independent of optional
+ // learning. Older completions without a snapshot never acquire guessed time.
+ out.goalDurationMs=typeof raw.goalDurationMs==='number'&&Number.isFinite(raw.goalDurationMs)&&raw.goalDurationMs>=0&&raw.goalDurationMs<=b.trackedMs?raw.goalDurationMs:0;
  if(t&&Number.isFinite(t.startedAt)&&t.startedAt>0&&Number.isFinite(t.stoppedAt)&&t.stoppedAt>=t.startedAt&&t.stoppedAt<=raw.completedAt&&Number.isFinite(t.trackedMs)&&t.trackedMs>0&&t.trackedMs<=b.trackedMs&&t.trackedMs<=t.stoppedAt-t.startedAt+1)out.timing={startedAt:t.startedAt,stoppedAt:t.stoppedAt,trackedMs:t.trackedMs};
  return out;
+}
+function goalId(value){return typeof value==='string'&&/^[-\w]{1,100}$/.test(value);}
+function goalShares(goals,totalMs){
+ const share=goals.length?totalMs/goals.length:0;let allocated=0;
+ return goals.map((goal,index)=>{const ms=index===goals.length-1?Math.max(0,totalMs-allocated):share;allocated+=ms;return {id:goal.id,text:goal.text,ms};});
+}
+function normalizeGoalSessions(raw,now=Date.now()){
+ if(!Array.isArray(raw))return [];
+ if(raw.length>MAX_GOAL_SESSIONS)throw Error('Too many saved goal sessions in this day.');
+ const seen=new Set(),out=[];
+ for(const row of raw){
+  if(!row||!goalId(row.token)||seen.has(row.token)||!goalId(row.blockId)||!Number.isFinite(row.completedAt)||row.completedAt<=0||row.completedAt>now+60000||!Number.isFinite(row.totalMs)||row.totalMs<0||row.totalMs>1e12||!Array.isArray(row.goals)||row.goals.length>50)continue;
+  const ids=new Set(),goals=[];let valid=true;
+  for(const goal of row.goals){
+   const text=cleanText(goal?.text,300).trim();
+   if(!goalId(goal?.id)||!text){valid=false;break;}
+   if(ids.has(goal.id))continue;ids.add(goal.id);goals.push({id:goal.id,text});
+  }
+  if(!valid)continue;
+  seen.add(row.token);out.push({token:row.token,blockId:row.blockId,completedAt:row.completedAt,totalMs:row.totalMs,goals:goalShares(goals,row.totalMs)});
+ }
+ return out;
+}
+function normalizeGoalRunStart(raw,block){
+ if(typeof raw==='number'&&Number.isFinite(raw)&&raw>=0&&raw<=block.trackedMs)return raw;
+ // A legacy paused countdown identifies only its current run. Completed old
+ // blocks have no reliable run boundary and receive no retrospective credit.
+ const elapsed=block.done?0:Math.max(0,block.minutes*60000-block.remainingMs);
+ return Math.max(0,block.trackedMs-Math.min(block.trackedMs,elapsed));
+}
+function beginGoalRun(block){
+ if(!FOCUS_TYPES.has(block.type))return;
+ if(block.remainingMs===block.minutes*60000)block.goalRunStartMs=block.trackedMs;
+ else block.goalRunStartMs=normalizeGoalRunStart(block.goalRunStartMs,block);
+}
+function goalChoices(date){
+ if(!validDate(date))return [];
+ const day=state.days[date],totals=new Map();
+ for(const session of day?.goalSessions||[])for(const goal of session.goals)totals.set(goal.id,(totals.get(goal.id)||0)+goal.ms);
+ return (day?.priorities||[]).map(goal=>({...goal,trackedMs:totals.get(goal.id)||0}));
+}
+function goalFeedbackInfo(item){
+ const marker=item?.block?.completionFeedback,day=state.days[item?.date];
+ if(!marker||marker.token!==item.token||!day?.blocks.includes(item.block)||!FOCUS_TYPES.has(item.block.type))return {totalMs:0,selectedIds:[]};
+ const saved=(day.goalSessions||[]).find(row=>row.token===item.token);
+ const totalMs=typeof marker.goalDurationMs==='number'&&Number.isFinite(marker.goalDurationMs)&&marker.goalDurationMs>=0&&marker.goalDurationMs<=item.block.trackedMs?marker.goalDurationMs:0;
+ return {totalMs:saved?.totalMs??totalMs,selectedIds:saved?saved.goals.map(goal=>goal.id):[]};
+}
+function buildGoalSession(item,goalIds){
+ const day=state.days[item?.date],block=day?.blocks.find(b=>b.id===item?.block?.id),marker=block?.completionFeedback;
+ if(!validDate(item?.date)||block!==item.block||!block?.done||!FOCUS_TYPES.has(block.type)||!marker||marker.token!==item.token||marker.completedAt!==block.completedAt)throw Error('This work block changed. Reopen its feedback before saving goals.');
+ if(!Array.isArray(goalIds)||goalIds.length>50||goalIds.some(id=>!goalId(id)))throw Error('Choose goals from this work block’s day.');
+ const ids=[...new Set(goalIds)],saved=(day.goalSessions||[]).find(row=>row.token===item.token);
+ if(saved){
+  if(saved.blockId!==block.id||saved.goals.length!==ids.length||saved.goals.some(goal=>!ids.includes(goal.id)))throw Error('This block’s goal time was already saved. Reload the latest workspace.');
+  return structuredClone(saved);
+ }
+ if((day.goalSessions||[]).length>=MAX_GOAL_SESSIONS)throw Error('This day has reached its saved goal-session limit. Export your workspace before adding more.');
+ const goals=ids.map(id=>day.priorities?.find(goal=>goal.id===id));
+ if(goals.some(goal=>!goal))throw Error('A selected goal is no longer on this day’s list. Review your selection.');
+ const {totalMs}=goalFeedbackInfo(item);
+ return {token:item.token,blockId:block.id,completedAt:marker.completedAt,totalMs,goals:goalShares(goals,totalMs)};
+}
+function commitGoalList(date,priorities,message,id){
+ const owner=state,oldDay=state.days[date],nextDay={...(oldDay||freshDay(state,[])),priorities};
+ state.days[date]=nextDay;
+ try{
+  save();
+  if(owner===state&&storageOK&&!ThesisCloud.pending&&!ThesisCloud.locked&&!saveBlocked)return {ok:true,message,id};
+ }catch(_){storageOK=false;}
+ if(owner===state){
+  if(oldDay)state.days[date]=oldDay;else delete state.days[date];
+  try{ThesisCloud.queue(state);}catch(_){}
+  window.MetronGoals?.changed();
+ }
+ return {ok:false,message:'Your goal change was not saved. Review local saving, then try again.'};
+}
+function saveGoal(date,change){
+ const fail=message=>({ok:false,message});
+ if(!validDate(date)||!change||typeof change!=='object'||Array.isArray(change))return fail('Choose a valid day and enter a goal.');
+ if(ThesisCloud.locked||ThesisCloud.pending||saveBlocked)return fail('Review local saving before changing goals.');
+ if(!state.days[date]&&Object.keys(state.days).length>=2000)return fail('This workspace has reached its daily-history limit.');
+ const goals=state.days[date]?.priorities||[],editing=Object.hasOwn(change,'id'),old=editing?goals.find(goal=>goal.id===change.id):null;
+ if(editing&&!old)return fail('This goal is no longer on this day’s list.');
+ const text=Object.hasOwn(change,'text')?cleanText(change.text,300).trim():old?.text||'';
+ if(!text)return fail('Enter a goal before saving it.');
+ if(Object.hasOwn(change,'done')&&typeof change.done!=='boolean')return fail('Choose whether this goal is complete.');
+ if(!editing&&goals.length>=50)return fail('This day already has 50 goals. Remove one before adding another.');
+ const goal={id:old?.id||uid(),text,done:Object.hasOwn(change,'done')?change.done:old?.done||false};
+ if(old&&old.text===goal.text&&old.done===goal.done)return {ok:true,message:'Goal is already saved.',id:goal.id};
+ return commitGoalList(date,editing?goals.map(item=>item.id===goal.id?goal:item):[...goals,goal],editing?'Goal updated.':'Goal added.',goal.id);
+}
+function removeGoal(date,id){
+ if(!validDate(date)||!goalId(id))return {ok:false,message:'Choose a valid goal.'};
+ if(ThesisCloud.locked||ThesisCloud.pending||saveBlocked)return {ok:false,message:'Review local saving before changing goals.'};
+ const goals=state.days[date]?.priorities||[];
+ if(!goals.some(goal=>goal.id===id))return {ok:false,message:'This goal is no longer on this day’s list.'};
+ return commitGoalList(date,goals.filter(goal=>goal.id!==id),'Goal removed. Its recorded time is kept.',id);
 }
 /* A return record is created by a real countdown completion, never inferred
    from old completed blocks. Its timing snapshot survives reloads unchanged. */
@@ -1330,7 +1471,7 @@ function normalizeState(raw){
  for(const key of dayKeys){
   if(!validDate(key))continue;const d=raw.days[key];if(!d||typeof d!=='object'||!Array.isArray(d.blocks)||d.blocks.length>MetronCore.MAX_BLOCKS)throw new Error('Invalid daily plan in backup.');
   const ids=new Set();
-  function normalizeBlock(b){const s=spec(b);let id=cleanText(b.id,100);if(!/^[\w-]+$/.test(id)||ids.has(id))id=uid();ids.add(id);const done=b.done===true,block={...s,id,activityId:typeof b.activityId==='string'&&/^[\w-]{1,100}$/.test(b.activityId)?b.activityId:null,startMinute:normalizedMinute(b.startMinute),lockedSlot:normalizeLockedSlot(b.lockedSlot),remainingMs:done?0:finiteNumber(b.remainingMs,0,s.minutes*60000,s.minutes*60000),breakExtraMs:Math.round(finiteNumber(b.breakExtraMs,0,2000*86400000,0)),breakBeforeMs:Math.round(finiteNumber(b.breakBeforeMs,0,2000*86400000,0)),trackedMs:finiteNumber(b.trackedMs,0,1e12,0),actualStartedAt:finiteNumber(b.actualStartedAt,0,1e15,0),actualStoppedAt:finiteNumber(b.actualStoppedAt,0,1e15,0),done,completedAt:typeof b.completedAt==='number'&&Number.isFinite(b.completedAt)?b.completedAt:null};block.completionFeedback=normalizeCompletionFeedback(b.completionFeedback,block);block.feedbackRun=normalizeFeedbackRun(b.feedbackRun,block);return block;}
+  function normalizeBlock(b){const s=spec(b);let id=cleanText(b.id,100);if(!/^[\w-]+$/.test(id)||ids.has(id))id=uid();ids.add(id);const done=b.done===true,block={...s,id,activityId:typeof b.activityId==='string'&&/^[\w-]{1,100}$/.test(b.activityId)?b.activityId:null,startMinute:normalizedMinute(b.startMinute),lockedSlot:normalizeLockedSlot(b.lockedSlot),remainingMs:done?0:finiteNumber(b.remainingMs,0,s.minutes*60000,s.minutes*60000),breakExtraMs:Math.round(finiteNumber(b.breakExtraMs,0,2000*86400000,0)),breakBeforeMs:Math.round(finiteNumber(b.breakBeforeMs,0,2000*86400000,0)),trackedMs:finiteNumber(b.trackedMs,0,1e12,0),actualStartedAt:finiteNumber(b.actualStartedAt,0,1e15,0),actualStoppedAt:finiteNumber(b.actualStoppedAt,0,1e15,0),done,completedAt:typeof b.completedAt==='number'&&Number.isFinite(b.completedAt)?b.completedAt:null};block.goalRunStartMs=normalizeGoalRunStart(b.goalRunStartMs,block);block.completionFeedback=normalizeCompletionFeedback(b.completionFeedback,block);block.feedbackRun=normalizeFeedbackRun(b.feedbackRun,block);return block;}
   const blocks=d.blocks.map(normalizeBlock);
   const replannedBlocks=[];
   if(Array.isArray(d.replannedBlocks)){
@@ -1340,7 +1481,7 @@ function normalizeState(raw){
     const archived=normalizeBlock(rawBlock);archived.replannedAt=Number.isSafeInteger(rawBlock.replannedAt)&&rawBlock.replannedAt>0?Math.min(rawBlock.replannedAt,Date.now()):Date.now();archived.originalActivity=MetronCore.activity(rawBlock.originalActivity);replannedBlocks.push(archived);
    }
   }
-  out.days[key]={care:{anchorMs:finiteNumber(d.care?.anchorMs,-1e9,1e12,0),breakId:cleanText(d.care?.breakId,100)||null},priorities:normalizePriorities(d.priorities),quickChecks:normalizeQuickChecks(d.quickChecks),timelineStart:validTime(d.timelineStart)?d.timelineStart:(out.routine.time||'09:00'),deliverable:cleanText(d.deliverable,600),section:cleanText(d.section,180),doneMeans:cleanText(d.doneMeans,300),deliverableDone:d.deliverableDone===true&&!!cleanText(d.deliverable,600).trim(),progress:cleanText(d.progress,4000),blocker:cleanText(d.blocker,4000),nextAction:cleanText(d.nextAction,2000),habit:normalizeHabit(d.habit,out.routine.entryMinutes,key),timeGoalMinutes:normalizeTimeGoal(d.timeGoalMinutes),manualSessions:normalizeManualSessions(d.manualSessions,key),breakLog:MetronBreakTimeCore.normalizeLog(d.breakLog,key),replannedBlocks,blocks,selectedId:blocks.some(b=>b.id===d.selectedId)?d.selectedId:(blocks.find(b=>!b.done)||blocks[0])?.id||null};
+  out.days[key]={care:{anchorMs:finiteNumber(d.care?.anchorMs,-1e9,1e12,0),breakId:cleanText(d.care?.breakId,100)||null},priorities:normalizePriorities(d.priorities),goalSessions:normalizeGoalSessions(d.goalSessions),quickChecks:normalizeQuickChecks(d.quickChecks),timelineStart:validTime(d.timelineStart)?d.timelineStart:(out.routine.time||'09:00'),deliverable:cleanText(d.deliverable,600),section:cleanText(d.section,180),doneMeans:cleanText(d.doneMeans,300),deliverableDone:d.deliverableDone===true&&!!cleanText(d.deliverable,600).trim(),progress:cleanText(d.progress,4000),blocker:cleanText(d.blocker,4000),nextAction:cleanText(d.nextAction,2000),habit:normalizeHabit(d.habit,out.routine.entryMinutes,key),timeGoalMinutes:normalizeTimeGoal(d.timeGoalMinutes),manualSessions:normalizeManualSessions(d.manualSessions,key),breakLog:MetronBreakTimeCore.normalizeLog(d.breakLog,key),replannedBlocks,blocks,selectedId:blocks.some(b=>b.id===d.selectedId)?d.selectedId:(blocks.find(b=>!b.done)||blocks[0])?.id||null};
  freezeWorkedSchedule(out.days[key],key,out);
  }
  if(raw.weeks&&typeof raw.weeks==='object'&&!Array.isArray(raw.weeks))for(const [key,w]of Object.entries(raw.weeks)){if(validDate(key)&&w&&typeof w==='object')out.weeks[key]={goal:cleanText(w.goal,500),reflection:cleanText(w.reflection,5000),change:cleanText(w.change,5000),next:cleanText(w.next,2000)};}
@@ -1367,7 +1508,7 @@ catch(error) { state=freshState(); saveBlocked=true; recoveryRaw=JSON.stringify(
 let currentDate=dateKey(),weekStart=monday(currentDate),currentView='daily',editId=null,pendingMove=0,carryAction='',toastTimeout,audioContext;
 let editDate=null,sequenceDate=null,sequenceSubmitting=false,lastWallDate=dateKey(),observedWallDate=dateKey();
 let expandedBlockId=null,segmentAnchor=monday(currentDate),segmentAnchorDate=currentDate,captureTag='idea',draggedBlockId=null;
-function freshDay(target=state,blocks=target.template.map(freshBlock)){return {priorities:[],quickChecks:[],timelineStart:target.routine.time||'09:00',deliverable:'',section:'',doneMeans:'',deliverableDone:false,progress:'',blocker:'',nextAction:'',habit:freshHabit(target.routine.entryMinutes),timeGoalMinutes:target.routine.timeGoalMinutes,manualSessions:[],breakLog:[],replannedBlocks:[],blocks,selectedId:blocks[0]?.id||null};}
+function freshDay(target=state,blocks=target.template.map(freshBlock)){return {priorities:[],goalSessions:[],quickChecks:[],timelineStart:target.routine.time||'09:00',deliverable:'',section:'',doneMeans:'',deliverableDone:false,progress:'',blocker:'',nextAction:'',habit:freshHabit(target.routine.entryMinutes),timeGoalMinutes:target.routine.timeGoalMinutes,manualSessions:[],breakLog:[],replannedBlocks:[],blocks,selectedId:blocks[0]?.id||null};}
 function getDay(key=currentDate){if(!state.days[key])state.days[key]=freshDay();return state.days[key];}
 function getWeek(key=weekStart){return state.weeks[key]||(state.weeks[key]={goal:'',reflection:'',change:'',next:''});}
 function getSelected(){const day=getDay();return day.blocks.find(b=>b.id===day.selectedId)||null;}
@@ -1375,8 +1516,8 @@ function updateSaveStatus(){ThesisCloud.status();}
 function save(){
  if(ThesisCloud.locked)return;
  syncSessionAlarm();renderSoundControls();
- if(saveBlocked){updateSaveStatus();window.MetronCompletionFeedback?.changed();window.MetronBreakControls?.changed();window.MetronFocusReturn?.changed();return;}
- ThesisCloud.queue(state);storageOK=ThesisCloud.cacheOK;updateSaveStatus();window.Metron?.changed();window.MetronAI?.changed();window.MetronCompletionFeedback?.changed();window.MetronBreakControls?.changed();window.MetronFocusReturn?.changed();
+ if(saveBlocked){updateSaveStatus();window.MetronGoals?.changed();window.MetronCompletionFeedback?.changed();window.MetronBreakControls?.changed();window.MetronFocusReturn?.changed();return;}
+ ThesisCloud.queue(state);storageOK=ThesisCloud.cacheOK;updateSaveStatus();window.MetronGoals?.changed();window.Metron?.changed();window.MetronAI?.changed();window.MetronCompletionFeedback?.changed();window.MetronBreakControls?.changed();window.MetronFocusReturn?.changed();
  if(storageOK&&!ThesisCloud.pending)window.MetronFriends?.changed();
 }
 function toast(message){$('toast').textContent=message;$('toast').classList.add('show');clearTimeout(toastTimeout);toastTimeout=setTimeout(()=>$('toast').classList.remove('show'),4200);}
@@ -1530,6 +1671,7 @@ function resumeFocusReturn(){
  const day=structuredClone(state.days[info.date]),block=day.blocks.find(b=>b.id===info.resume.blockId),now=Date.now(),draft={...state,days:{...state.days,[info.date]:day}};
  day.selectedId=block.id;
  if(!block.lockedSlot){const slot=baseScheduleSlots(day,info.date,draft).find(s=>s.id===block.id);if(slot)block.lockedSlot={start:slot.start,end:slot.end};}
+ beginGoalRun(block);
  if(state.assistant?.consent?.enabled){
   if(!block.actualStartedAt)block.actualStartedAt=now;
   if(FOCUS_TYPES.has(block.type)&&block.remainingMs===block.minutes*60000)block.feedbackRun={startedAt:now,trackedAtStart:block.trackedMs};
@@ -1666,13 +1808,14 @@ function commitBreakTransition(nextFlow,resume=null,message='',habitUpdate=null,
   }
  }catch(error){for(const [date,day]of oldDays)if(day)state.days[date]=day;else delete state.days[date];return breakResult(false,error.message||'The break time could not be saved. Review your program and try again.');}
  const target=validBreakResume(resume);
- const previous=target?{selectedId:target.day.selectedId,feedbackRun:target.block?.feedbackRun,actualStartedAt:target.block?.actualStartedAt,lockedSlot:target.block?.lockedSlot}:null;
+ const previous=target?{selectedId:target.day.selectedId,goalRunStartMs:target.block?.goalRunStartMs,feedbackRun:target.block?.feedbackRun,actualStartedAt:target.block?.actualStartedAt,lockedSlot:target.block?.lockedSlot}:null;
  const habit=habitUpdate?state.days[habitUpdate.date]?.habit:null,oldHabit=habit?{confirmedAt:habit.confirmedAt,action:habit.action,evidence:habit.evidence}:null;
  if(habit)for(const key of ['confirmedAt','action','evidence'])if(Object.hasOwn(habitUpdate,key))habit[key]=habitUpdate[key];
  state.breakFlow=nextFlow;
  if(target?.kind==='block'){
   target.day.selectedId=target.block.id;
   if(!target.block.lockedSlot){const slot=scheduleSlots(target.day,target.date).find(s=>s.id===target.block.id);if(slot)target.block.lockedSlot={start:slot.start,end:slot.end};}
+  beginGoalRun(target.block);
   if(state.assistant?.consent?.enabled){
    if(!target.block.actualStartedAt)target.block.actualStartedAt=now;
    if(FOCUS_TYPES.has(target.block.type)&&target.block.remainingMs===target.block.minutes*60000)target.block.feedbackRun={startedAt:now,trackedAtStart:target.block.trackedMs};
@@ -1685,7 +1828,7 @@ function commitBreakTransition(nextFlow,resume=null,message='',habitUpdate=null,
    state.breakFlow=oldFlow;state.timer=oldTimer;state.entryTimer=oldEntry;
    for(const [date,day]of oldDays)if(day)state.days[date]=day;else delete state.days[date];
    if(habit)Object.assign(habit,oldHabit);
-   if(target){target.day.selectedId=previous.selectedId;if(target.block){target.block.feedbackRun=previous.feedbackRun;target.block.actualStartedAt=previous.actualStartedAt;target.block.lockedSlot=previous.lockedSlot;}}
+   if(target){target.day.selectedId=previous.selectedId;if(target.block){target.block.goalRunStartMs=previous.goalRunStartMs;target.block.feedbackRun=previous.feedbackRun;target.block.actualStartedAt=previous.actualStartedAt;target.block.lockedSlot=previous.lockedSlot;}}
    try{ThesisCloud.queue(state);}catch(_){}
    syncSessionAlarm();refreshBreakFlow();
   }
@@ -1833,6 +1976,7 @@ function commitQuickReplan({date,activity,settings,remember=true,startNow=false}
  if(remember)next.ui.quickPlan={...MetronQuickPlanCore.normalizeSettings(settings),used:true};
  if(startNow){
   const first=added[0];first.lockedSlot={start:first.startMinute,end:first.startMinute+first.minutes};
+  beginGoalRun(first);
   if(next.assistant?.consent?.enabled){first.actualStartedAt=stamp;if(FOCUS_TYPES.has(first.type))first.feedbackRun={startedAt:stamp,trackedAtStart:0};}
   next.timer={date,blockId:first.id,startedAt:stamp,deadline:stamp+first.remainingMs};
  }
@@ -1851,10 +1995,10 @@ function commitQuickReplan({date,activity,settings,remember=true,startNow=false}
 /* Only a new completion creates a prompt. Old completed history has no marker. */
 function finishBlock(target,b,completedAt=Date.now(),date=null){
  if(b.done)return false;
- const run=normalizeFeedbackRun(b.feedbackRun,b);
+ const run=normalizeFeedbackRun(b.feedbackRun,b),goalDurationMs=Math.max(0,b.trackedMs-normalizeGoalRunStart(b.goalRunStartMs,b));
  b.done=true;b.remainingMs=0;b.completedAt=completedAt;
  if(FOCUS_TYPES.has(b.type)){
-  const feedback={token:uid(),completedAt,rating:null,answeredAt:0};
+  const feedback={token:uid(),completedAt,rating:null,answeredAt:0,goalDurationMs};
   if(target.assistant?.consent?.enabled&&run){
    const trackedMs=b.trackedMs-run.trackedAtStart;
    if(trackedMs>0&&completedAt>=run.startedAt&&trackedMs<=completedAt-run.startedAt+1)feedback.timing={startedAt:run.startedAt,stoppedAt:completedAt,trackedMs};
@@ -2114,14 +2258,15 @@ function toggleTimer(){
  if(state.timer)pauseTimer(true);if(!guardBlockFeedback()||!guardBreakFlow())return;freezeWorkedSchedule(getDay());freezeBlockSlot(b);
  if(b.remainingMs<=0){finishBlock(state,b);save();renderBlocks();renderTimer();renderStats();toast('The countdown is already complete. Use Restart to run it again.');return;}
  const now=Date.now();
+ beginGoalRun(b);
  if(state.assistant?.consent?.enabled){
   if(!b.actualStartedAt)b.actualStartedAt=now;
   if(FOCUS_TYPES.has(b.type)&&b.remainingMs===b.minutes*60000)b.feedbackRun={startedAt:now,trackedAtStart:b.trackedMs};
  }else b.feedbackRun=null;
  state.timer={date:currentDate,blockId:b.id,startedAt:now,deadline:now+b.remainingMs};armSessionAudio();save();renderBlocks();renderTimer();renderStats();
 }
-function completeBlock(id){const b=getDay().blocks.find(x=>x.id===id);if(!b||!guardBlockFeedback())return;freezeWorkedSchedule(getDay());freezeBlockSlot(b);const wasDone=b.done;if(runningFor(b))pauseTimer(true);if(wasDone){b.done=false;b.completedAt=null;b.completionFeedback=null;b.feedbackRun=null;b.remainingMs=b.minutes*60000;toast('Block reopened. The countdown is reset; logged time is kept.');}else{finishBlock(state,b);toast(b.type==='break'?'Break completed.':`Completed: ${b.title}`);}save();renderBlocks();renderTimer();renderStats();}
-async function restartBlock(){const b=getSelected(),workspace=state,day=currentDate;if(!b||!guardBlockFeedback()||!guardBreakFlow())return;const ok=await confirmAction('Restart this block?',`The countdown will return to ${b.minutes} minutes. Previously logged time is kept. The block will be marked unfinished.`,'Restart');if(!ok||state!==workspace||day!==currentDate||!guardBlockFeedback()||!guardBreakFlow())return;if(runningFor(b))pauseTimer(true);if(!guardBlockFeedback()||!guardBreakFlow())return;b.done=false;b.completedAt=null;b.completionFeedback=null;b.feedbackRun=null;b.remainingMs=b.minutes*60000;save();renderBlocks();renderTimer();renderStats();toast('Countdown restarted. Logged time retained.');}
+function completeBlock(id){const b=getDay().blocks.find(x=>x.id===id);if(!b||!guardBlockFeedback())return;freezeWorkedSchedule(getDay());freezeBlockSlot(b);const wasDone=b.done;if(runningFor(b))pauseTimer(true);if(wasDone){b.done=false;b.completedAt=null;b.completionFeedback=null;b.feedbackRun=null;b.goalRunStartMs=b.trackedMs;b.remainingMs=b.minutes*60000;toast('Block reopened. The countdown is reset; logged time is kept.');}else{finishBlock(state,b);toast(b.type==='break'?'Break completed.':`Completed: ${b.title}`);}save();renderBlocks();renderTimer();renderStats();}
+async function restartBlock(){const b=getSelected(),workspace=state,day=currentDate;if(!b||!guardBlockFeedback()||!guardBreakFlow())return;const ok=await confirmAction('Restart this block?',`The countdown will return to ${b.minutes} minutes. Previously logged time is kept. The block will be marked unfinished.`,'Restart');if(!ok||state!==workspace||day!==currentDate||!guardBlockFeedback()||!guardBreakFlow())return;if(runningFor(b))pauseTimer(true);if(!guardBlockFeedback()||!guardBreakFlow())return;b.done=false;b.completedAt=null;b.completionFeedback=null;b.feedbackRun=null;b.goalRunStartMs=b.trackedMs;b.remainingMs=b.minutes*60000;save();renderBlocks();renderTimer();renderStats();toast('Countdown restarted. Logged time retained.');}
 function openBlock(id=null){
  if(!guardBlockFeedback())return;
  const grouped=id&&getDay().blocks.find(b=>b.id===id);if(grouped?.activityId&&window.Metron){window.Metron.openActivity(grouped.activityId);return;}
@@ -2693,7 +2838,7 @@ function bindDesignFive(){
    d.timelineStart=e.target.value;save();renderBlocks();renderTimer();
  });
  document.querySelectorAll('[data-rhythm]').forEach(button=>button.addEventListener('click',()=>{openLibrary();chooseSequencePreset(button.dataset.rhythm);}));
- $('libraryShortcut').addEventListener('click',()=>jumpToDaily('.blocks-card','addBlock'));
+ $('libraryShortcut').addEventListener('click',()=>setView('plan'));
  $('calendarShortcut').addEventListener('click',()=>jumpToDaily('.rhythm-card','calendarMonthView'));
  $('handoverShortcut').addEventListener('click',()=>jumpToDaily('#deliverableCard','deliverable'));
  $('wrapShortcut').addEventListener('click',()=>jumpToDaily('.handover-card','nextAction'));
@@ -2794,6 +2939,7 @@ function renderExtraHabitChips(){
  target.innerHTML=state.routine.dashboardHabits.map(h=>`<label class="prep-chip extra-habit"><input type="checkbox" data-quick-habit="${h.id}" ${checked.has(h.id)?'checked':''}><span>${escapeHtml(h.text)}</span></label>`).join('');
 }
 function renderPriorities(){
+ if(window.MetronGoals){window.MetronGoals.changed();return;}
  $('priorityList').innerHTML=(getDay().priorities||[]).map(item=>`<li class="${item.done?'priority-done':''}"><label><input type="checkbox" data-priority-check="${item.id}" ${item.done?'checked':''}><span>${escapeHtml(item.text)}</span></label><button class="icon-btn" data-remove-priority="${item.id}" aria-label="Remove priority: ${escapeHtml(item.text)}" title="Remove priority">${icon('x')}</button></li>`).join('');
 }
 function renderSageDashboard(){
@@ -2862,9 +3008,6 @@ function bindSage(){
   state.routine.dashboardHabits=state.routine.dashboardHabits.filter(x=>x.id!==id);save();renderManageHabits();renderExtraHabitChips();
  });
  $('extraHabitChips').addEventListener('change',e=>{if(!e.target.matches('[data-quick-habit]'))return;const set=new Set(getDay().quickChecks||[]),id=e.target.dataset.quickHabit;if(e.target.checked)set.add(id);else set.delete(id);getDay().quickChecks=[...set];save();});
- $('priorityForm').addEventListener('submit',e=>{e.preventDefault();const text=$('priorityInput').value.trim();if(!text)return;const d=getDay();d.priorities||=[];if(d.priorities.length>=50){toast('There are 50 priorities on this day. Remove or finish one before adding more.');return;}d.priorities.push({id:uid(),text:text.slice(0,300),done:false});$('priorityInput').value='';save();renderPriorities();});
- $('priorityList').addEventListener('change',e=>{const id=e.target.dataset.priorityCheck;if(!id)return;const p=getDay().priorities?.find(x=>x.id===id);if(p){p.done=e.target.checked;save();renderPriorities();}});
- $('priorityList').addEventListener('click',async e=>{const button=e.target.closest('[data-remove-priority]');if(!button)return;const p=getDay().priorities?.find(x=>x.id===button.dataset.removePriority);if(p&&await confirmAction('Remove this priority?',p.text,'Remove')){getDay().priorities=getDay().priorities.filter(x=>x.id!==p.id);save();renderPriorities();}});
  $('parkInput').addEventListener('input',e=>{state.ui.captureDraft=e.target.value.slice(0,500);save();});
  document.querySelectorAll('[data-capture-tag]').forEach(button=>button.addEventListener('click',()=>{captureTag=button.dataset.captureTag;document.querySelectorAll('[data-capture-tag]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));}));
  $('showSavedIdeas').addEventListener('click',()=>{$('capturedNotes').open=!$('capturedNotes').open;});
@@ -3243,7 +3386,7 @@ bindHabits();bindUpgrades();bindDesignFive();bindSage();bindRefinements();getDay
 // remain local until explicitly saved; a remote read never closes an active editor.
 ThesisCloud.attach({
  notify:toast,
- canApply:()=>!systemDirty&&!window.MetronCompletionFeedback?.hasDraft?.()&&!window.MetronBreakControls?.hasDraft?.()&&!window.MetronFocusReturn?.hasDraft?.()&&!document.querySelector('dialog[open]:not(#completionFeedbackDialog):not(#designFocusDialog):not(#readinessDialog):not(#breakReasonDialog):not(#focusReturnDialog)')&&!document.activeElement?.closest('input,textarea,select,[contenteditable="true"]'),
+ canApply:()=>!systemDirty&&!window.MetronGoals?.hasDraft?.()&&!window.MetronCompletionFeedback?.hasDraft?.()&&!window.MetronBreakControls?.hasDraft?.()&&!window.MetronFocusReturn?.hasDraft?.()&&!document.querySelector('dialog[open]:not(#completionFeedbackDialog):not(#designFocusDialog):not(#readinessDialog):not(#breakReasonDialog):not(#focusReturnDialog)')&&!document.activeElement?.closest('input,textarea,select,[contenteditable="true"]'),
  lock:()=>{cancelScheduledEndSound();clearSessionNotice();window.Metron?.lock();window.MetronAI?.lock();window.MetronCompletionFeedback?.lock();window.MetronBreakControls?.lock();window.MetronFocusReturn?.lock();},
  apply:raw=>{
   const localAlarm=activeAlarmInfo();
@@ -3257,7 +3400,7 @@ ThesisCloud.attach({
   if(!newAlarm)clearSessionNotice();
   getDay();
   if(currentView==='weekly')renderWeekly();else if(currentView==='system')renderSystem();else renderDaily();
-  renderTimer();tickEntryUI();renderWorkspaceNotice();syncSessionAlarm();renderSoundControls();window.Metron?.refresh();window.MetronFriends?.changed();window.MetronCompletionFeedback?.changed();window.MetronBreakControls?.changed();window.MetronFocusReturn?.changed();
+  renderTimer();tickEntryUI();renderWorkspaceNotice();syncSessionAlarm();renderSoundControls();window.MetronGoals?.changed();window.Metron?.refresh();window.MetronFriends?.changed();window.MetronCompletionFeedback?.changed();window.MetronBreakControls?.changed();window.MetronFocusReturn?.changed();
   return state;
  }
 });
@@ -3486,7 +3629,7 @@ ThesisCloud.attach({
  const load = () => {
   if (window.MetronUX || document.getElementById('metronClarityScript')) return;
   const script = document.createElement('script'); script.id = 'metronClarityScript';
-  script.src = new URL('clarity.js?v=20261207.6', base).href;
+  script.src = new URL('clarity.js?v=20261210.1', base).href;
   script.onerror = () => console.warn('Metron: the simplified layout could not load; the original controls remain available.');
   document.body.append(script);
  };
@@ -3845,6 +3988,200 @@ ThesisCloud.attach({
 
 </script>
 <script>
+/* Daily goals are a user's checklist. Selecting a planning date never changes
+   the active timer date; all saved edits use the workspace transaction helpers. */
+(() => {
+  'use strict';
+  if (window.MetronGoals || !document.getElementById('dailyGoalsPanel')) return;
+  const $g = id => document.getElementById(id), E = escapeHtml;
+  const drafts = new Map();
+  let selectedDate = currentDate, frame = 0, signature = '';
+  const draftFor = date => {
+    if (!drafts.has(date)) drafts.set(date, { add: '', editId: '', editText: '', editBaseline: '' });
+    return drafts.get(date);
+  };
+
+  function timeLabel(ms) {
+    if (!(ms > 0)) return '0m';
+    if (ms < 1000) return '<1s';
+    const seconds = Math.round(ms / 1000), hours = Math.floor(seconds / 3600);
+    const mins = Math.floor(seconds % 3600 / 60), secs = seconds % 60;
+    return [hours ? hours + 'h' : '', mins ? mins + 'm' : '', secs ? secs + 's' : ''].filter(Boolean).join(' ');
+  }
+
+  function captureDraft() {
+    const draft = draftFor(selectedDate);
+    draft.add = $g('priorityInput').value;
+    if (draft.editId && $g('goalEditText')) draft.editText = $g('goalEditText').value;
+  }
+
+  function hasDraft() {
+    captureDraft();
+    return [...drafts.values()].some(d => d.add.trim() || d.editId && d.editText !== d.editBaseline);
+  }
+
+  function message(text = '', recovery = false) {
+    $g('goalPlanError').textContent = text;
+    $g('goalPlanError').hidden = !text;
+    $g('goalPlanRecovery').hidden = !recovery;
+  }
+
+  function removedGoals(choices) {
+    const active = new Set(choices.map(g => g.id)), removed = new Map();
+    for (const session of state.days[selectedDate]?.goalSessions || []) {
+      for (const goal of session.goals || []) {
+        if (active.has(goal.id) || !(goal.ms > 0)) continue;
+        const old = removed.get(goal.id) || { id: goal.id, text: goal.text, trackedMs: 0 };
+        old.trackedMs += goal.ms;
+        old.text = goal.text;
+        removed.set(goal.id, old);
+      }
+    }
+    return [...removed.values()];
+  }
+
+  function render(force = false) {
+    const choices = goalChoices(selectedDate), draft = draftFor(selectedDate), removed = removedGoals(choices);
+    const today = dateKey(), tomorrow = shiftDate(today, 1);
+    const relative = selectedDate === today ? 'Today’s goals' : selectedDate === tomorrow ? 'Tomorrow’s goals' : 'Your goals';
+    $g('goalPlanHeading').textContent = relative;
+    $g('goalPlanDayLabel').textContent = prettyDate(selectedDate, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    if (document.activeElement !== $g('goalPlanDate')) $g('goalPlanDate').value = selectedDate;
+    $g('goalToday').setAttribute('aria-pressed', String(selectedDate === today));
+    $g('goalTomorrow').setAttribute('aria-pressed', String(selectedDate === tomorrow));
+    const finished = choices.filter(g => g.done).length;
+    $g('goalPlanCount').textContent = choices.length ? `${finished} of ${choices.length} completed` : '0 goals';
+    const total = [...choices, ...removed].reduce((sum, goal) => sum + goal.trackedMs, 0);
+    $g('goalPlanTime').textContent = `${timeLabel(total)} on goals`;
+    $g('goalPlanEmpty').hidden = choices.length > 0;
+    $g('goalAddButton').disabled = choices.length >= 50;
+    $g('priorityInput').placeholder = choices.length >= 50 ? '50 goals on this day' : 'e.g. Finish the introduction draft';
+    const nextSignature = JSON.stringify([selectedDate, choices, removed, draft.editId]);
+    if (force || nextSignature !== signature) {
+      captureDraft();
+      signature = nextSignature;
+      const focused = document.activeElement?.closest('[data-goal-id]');
+      const focusedId = focused?.dataset.goalId;
+      const focusedAction = document.activeElement?.hasAttribute('data-priority-check') ? 'check'
+        : document.activeElement?.hasAttribute('data-edit-goal') ? 'edit' : '';
+      $g('priorityList').innerHTML = choices.map(goal => {
+        if (goal.id === draft.editId) return `<li class="goal-item goal-editing" data-goal-id="${E(goal.id)}"><form id="goalEditForm" class="goal-edit-form"><label class="sr-only" for="goalEditText">Edit goal</label><input id="goalEditText" maxlength="300" required type="text" autocomplete="off"><div><button type="submit" class="btn primary">Save</button><button type="button" class="btn" id="goalEditCancel">Cancel</button></div></form></li>`;
+        return `<li class="goal-item ${goal.done ? 'priority-done' : ''}" data-goal-id="${E(goal.id)}"><label><input type="checkbox" data-priority-check="${E(goal.id)}" ${goal.done ? 'checked' : ''} aria-label="Mark ${E(goal.text)} as ${goal.done ? 'incomplete' : 'complete'}"><span>${E(goal.text)}</span></label><span class="goal-tracked-time" aria-label="${E(timeLabel(goal.trackedMs))} of recorded focus">${E(timeLabel(goal.trackedMs))}</span><div class="goal-row-actions"><button type="button" class="icon-btn" data-edit-goal="${E(goal.id)}" aria-label="Edit goal: ${E(goal.text)}" title="Edit goal">${icon('edit')}</button><button type="button" class="icon-btn" data-remove-priority="${E(goal.id)}" aria-label="Remove goal: ${E(goal.text)}" title="Remove goal">${icon('x')}</button></div></li>`;
+      }).join('');
+      if ($g('goalEditText')) $g('goalEditText').value = draft.editText;
+      if (focusedId && focusedAction) {
+        const attr = focusedAction === 'check' ? 'data-priority-check' : 'data-edit-goal';
+        [...$g('priorityList').querySelectorAll(`[${attr}]`)].find(n => n.getAttribute(attr) === focusedId)?.focus({ preventScroll: true });
+      }
+      $g('goalRemovedList').innerHTML = removed.map(goal => `<li><span>${E(goal.text)}</span><span>${E(timeLabel(goal.trackedMs))}</span></li>`).join('');
+      $g('goalRemovedHistory').hidden = !removed.length;
+    }
+  }
+
+  function changed() {
+    if (frame) return;
+    frame = requestAnimationFrame(() => { frame = 0; render(); });
+  }
+
+  function selectDate(date) {
+    if (!validDate(date)) { $g('goalPlanDate').value = selectedDate; message('Choose a valid date.'); return false; }
+    captureDraft();
+    selectedDate = date;
+    $g('priorityInput').value = draftFor(date).add;
+    // The old day's editor must not overwrite this day's draft during render.
+    $g('priorityList').replaceChildren();
+    signature = '';
+    message();
+    render(true);
+    return true;
+  }
+
+  function saved(result) {
+    if (!result.ok) { message(result.message || 'This goal could not be saved. Please try again.', true); return false; }
+    message();
+    return true;
+  }
+
+  $g('priorityForm').addEventListener('submit', event => {
+    event.preventDefault();
+    captureDraft();
+    const draft = draftFor(selectedDate), text = draft.add.trim();
+    if (!text) { $g('priorityInput').focus(); return; }
+    if (!saved(saveGoal(selectedDate, { text }))) return;
+    draft.add = '';
+    $g('priorityInput').value = '';
+    render(true);
+    $g('priorityInput').focus();
+  });
+  $g('priorityInput').addEventListener('input', captureDraft);
+  $g('goalToday').addEventListener('click', () => selectDate(dateKey()));
+  $g('goalTomorrow').addEventListener('click', () => selectDate(shiftDate(dateKey(), 1)));
+  $g('goalPlanDate').addEventListener('change', event => selectDate(event.target.value));
+  $g('goalPlanRecovery').addEventListener('click', () => $g('cloudOpen')?.click());
+
+  $g('priorityList').addEventListener('change', event => {
+    const id = event.target.dataset.priorityCheck;
+    if (!id) return;
+    const ok = saved(saveGoal(selectedDate, { id, done: event.target.checked }));
+    render(true);
+    if (!ok) return;
+  });
+  $g('priorityList').addEventListener('input', captureDraft);
+  $g('priorityList').addEventListener('submit', event => {
+    if (event.target.id !== 'goalEditForm') return;
+    event.preventDefault();
+    captureDraft();
+    const draft = draftFor(selectedDate);
+    if (!draft.editId || !draft.editText.trim()) return;
+    if (!saved(saveGoal(selectedDate, { id: draft.editId, text: draft.editText }))) return;
+    draft.editId = ''; draft.editText = ''; draft.editBaseline = '';
+    render(true);
+    $g('priorityInput').focus();
+  });
+  $g('priorityList').addEventListener('click', async event => {
+    const button = event.target.closest('button');
+    if (!button) return;
+    const draft = draftFor(selectedDate);
+    if (button.id === 'goalEditCancel') {
+      draft.editId = ''; draft.editText = ''; draft.editBaseline = ''; message(); render(true); return;
+    }
+    const edit = button.dataset.editGoal;
+    if (edit) {
+      captureDraft();
+      if (draft.editId && draft.editText !== draft.editBaseline) {
+        message('Save or cancel the goal you are editing before opening another.');
+        $g('goalEditText')?.focus();
+        return;
+      }
+      const goal = goalChoices(selectedDate).find(g => g.id === edit);
+      if (!goal) return;
+      draft.editId = goal.id; draft.editText = goal.text; draft.editBaseline = goal.text;
+      $g('goalEditForm')?.remove();
+      message(); render(true); $g('goalEditText')?.focus(); return;
+    }
+    const id = button.dataset.removePriority;
+    if (!id) return;
+    const date = selectedDate, owner = state, goal = goalChoices(date).find(g => g.id === id);
+    if (!goal) return;
+    const question = goal.trackedMs > 0 ? `${goal.text}\nIts recorded focus time will stay in this day's history.` : goal.text;
+    if (!await confirmAction('Remove this goal?', question, 'Remove')) return;
+    if (owner !== state || date !== selectedDate) { message('The workspace changed. Review the goal and try again.'); return; }
+    if (saved(removeGoal(date, id))) { render(true); $g('priorityInput').focus(); }
+  });
+  $g('notesGoalsLink')?.addEventListener('click', () => { selectDate(currentDate); setView('plan'); $g('priorityInput').focus(); });
+  $g('minimalPlanDetails')?.addEventListener('click', () => {
+    const schedule = $g('goalSchedule');
+    if (!schedule) return;
+    schedule.open = true;
+    requestAnimationFrame(() => schedule.scrollIntoView({ behavior: 'auto', block: 'start' }));
+  });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) changed(); });
+  window.MetronGoals = { render, changed, hasDraft, selectDate, get selectedDate() { return selectedDate; } };
+  render(true);
+})();
+
+</script>
+<script>
 /* A required, local check-in for each newly completed focus interval.
    The workspace owns completion markers and start guards. This view never
    starts a timer, invents tracked time, or enables optional learning. */
@@ -3877,10 +4214,42 @@ ThesisCloud.attach({
     if (view?.noteOpen && $('completionFeedbackNote')) view.noteDraft = $('completionFeedbackNote').value;
   }
 
+  function captureGoals() {
+    if (!view || !$('completionFeedbackGoalList')) return;
+    view.goalDraft = [...dialog.querySelectorAll('[data-completion-goal]:checked')].map(input => input.dataset.completionGoal);
+  }
+
+  function sameGoals(a, b) {
+    return a.length === b.length && a.every(id => b.includes(id));
+  }
+
+  function goalTime(ms) {
+    if (!(ms > 0)) return '0m';
+    if (ms < 1) return '<0.001s';
+    const seconds = Math.round(ms) / 1000;
+    const hours = Math.floor(seconds / 3600), minutes = Math.floor(seconds % 3600 / 60);
+    const rest = Number((seconds % 60).toFixed(3));
+    return [hours ? `${hours}h` : '', minutes ? `${minutes}m` : '', rest ? `${rest}s` : ''].filter(Boolean).join(' ');
+  }
+
+  function goalSummary() {
+    if (!view || !$('completionFeedbackGoalSummary')) return;
+    const count = view.goalDraft.length, total = view.goalTotalMs;
+    let message = 'No goals for this day yet. Add them in Plan before your next block.';
+    if (view.goals.length) {
+      if (!(total > 0)) message = 'No recorded focus time for this block. You can still save how it felt.';
+      else if (!count) message = `${goalTime(total)} of recorded focus. Select the goals you worked on, or leave this blank.`;
+      else if (count === 1) message = `${goalTime(total)} will be added to this goal.`;
+      else message = `${goalTime(total)} ÷ ${count} goals = ${goalTime(total / count)} each.`;
+    }
+    $('completionFeedbackGoalSummary').textContent = message;
+  }
+
   function hasDraft() {
     if (!view || view.owner !== state) return false;
     captureNote();
-    return view.noteOpen && view.noteDraft !== view.noteBaseline;
+    captureGoals();
+    return (view.noteOpen && view.noteDraft !== view.noteBaseline) || !sameGoals(view.goalDraft, view.goalBaseline);
   }
 
   function close() {
@@ -3891,13 +4260,24 @@ ThesisCloud.attach({
   function render(item) {
     const learning = state.assistant?.consent?.enabled === true;
     const note = existingNote(item);
-    view = { owner: state, ...item, noteOpen: false, noteBaseline: note, noteDraft: note };
+    const goals = goalChoices(item.date), goalInfo = goalFeedbackInfo(item);
+    const selected = goalInfo.selectedIds.filter(id => goals.some(goal => goal.id === id));
+    view = { owner: state, ...item, noteOpen: false, noteBaseline: note, noteDraft: note,
+      goals, goalTotalMs: goalInfo.totalMs, goalBaseline: [...selected], goalDraft: [...selected] };
     dialog.innerHTML = `<div class="completion-feedback-shell">
       <span class="completion-feedback-eyebrow">${icon('check-badge')} BLOCK COMPLETE</span>
-      <h2 id="completionFeedbackTitle">How did it feel?</h2>
+      <h2 id="completionFeedbackTitle" tabindex="-1">How did it feel?</h2>
       <p class="completion-feedback-block">${escapeHtml(item.block.title)}</p>
       <p class="completion-feedback-date">${escapeHtml(prettyDate(item.date, { weekday: 'short', day: 'numeric', month: 'short' }))}</p>
-      <p id="completionFeedbackHint">Choose one answer to continue.</p>
+      <p id="completionFeedbackHint">${goals.length && goalInfo.totalMs > 0 ? 'Select what you worked on, then choose how it felt to save.' : 'Choose one answer to continue.'}</p>
+      <fieldset id="completionFeedbackGoals" class="completion-feedback-goals" aria-describedby="completionFeedbackGoalSummary completionFeedbackGoalHint">
+        <legend>What did you work on? <span>Optional</span></legend>
+        <div id="completionFeedbackGoalList" class="completion-feedback-goal-list">
+          ${goals.map(goal => `<label class="completion-feedback-goal"><input type="checkbox" data-completion-goal="${escapeHtml(goal.id)}" ${selected.includes(goal.id) ? 'checked' : ''} ${goalInfo.totalMs > 0 ? '' : 'disabled'}/><span class="completion-feedback-goal-text">${escapeHtml(goal.text)}${goal.done ? '<small>Completed</small>' : ''}</span></label>`).join('')}
+        </div>
+        <p id="completionFeedbackGoalSummary" class="completion-feedback-goal-summary" aria-live="polite" aria-atomic="true"></p>
+        <p id="completionFeedbackGoalHint" class="completion-feedback-goal-hint" ${goals.length && goalInfo.totalMs > 0 ? '' : 'hidden'}>Time is shared equally between selected goals. Tick goals off in Plan when they are finished.</p>
+      </fieldset>
       <div id="completionFeedbackNotePanel" class="completion-feedback-note-panel" hidden>
         <label for="completionFeedbackNote">Other — optional</label>
         <textarea id="completionFeedbackNote" maxlength="${FEEDBACK_NOTE_LIMIT}" rows="3" aria-describedby="completionFeedbackNoteHint" placeholder="Anything else you would like to remember."></textarea>
@@ -3912,6 +4292,7 @@ ThesisCloud.attach({
       <button type="button" id="completionFeedbackRecovery" class="btn" hidden>Local saving &amp; recovery</button>
     </div>`;
     $('completionFeedbackNote').value = note;
+    goalSummary();
   }
 
   function openNote() {
@@ -3926,10 +4307,11 @@ ThesisCloud.attach({
 
   function openPending() {
     if (ThesisCloud.locked) { close(); return false; }
-    // A missed-break choice comes before this rating. Keep an existing note
-    // draft and its owner so suspending the dialog never discards typed text.
+    // A missed-break choice comes before this rating. Keep both drafts and
+    // their owner so suspending the dialog does not discard the user's work.
     if (focusReturnInfo()?.needsPrompt) {
       captureNote();
+      captureGoals();
       if (dialog.open) dialog.close();
       return false;
     }
@@ -3939,7 +4321,10 @@ ThesisCloud.attach({
     // Recovery stays reachable if saving failed or another tab has a conflict.
     if (!dialog.open && !$('cloudDialog')?.open) {
       dialog.showModal();
-      dialog.querySelector('[data-completion-rating]')?.focus();
+      // Start before the optional checklist. A focused rating could submit on
+      // Enter before keyboard users have reached their goals, or scroll past it.
+      $('completionFeedbackTitle')?.focus({ preventScroll: true });
+      dialog.scrollTop = 0;
     }
     return true;
   }
@@ -3982,10 +4367,25 @@ ThesisCloud.attach({
       return;
     }
     saving = true;
-    const owner = state, oldMarker = item.block.completionFeedback, oldAssistant = state.assistant;
+    const owner = state, day = state.days[item.date], oldMarker = item.block.completionFeedback, oldAssistant = state.assistant;
+    const oldSessions = day.goalSessions;
+    let applied = false;
+    const rollback = () => {
+      if (owner !== state || !applied) return;
+      item.block.completionFeedback = oldMarker;
+      state.assistant = oldAssistant;
+      if (oldSessions === undefined) delete day.goalSessions;
+      else day.goalSessions = oldSessions;
+      // The recovery buffer must contain the same pending answer and ledger.
+      try { ThesisCloud.queue(state); } catch (_) {}
+    };
     captureNote();
+    captureGoals();
     const note = feedbackNote(view.noteDraft);
     try {
+      const session = buildGoalSession(item, view.goalDraft);
+      const sessions = oldSessions || [], sessionIndex = sessions.findIndex(record => record.token === session.token);
+      const nextSessions = sessionIndex < 0 ? [...sessions, session] : sessions.map((record, index) => index === sessionIndex ? session : record);
       let nextAssistant = oldAssistant;
       // An old completion can be acknowledged without extending learning retention.
       if (oldAssistant?.consent?.enabled && item.date <= dateKey() && P.age(item.date, dateKey()) <= P.CFG.retentionDays) {
@@ -3999,25 +4399,22 @@ ThesisCloud.attach({
       }
       item.block.completionFeedback = { ...oldMarker, rating, note, answeredAt: Date.now() };
       state.assistant = nextAssistant;
+      day.goalSessions = nextSessions;
+      applied = true;
       save();
       if (owner !== state || !storageOK || ThesisCloud.pending || ThesisCloud.locked) {
-        if (owner === state) {
-          item.block.completionFeedback = oldMarker;
-          state.assistant = oldAssistant;
-          // Keep the adapter's recovery/export buffer consistent with the pending
-          // workspace too; it may have cloned an answer before a failed write.
-          ThesisCloud.queue(state);
-        }
+        rollback();
         error('Your answer was not saved. Review local saving, then choose your answer again.');
         return;
       }
       close();
       window.MetronAI?.changed();
+      window.MetronGoals?.changed();
       window.MetronFocusReturn?.changed();
       toast('Feedback saved. Choose your next block when you are ready.');
       openPending();
     } catch (e) {
-      if (owner === state) { item.block.completionFeedback = oldMarker; state.assistant = oldAssistant; }
+      rollback();
       error(e.message || 'Your answer could not be saved. Please try again.');
     } finally { saving = false; }
   }
@@ -4030,6 +4427,9 @@ ThesisCloud.attach({
     else if (button.id === 'completionFeedbackRecovery') $('cloudOpen')?.click();
   });
   dialog.addEventListener('input', event => { if (event.target.id === 'completionFeedbackNote') captureNote(); });
+  dialog.addEventListener('change', event => {
+    if (event.target.matches('[data-completion-goal]')) { captureGoals(); goalSummary(); }
+  });
   dialog.addEventListener('cancel', event => event.preventDefault());
   dialog.addEventListener('close', changed);
   // A completion found while the page was hidden must surface on return.
@@ -5952,12 +6352,12 @@ window.MetronFirebaseConfig = Object.freeze({
 })();
 
 </script><script>
-/* Metron Clarity: calendar-first planning and a short, optional starting routine.
+/* Metron Clarity: daily goals and optional scheduling and a short, optional starting routine.
    Presentation only: reuses the existing workspace, timer, editors and local store. */
 (() => {
   'use strict';
   if (window.MetronUX || !window.Metron) return;
-  const VERSION = '2026.12.07-break-time.1';
+  const VERSION = '2026.12.10-daily-goals.1';
   const byId = id => document.getElementById(id);
   const E = escapeHtml;
   let frame = 0, signature = '', scrollDay = '', inspected = null, routineContext = null;
@@ -5978,7 +6378,9 @@ window.MetronFirebaseConfig = Object.freeze({
   while (plan.firstChild) legacy.append(plan.firstChild);
   plan.append(legacy);
   const home = make('div', 'ux-plan');
-  home.innerHTML = `<header class="ux-heading"><div><p class="ux-eyebrow">PLAN</p><h1>Just the next few hours.</h1><p>Choose a starting point. Add more when you know what comes next.</p></div></header>
+  home.innerHTML = `<header class="ux-heading"><div><p class="ux-eyebrow">PLAN</p><h1>Make a little room for progress.</h1><p>Set your goals for today or tomorrow. Take them one block at a time.</p></div></header>
+    <div id="uxGoalsMount"></div>
+    <details class="goal-schedule" id="goalSchedule"><summary><span>Focus schedule</span><span class="goal-schedule-date" id="goalScheduleDate"></span><span class="goal-schedule-toggle">Work blocks &amp; breaks</span></summary><div class="goal-schedule-body">
     <div id="uxQuickPlanMount"></div>
     <section class="ux-calendar" aria-labelledby="uxCalendarDate">
       <div class="ux-calendar-head"><div><h2 id="uxCalendarDate"></h2><span id="uxCalendarSummary" class="ux-muted"></span></div>
@@ -5990,8 +6392,10 @@ window.MetronFirebaseConfig = Object.freeze({
       </div>
       <div class="ux-calendar-bottom"><span class="ux-legend"><i class="work"></i> Work <i class="rest"></i> Break <i class="life"></i> Life</span>${button('uxNow', 'Go to now', 'text-btn')}<span class="ux-muted">Planned time · timers start only when you choose.</span></div>
     </section>
-    <details class="ux-more"><summary>More planning tools</summary><div class="ux-tool-row">${button('uxAI', 'Full-day planner')}${button('uxRhythm', 'All rhythms & templates')}${button('uxDetailed', 'Edit individual intervals')}${button('uxTimeGuide', 'Daily time guide')}${button('uxSaveDefault', 'Save as default plan')}${button('uxManualLog', 'Log untimed work')}${button('uxHabitsRoute', 'Starting routine')}${button('uxNotesRoute', 'Notes & next steps')}</div></details>`;
+    <details class="ux-more"><summary>More planning tools</summary><div class="ux-tool-row">${button('uxAI', 'Full-day planner')}${button('uxRhythm', 'All rhythms & templates')}${button('uxDetailed', 'Edit individual intervals')}${button('uxTimeGuide', 'Daily time guide')}${button('uxSaveDefault', 'Save as default plan')}${button('uxManualLog', 'Log untimed work')}${button('uxHabitsRoute', 'Starting routine')}${button('uxNotesRoute', 'Notes & next steps')}</div></details></div></details>`;
   plan.prepend(home);
+  move('dailyGoalsPanel', byId('uxGoalsMount'));
+  window.MetronGoals?.changed();
   window.MetronQuickPlan?.mount(byId('uxQuickPlanMount'));
   byId('uxPrevDay').setAttribute('aria-label', 'Previous day'); byId('uxNextDay').setAttribute('aria-label', 'Next day');
   const detailed = modal('uxDetailedDialog', 'Individual intervals', '<div class="ux-dialog-body" id="uxDetailedMount"></div>');
@@ -6085,6 +6489,7 @@ window.MetronFirebaseConfig = Object.freeze({
     const items = entries(), d = getDay();
     const sig = JSON.stringify([currentDate, d.selectedId, state.timer?.blockId, items.map(x => [x.id, x.title, x.start, x.end, x.category, x.rhythm, x.pending, x.blocks.map(b => [b.id, b.done, b.remainingMs])])]);
     byId('uxCalendarDate').textContent = dayLabel();
+    byId('goalScheduleDate').textContent = dayLabel();
     if (document.activeElement !== byId('uxDate')) byId('uxDate').value = currentDate;
     byId('uxToday').disabled = currentDate === dateKey(); byId('uxNow').hidden = currentDate !== dateKey();
     const focus = d.blocks.filter(b => FOCUS_TYPES.has(b.type)).reduce((n, b) => n + b.minutes * 60000, 0) + replannedFocusTime(d);
