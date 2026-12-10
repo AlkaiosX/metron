@@ -134,6 +134,21 @@
     const item = pending();
     if (!item) { close(); return false; }
     if (!view || view.owner !== state || !same(view, item)) render(item);
+    else {
+      // Confirmed work after the bell can extend this same completion while
+      // its dialog is suspended. Refresh the allocation, preserving both drafts.
+      const info = goalFeedbackInfo(item);
+      if (view.goalTotalMs !== info.totalMs) {
+        captureNote(); captureGoals();
+        view.block = item.block;
+        view.goalTotalMs = info.totalMs;
+        dialog.querySelectorAll('[data-completion-goal]').forEach(input => { input.disabled = !(info.totalMs > 0); });
+        $('completionFeedbackHint').textContent = view.goals.length && info.totalMs > 0
+          ? 'Select what you worked on, then choose how it felt to save.' : 'Choose one answer to continue.';
+        $('completionFeedbackGoalHint').hidden = !(view.goals.length && info.totalMs > 0);
+        goalSummary();
+      }
+    }
     // Recovery stays reachable if saving failed or another tab has a conflict.
     if (!dialog.open && !$('cloudDialog')?.open) {
       dialog.showModal();

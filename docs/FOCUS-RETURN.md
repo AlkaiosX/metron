@@ -1,6 +1,6 @@
-# Recovering a break after the focus bell
+# Choosing break or work after the focus bell
 
-Release **20261207.7**.
+Release **20261210.2** adds explicit work credit to the original return flow.
 
 ## Interaction
 
@@ -19,16 +19,19 @@ in other applications.
 | Exactly 5 minutes | Next block | Finish the break without starting a zero-length timer |
 | 3 minutes | Take the full break | Record 3 extra minutes, then start a full 5-minute break |
 | 10 minutes | Take the full break | Record 10 extra minutes, then start a full 5-minute break |
-| Any prompted interval | Don't count this time as a break | Add no time and leave the next timer stopped |
+| 10 minutes | Count as work | Add 10 minutes to focus; keep the complete 5-minute break available and all timers stopped |
+| Any prompted interval | Don't count this time | Add no time and leave the next timer stopped |
 
 The usual **How did it feel?** work check-in remains required. The return choice
-is shown first; the approved break or next focus timer starts after that check-in.
-An existing note draft is preserved when its dialog is temporarily hidden.
+is shown first. For break choices, the approved break or next focus timer starts
+after that check-in. **Count as work** records the interval without approving a
+timer start: after feedback, the user chooses the next timer. Existing note and
+goal-selection drafts are preserved when the dialog is temporarily hidden.
 Neither opening a dialog nor returning to a tab starts a new timer without a
 previous explicit choice. Escape does not silently confirm or discard a choice.
 
 The interval ends at the **first interaction**, not the eventual answer. Time
-spent reading either dialog is not charged to the break. Natural expiry uses the
+spent reading either dialog is charged to neither work nor break. Natural expiry uses the
 saved timer deadline, including when the page's visual update was delayed. The
 feature follows the timer even when its sound is muted; it cannot establish
 whether an audible bell was heard while the device was asleep.
@@ -41,7 +44,8 @@ Break time never contributes to focus or Friends focus/show-up totals. Movable
 future blocks shift for additional time using the existing break accounting.
 Pinned commitments retain their anchors; overlaps are reported.
 
-With no following scheduled rest, confirmed elapsed time becomes an extra break.
+With no following scheduled rest, the break choice records an extra break; the
+work choice still records focused work.
 With no next focus block, it is recorded without starting another timer. If the
 calendar day changed, the app records the interval without resuming yesterday's
 plan. Additional time crossing midnight is split between local calendar dates,
@@ -58,6 +62,41 @@ continuation save together; a failed save rolls the transition back. A stale
 answer cannot record the same interval again. The next timer is validated against
 the original day and plan before it starts. A newer active timer is preserved.
 
+## Explicit work credit
+
+The app never assumes that unobserved time was work. **Count as work** is the
+user's explicit confirmation that they kept working after the bell. It records
+the entire frozen interval exactly once, without consuming any scheduled rest.
+
+- Confirmed work is saved in an independent daily `workLog`, with interval
+  timestamps, event and completion IDs, and a source block title snapshot.
+  Duration is derived from the timestamps. Repeated events cannot add it twice.
+- The source block's `trackedMs` remains timer-observed work. Daily focus and
+  show-up totals add the work log once; break totals stay unchanged. Optional
+  Friends sharing receives the increased aggregate time only.
+- Program time grows by the confirmed work. The source interval can expand and
+  eligible subsequent blocks move. Started and pinned commitments retain their
+  anchors; any resulting overlap is reported.
+- Intervals crossing midnight are split at actual local calendar boundaries.
+  Later-day parts contribute to that date's focus and program totals without
+  moving unrelated blocks on the new day.
+- Pending goal feedback includes the confirmed work in its equal split. For
+  example, 25 timer minutes plus 10 confirmed minutes gives 35 minutes, or
+  17 minutes 30 seconds each for two selected goals. Goals belong to the source
+  block's checklist even when some confirmed work belongs to the next date.
+- The allocation preview refreshes while keeping an existing note and selected
+  goals. If an already-answered completion is recovered, an existing goal
+  allocation is enlarged using its saved selection and title snapshots, without
+  changing the rating or inferring new goals.
+- Work records survive workspace backups, later countdown runs and erasing
+  optional planner learning. They are separate from the optional learning
+  engine's observed timer context.
+
+Work accounting, any saved goal-allocation update, and clearing the return
+prompt are one local save. A failed write restores the previous state and keeps
+the frozen interval available for recovery and retry. No work timer or break
+timer starts as a side effect of this choice.
+
 ## Implementation and checks
 
 `static/workspace.js` owns the pending state, normalization, accounting and
@@ -73,5 +112,11 @@ feedback, reload, backup, failed saves, cross-tab resolution, pinned commitments
 midnight, and protection of another active timer. Native dialog layout and
 physical audio playback are outside these automated DOM checks.
 
-Validation for this release: **275/275 automated checks passed**, including
-**27 new return-flow cases**, with no failures or skipped tests.
+Release **20261210.2** passed **315 automated checks**, with no failures or
+skips. This includes 12 new work-return integration cases and 3 new Friends
+accounting cases. The original break-only release passed 275 checks, including
+27 return-flow cases. `tests/focus-return-work-workspace.test.cjs` adds work-specific
+coverage for exact attribution, goals and draft preservation, scheduled rest,
+midnight, retries, cross-tab deduplication, stale plans, pinned commitments,
+restart and learning erasure. Friends core tests verify the aggregate-only
+contract and local-day allocation of confirmed work.

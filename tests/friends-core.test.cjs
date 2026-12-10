@@ -15,6 +15,10 @@ const day = (overrides = {}) => ({ blocks: [], manualSessions: [], habit: {
 const state = (d = day(), overrides = {}) => ({ days: { [dayKey]: d }, timer: null, entryTimer: null, ...overrides });
 const running = (overrides = {}) => ({ date: dayKey, blockId: 'work', startedAt: now - 5 * minute,
   deadline: now + 20 * minute, ...overrides });
+const confirmedWork = (overrides = {}) => ({ token: 'return-one-' + dayKey, eventToken: 'return-one',
+  startedAt: now - 10 * minute, endedAt: now, durationMs: 10 * minute,
+  sourceDate: dayKey, sourceBlockId: 'work', completionToken: 'completed-one',
+  title: 'SECRET POST-BELL TASK', blockId: 'work', ...overrides });
 
 test('empty or malformed state produces a zero summary with explicit calendar dates', () => {
   for (const input of [null, undefined, {}, [], { days: [] }]) {
@@ -41,6 +45,58 @@ test('manual work and tiny entries remain separate without counting a confirmati
   assert.equal(core.displayTotals(result, now).todayMs, 24 * minute);
   s.days[dayKey].habit.entryTrackedMs = 0;
   assert.equal(core.buildSummary(s, now).today.entryMs, 0);
+});
+
+test('confirmed post-bell work adds to focus once without leaking source details or trusting imported shares', () => {
+  const first = confirmedWork({ durationMs: 999 * minute });
+  const s = state(day({ blocks: [block({ trackedMs: 25 * minute })],
+    workLog: [first, confirmedWork({ startedAt: now - 20 * minute })],
+    goalSessions: [{ totalMs: 35 * minute, goals: [{ text: 'SECRET GOAL', ms: 35 * minute }] }],
+    manualSessions: [{ ms: 4 * minute }], habit: { entryTrackedMs: 2 * minute } }));
+  const before = JSON.stringify(s), result = core.buildSummary(s, now);
+  assert.deepEqual(result.today, { date: dayKey, focusMs: 35 * minute, manualMs: 4 * minute, entryMs: 2 * minute });
+  assert.equal(result.week.focusMs, 35 * minute);
+  assert.equal(core.displayTotals(result, now).todayMs, 41 * minute);
+  assert.deepEqual(Object.keys(result), ['today', 'week', 'active', 'timezone']);
+  assert.equal(/SECRET|return-one|completed-one|workLog|sourceBlockId/.test(JSON.stringify(result)), false);
+  assert.equal(JSON.stringify(s), before);
+});
+
+test('malformed, future, wrong-day and noncanonical post-bell work records do not add focus', () => {
+  const wrong = [null, [], {}, confirmedWork({ startedAt: String(now - minute) }),
+    confirmedWork({ endedAt: Infinity }), confirmedWork({ endedAt: now - 10 * minute }),
+    confirmedWork({ startedAt: new Date(dayKey + 'T00:00:00').getTime() - 1 }),
+    confirmedWork({ startedAt: new Date(dayKey + 'T23:59:00').getTime(), endedAt: new Date('2026-12-10T00:01:00').getTime() }),
+    confirmedWork({ endedAt: now + minute + 1 }), confirmedWork({ sourceDate: '2026-12-10' }),
+    confirmedWork({ sourceDate: '2026-02-30' }), confirmedWork({ token: 'not-the-canonical-token' }),
+    confirmedWork({ eventToken: 'unsafe token' }), confirmedWork({ sourceBlockId: '<work>' }),
+    confirmedWork({ completionToken: '' }), confirmedWork({ blockId: '' })];
+  for (const row of wrong) assert.equal(core.buildSummary(state(day({ workLog: [row] })), now).today.focusMs, 0);
+  const validAfterBad = core.buildSummary(state(day({ workLog: [wrong[3], confirmedWork()] })), now);
+  assert.equal(validAfterBad.today.focusMs, 10 * minute, 'an invalid row does not consume its event identity');
+  const longEvent = 'r'.repeat(100);
+  const canonicalLong = confirmedWork({ eventToken: longEvent, token: longEvent + '-' + dayKey });
+  assert.equal(core.buildSummary(state(day({ workLog: [canonicalLong] })), now).today.focusMs, 10 * minute,
+    'the complete canonical token may exceed the source event ID length bound');
+});
+
+test('post-bell work split at midnight contributes only its own day and respects a new Monday week', () => {
+  const sunday = '2026-12-13', monday = '2026-12-14';
+  const midnight = new Date(monday + 'T00:00:00').getTime(), current = midnight + 10 * minute;
+  const oldPart = confirmedWork({ token: 'overnight-' + sunday, eventToken: 'overnight', sourceDate: sunday,
+    startedAt: midnight - 3 * minute, endedAt: midnight, durationMs: 3 * minute });
+  const newPart = { ...oldPart, token: 'overnight-' + monday, blockId: '',
+    startedAt: midnight, endedAt: current, durationMs: 10 * minute };
+  const s = { days: { [sunday]: day({ blocks: [block({ trackedMs: 25 * minute })], workLog: [oldPart] }),
+    [monday]: day({ workLog: [newPart] }) } };
+  const result = core.buildSummary(s, current);
+  assert.equal(result.today.date, monday);
+  assert.equal(result.today.focusMs, 10 * minute);
+  assert.equal(result.week.start, monday);
+  assert.equal(result.week.focusMs, 10 * minute);
+  const beforeMidnight = core.buildSummary(s, midnight - 1);
+  assert.equal(beforeMidnight.today.focusMs, 28 * minute);
+  assert.equal(beforeMidnight.week.focusMs, 28 * minute);
 });
 
 test('completion adds no planned minutes and restarts retain already settled time', () => {

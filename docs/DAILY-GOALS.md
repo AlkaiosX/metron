@@ -20,7 +20,7 @@ The required **How did it feel?** check-in shows **What did you work on?** befor
 | 25 minutes | None | No time allocated to goals |
 | No recorded time | Any | No invented minutes; selection is disabled |
 
-The allocation uses actual focus recorded during this run of the block. It excludes paused time, breaks, post-bell absence, time spent answering feedback, tiny-start time and separately logged untimed work. Completing an unfinished block early allocates only its observed focus. Marking an untouched block Done still allows a rating but allocates no time.
+The allocation uses actual focus recorded during this run of the block. It excludes paused time, breaks, time spent answering feedback, tiny-start time and separately logged untimed work. Post-bell time is also excluded unless the user explicitly chooses **Count as work** in the return dialog. That confirmation adds the frozen interval to this block’s goal allocation: 25 minutes on the timer plus 10 confirmed minutes gives 35 minutes, or 17 minutes 30 seconds each for two goals. Completing an unfinished block early allocates only its observed focus. Marking an untouched block Done still allows a rating but allocates no time.
 
 Goal selection never marks a goal complete. Completed goals remain selectable if the user did further work on them. Selecting goals does not add to or change the app's recorded focus totals, schedule, break accounting, time guide or Friends totals: it labels part of the focus already recorded.
 
@@ -32,7 +32,7 @@ Goal selection never marks a goal complete. Completed goals remain selectable if
 - An empty selection stores an empty allocation record. It does not silently assign the duration to any goal.
 - Shares retain fractional milliseconds where necessary. The final floating-point remainder preserves the exact summed duration; the UI presents readable time rather than rounding every goal to whole minutes.
 - Checklist rows show accumulated attributed time. Removing a goal preserves its recorded time and title snapshots in **Previously logged goals**. Deleting a feedback record, erasing optional learning, replanning, or subsequently removing a source block does not erase goal history.
-- Feedback always uses its source block's day, including completions crossing midnight or feedback answered while a different checklist day is selected.
+- Feedback always uses its source block's goals, including completions crossing midnight or feedback answered while a different checklist day is selected. Confirmed work after midnight contributes to the actual local date’s daily focus total, while its goal allocation remains associated with the source block’s checklist.
 
 ## Saving, migration and recovery
 

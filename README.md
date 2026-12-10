@@ -54,9 +54,11 @@ The [adaptive-feedback design](docs/ADAPTIVE-FEEDBACK.md) describes proposed pat
 
 ## Forgot to start the break?
 
-After a focus countdown ends, Metron remembers the time until your first click or keypress in the app. If more than one minute has passed, it asks how to count that time. Three minutes away from a five-minute break leaves two minutes to rest; ten minutes away covers the five-minute break and adds only five extra minutes to the program. You can instead take a full break now, or choose **Don’t count this time as a break**.
+After a focus countdown ends, Metron remembers the time until your first click or keypress in the app. If more than one minute has passed, it asks how to count that time. Three minutes away from a five-minute break leaves two minutes to rest; ten minutes away covers the five-minute break and adds only five extra minutes to the program. You can instead take a full break now, or choose **Don’t count this time**.
 
-The return time freezes when you first interact, so reading the prompt and answering the usual work check-in do not lengthen the break. Your choice is saved before another timer starts. Reloads and other tabs cannot add the same interval twice. [Missed-break recovery](docs/FOCUS-RETURN.md) explains the choices and accounting.
+If you kept working after the bell, choose **Count as work**. That elapsed time is added once to recorded focus and program time, while the full scheduled break stays available. A 25-minute block followed by 10 confirmed minutes of work gives **35 minutes** to allocate in its goal feedback; selecting two goals gives each 17 minutes 30 seconds. This choice keeps the next timer stopped.
+
+The return time freezes when you first interact, so reading the prompt and answering the usual work check-in do not lengthen either work or rest. Your choice is saved before another timer starts. Reloads and other tabs cannot add the same interval twice. [Missed-break recovery](docs/FOCUS-RETURN.md) explains the choices and accounting.
 
 ## Privacy model
 

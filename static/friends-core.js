@@ -63,7 +63,34 @@
 
   function add(total, amount) { return Math.min(MAX_COUNTER_MS, total + counter(amount)); }
 
-  function dayTotals(day) {
+  // Confirmed post-bell work is stored independently of timer counters. Read
+  // only valid parts of this local calendar day, never trust imported totals,
+  // and do not send the source block, title, or completion identity to Friends.
+  function confirmedWorkTime(raw, date, now) {
+    if (!Array.isArray(raw) || !validDate(date)) return 0;
+    const [year, month, day] = date.split('-').map(Number);
+    const start = new Date(year, month - 1, day).getTime();
+    const end = new Date(year, month - 1, day + 1).getTime();
+    const idOK = value => typeof value === 'string' && /^[-\w]{1,100}$/.test(value);
+    const seen = new Set();
+    let total = 0;
+    for (const item of raw.slice(0, 2000)) {
+      if (!record(item) || !idOK(item.eventToken)
+        || item.token !== item.eventToken + '-' + date || seen.has(item.eventToken)
+        || !validDate(item.sourceDate) || item.sourceDate > date
+        || !idOK(item.sourceBlockId) || !idOK(item.completionToken)
+        || item.blockId !== (item.sourceDate === date ? item.sourceBlockId : '')
+        || !Number.isSafeInteger(item.startedAt) || !Number.isSafeInteger(item.endedAt)
+        || item.startedAt <= 0 || item.startedAt < start || item.startedAt >= end
+        || item.endedAt <= item.startedAt || item.endedAt > end
+        || item.startedAt > now + MINUTE_MS || item.endedAt > now + MINUTE_MS) continue;
+      seen.add(item.eventToken);
+      total = add(total, item.endedAt - item.startedAt);
+    }
+    return total;
+  }
+
+  function dayTotals(day, date, now) {
     const totals = { focusMs: 0, manualMs: 0, entryMs: 0 };
     if (!record(day)) return totals;
     if (Array.isArray(day.blocks)) {
@@ -77,6 +104,7 @@
         if (record(block) && FOCUS_TYPES.has(block.type)) totals.focusMs = add(totals.focusMs, block.trackedMs);
       }
     }
+    totals.focusMs = add(totals.focusMs, confirmedWorkTime(day.workLog, date, now));
     if (Array.isArray(day.manualSessions)) {
       for (const session of day.manualSessions.slice(0, 1000)) {
         if (record(session)) totals.manualMs = add(totals.manualMs, session.ms);
@@ -128,7 +156,7 @@
     const today = dateKey(now), start = monday(today), end = shiftDate(start, 6);
     const days = own(state, 'days');
     const summary = {
-      today: { date: today, ...dayTotals(own(days, today)) },
+      today: { date: today, ...dayTotals(own(days, today), today, now) },
       week: { start, end, focusMs: 0, manualMs: 0, entryMs: 0 },
       active: activeSegment(state, now, today),
       timezone: timezone()
@@ -137,7 +165,7 @@
       const key = shiftDate(start, offset);
       // Future plans do not contribute recorded work, even in a malformed backup.
       if (key > today) break;
-      const totals = dayTotals(own(days, key));
+      const totals = dayTotals(own(days, key), key, now);
       for (const field of ['focusMs', 'manualMs', 'entryMs']) {
         summary.week[field] = add(summary.week[field], totals[field]);
       }

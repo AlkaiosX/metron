@@ -475,6 +475,7 @@ body.minimal-home{--sidebar:90px;--bg:#f9faf8;background:#f9faf8;color:#253c31}
 .focus-return-timing>div{display:flex;flex-direction:column;gap:5px;min-width:0}.focus-return-timing span{font-size:11px;color:#687660;line-height:1.4}.focus-return-timing strong{font-size:20px;font-weight:700;color:#40583a;overflow-wrap:anywhere}.focus-return-timing:has(>[hidden]){grid-template-columns:1fr}
 .focus-return-ignore{margin:17px 0 0;min-height:44px;padding:9px 12px;max-width:100%;border:0;border-radius:9px;background:transparent;color:#536c47;font:inherit;font-size:12px;text-decoration:underline;text-underline-offset:3px;cursor:pointer;line-height:1.5;overflow-wrap:anywhere}.focus-return-ignore:hover{background:#eff3eb}
 .focus-return-choices:has(>[hidden]){grid-template-columns:1fr}.focus-return-choices .break-flow-choice{min-height:115px}.focus-return-dialog .break-flow-note{margin-top:11px}.focus-return-dialog button:disabled{opacity:.55;cursor:default}
+.focus-return-choices .focus-return-work{grid-column:1/-1;min-height:88px;background:#edf3f3;border-color:#c9dcda;color:#365d57}.focus-return-choices .focus-return-work:hover{background:#e5efee;border-color:#91b5aa}.focus-return-choices .focus-return-work>span{color:#607e76}
 @media(max-width:480px){.focus-return-timing{padding:14px 10px;gap:9px;margin-bottom:18px}.focus-return-timing strong{font-size:18px}.focus-return-choices .break-flow-choice strong{font-size:15px}.focus-return-choices .break-flow-choice>span{font-size:11px}.focus-return-choices .break-flow-choice{padding:15px 9px;min-height:120px}}
 
 </style><style>
@@ -1124,7 +1125,8 @@ body.minimal-home{--sidebar:90px;--bg:#f9faf8;background:#f9faf8;color:#253c31}
 })(typeof globalThis!=='undefined'?globalThis:this);
 
 </script><script>
-/* Pure schedule accounting for actual breaks. Never changes focused time. */
+/* Pure program accounting for confirmed breaks and extra work. Timer totals
+   stay outside this module; each ledger keeps its own exact intervals. */
 (function(root){
  'use strict';
  const MAX_RECORDS=2000,MAX_DAYS=2000,MINUTE=60000,MAX_START=20159,MAX_END=20520;
@@ -1153,6 +1155,24 @@ body.minimal-home{--sidebar:90px;--bg:#f9faf8;background:#f9faf8;color:#253c31}
   }
   return out;
  }
+ function normalizedWorkRecord(raw,now=Date.now()){
+  if(!raw||!idOK(raw.eventToken)||!idOK(raw.sourceBlockId)||!idOK(raw.completionToken)||!dayBounds(raw.sourceDate)||!stampOK(raw.startedAt)||!stampOK(raw.endedAt)||raw.endedAt<=raw.startedAt||raw.startedAt>now+MINUTE||raw.endedAt>now+MINUTE)return null;
+  const date=dateKey(new Date(raw.startedAt)),bounds=dayBounds(date),token=raw.eventToken+'-'+date,blockId=raw.sourceDate===date?raw.sourceBlockId:'';
+  if(raw.sourceDate>date||!bounds||raw.endedAt>bounds.end||raw.token!==token||raw.blockId!==blockId)return null;
+  return {token,eventToken:raw.eventToken,startedAt:raw.startedAt,endedAt:raw.endedAt,durationMs:raw.endedAt-raw.startedAt,sourceDate:raw.sourceDate,sourceBlockId:raw.sourceBlockId,completionToken:raw.completionToken,title:typeof raw.title==='string'?raw.title.trim().slice(0,120):'',blockId};
+ }
+ function normalizeWorkLog(raw,date,now=Date.now()){
+  if(!Array.isArray(raw))return [];
+  if(raw.length>MAX_RECORDS)throw Error('This day contains too many recorded work intervals.');
+  const bounds=dayBounds(date);if(!bounds)return [];
+  const seen=new Set(),out=[];
+  for(const item of raw){
+   const record=normalizedWorkRecord(item,now);
+   if(!record||record.startedAt<bounds.start||record.startedAt>=bounds.end||record.endedAt>bounds.end||seen.has(record.eventToken))continue;
+   seen.add(record.eventToken);out.push(record);
+  }
+  return out;
+ }
  function splitInterval(startedAt,endedAt){
   if(!stampOK(startedAt)||!stampOK(endedAt)||endedAt<startedAt)throw Error('Invalid break interval.');
   const parts=[];let cursor=startedAt;
@@ -1165,11 +1185,12 @@ body.minimal-home{--sidebar:90px;--bg:#f9faf8;background:#f9faf8;color:#253c31}
   }
   return parts;
  }
- function reflow({day,records,slots,fixedIds=[],workedIds=[]}={}){
+ function reflowProgram({day,records,slots,fixedIds=[],workedIds=[]}={},work=false){
+  const logField=work?'workLog':'breakLog',extraField=work?'workExtraMs':'breakExtraMs',beforeField=work?'workBeforeMs':'breakBeforeMs';
   if(!day||!Array.isArray(day.blocks)||!Array.isArray(slots)||!Array.isArray(records))throw Error('The break schedule could not be checked.');
   const next=structuredClone(day),outSlots=structuredClone(slots),blocks=next.blocks;
-  if(!Array.isArray(next.breakLog))next.breakLog=[];
-  if(next.breakLog.length>MAX_RECORDS)throw Error('This day contains too many recorded breaks.');
+  if(!Array.isArray(next[logField]))next[logField]=[];
+  if(next[logField].length>MAX_RECORDS)throw Error(work?'This day contains too many recorded work intervals.':'This day contains too many recorded breaks.');
   const byBlock=new Map(),bySlot=new Map(),fixed=new Set(fixedIds),worked=new Set(workedIds),changed=new Set();
   blocks.forEach((block,index)=>{if(!idOK(block.id)||byBlock.has(block.id))throw Error('Invalid schedule block.');byBlock.set(block.id,index);});
   for(const slot of outSlots){
@@ -1177,7 +1198,7 @@ body.minimal-home{--sidebar:90px;--bg:#f9faf8;background:#f9faf8;color:#253c31}
    bySlot.set(slot.id,slot);
   }
   if(byBlock.size!==bySlot.size)throw Error('The break schedule has missing slots.');
-  const seen=new Set(next.breakLog.map(record=>record.token));let overflow=false;
+  const seen=new Set(next[logField].map(record=>record.token));let overflow=false;
   const protectedBlock=block=>fixed.has(block.id)||worked.has(block.id)||!!block.lockedSlot||block.done===true;
   const addMs=(old,amount)=>{const total=ms(old)+amount;if(!Number.isSafeInteger(total))throw Error('Recorded break time is too large.');return total;};
   function shift(block,delta){
@@ -1188,16 +1209,17 @@ body.minimal-home{--sidebar:90px;--bg:#f9faf8;background:#f9faf8;color:#253c31}
   for(const raw of records){
    // The caller normalizes calendar dates against its clock. Reflow is a pure
    // projection and must not consult the wall clock a second time.
-   const record=normalizedRecord(raw,Number.isSafeInteger(raw?.endedAt)?raw.endedAt:0);
-   if(!record)throw Error('Invalid recorded break.');
+   const record=(work?normalizedWorkRecord:normalizedRecord)(raw,Number.isSafeInteger(raw?.endedAt)?raw.endedAt:0);
+   if(!record)throw Error(work?'Invalid recorded work interval.':'Invalid recorded break.');
    if(seen.has(record.token))continue;
-   if(next.breakLog.length>=MAX_RECORDS)throw Error('This day has reached its recorded-break limit.');
-   seen.add(record.token);next.breakLog.push(record);
+   if(next[logField].length>=MAX_RECORDS)throw Error(work?'This day has reached its recorded-work limit.':'This day has reached its recorded-break limit.');
+   seen.add(record.token);next[logField].push(record);
    const index=byBlock.get(record.blockId);if(index===undefined)continue;
-   const source=blocks[index],slot=bySlot.get(source.id),field=record.placement==='inside'?'breakExtraMs':'breakBeforeMs';
+   const source=blocks[index],slot=bySlot.get(source.id),inside=work||record.placement==='inside',field=inside?extraField:beforeField;
    const before=ms(source[field]),after=addMs(before,record.durationMs);
-   source[field]=after;let delta=Math.ceil(after/MINUTE)-Math.ceil(before/MINUTE);
-   if(record.placement==='inside'){
+   const peer=inside?ms(source[work?'breakExtraMs':'workExtraMs']):0;
+   source[field]=after;let delta=Math.ceil((after+peer)/MINUTE)-Math.ceil((before+peer)/MINUTE);
+   if(inside){
     const fitting=Math.max(0,Math.min(delta,MAX_END-slot.end));if(fitting<delta)overflow=true;
     if(fitting){slot.end+=fitting;if(source.lockedSlot)source.lockedSlot.end=slot.end;changed.add(source.id);}
     delta=fitting;
@@ -1215,7 +1237,8 @@ body.minimal-home{--sidebar:90px;--bg:#f9faf8;background:#f9faf8;color:#253c31}
   }
   return {day:next,slots:outSlots,shiftedIds:[...changed],conflicts,overflow};
  }
- const api={MAX_RECORDS,MAX_DAYS,normalizeLog,splitInterval,reflow};
+ const reflow=options=>reflowProgram(options,false),reflowWork=options=>reflowProgram(options,true);
+ const api={MAX_RECORDS,MAX_DAYS,normalizeLog,normalizeWorkLog,splitInterval,reflow,reflowWork};
  root.MetronBreakTimeCore=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
 
@@ -1264,7 +1287,7 @@ const defaultPlan=()=>[
  {title:'Step away from the screen',type:'break',minutes:15,output:'Take a proper break. No email or extra tasks.'},
  {title:'Continue what matters',type:'analysis',minutes:90,output:'One task, with a clear place to start.'}
 ];
-function freshBlock(spec){return {id:uid(),startMinute:null,lockedSlot:null,title:spec.title,type:spec.type,minutes:spec.minutes,output:spec.output||'',entryAction:spec.entryAction||'',remainingMs:spec.minutes*60000,trackedMs:0,goalRunStartMs:0,breakExtraMs:0,breakBeforeMs:0,done:false,completedAt:null,completionFeedback:null,feedbackRun:null};}
+function freshBlock(spec){return {id:uid(),startMinute:null,lockedSlot:null,title:spec.title,type:spec.type,minutes:spec.minutes,output:spec.output||'',entryAction:spec.entryAction||'',remainingMs:spec.minutes*60000,trackedMs:0,goalRunStartMs:0,workExtraMs:0,breakExtraMs:0,breakBeforeMs:0,done:false,completedAt:null,completionFeedback:null,feedbackRun:null};}
 /* Schema 3 (backward-compatible with v1/v2): scheduled-day history is separate from outputs and timer totals.
    Legacy v1 data is read but never overwritten by this edition. */
 const WEEKDAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
@@ -1390,7 +1413,7 @@ function goalFeedbackInfo(item){
  if(!marker||marker.token!==item.token||!day?.blocks.includes(item.block)||!FOCUS_TYPES.has(item.block.type))return {totalMs:0,selectedIds:[]};
  const saved=(day.goalSessions||[]).find(row=>row.token===item.token);
  const totalMs=typeof marker.goalDurationMs==='number'&&Number.isFinite(marker.goalDurationMs)&&marker.goalDurationMs>=0&&marker.goalDurationMs<=item.block.trackedMs?marker.goalDurationMs:0;
- return {totalMs:saved?.totalMs??totalMs,selectedIds:saved?saved.goals.map(goal=>goal.id):[]};
+ return {totalMs:saved?.totalMs??(totalMs+confirmedWorkMs(item)),selectedIds:saved?saved.goals.map(goal=>goal.id):[]};
 }
 function buildGoalSession(item,goalIds){
  const day=state.days[item?.date],block=day?.blocks.find(b=>b.id===item?.block?.id),marker=block?.completionFeedback;
@@ -1405,6 +1428,7 @@ function buildGoalSession(item,goalIds){
  const goals=ids.map(id=>day.priorities?.find(goal=>goal.id===id));
  if(goals.some(goal=>!goal))throw Error('A selected goal is no longer on this day’s list. Review your selection.');
  const {totalMs}=goalFeedbackInfo(item);
+ if(totalMs>1e12)throw Error('This work block has too much recorded time to allocate.');
  return {token:item.token,blockId:block.id,completedAt:marker.completedAt,totalMs,goals:goalShares(goals,totalMs)};
 }
 function commitGoalList(date,priorities,message,id){
@@ -1471,7 +1495,7 @@ function normalizeState(raw){
  for(const key of dayKeys){
   if(!validDate(key))continue;const d=raw.days[key];if(!d||typeof d!=='object'||!Array.isArray(d.blocks)||d.blocks.length>MetronCore.MAX_BLOCKS)throw new Error('Invalid daily plan in backup.');
   const ids=new Set();
-  function normalizeBlock(b){const s=spec(b);let id=cleanText(b.id,100);if(!/^[\w-]+$/.test(id)||ids.has(id))id=uid();ids.add(id);const done=b.done===true,block={...s,id,activityId:typeof b.activityId==='string'&&/^[\w-]{1,100}$/.test(b.activityId)?b.activityId:null,startMinute:normalizedMinute(b.startMinute),lockedSlot:normalizeLockedSlot(b.lockedSlot),remainingMs:done?0:finiteNumber(b.remainingMs,0,s.minutes*60000,s.minutes*60000),breakExtraMs:Math.round(finiteNumber(b.breakExtraMs,0,2000*86400000,0)),breakBeforeMs:Math.round(finiteNumber(b.breakBeforeMs,0,2000*86400000,0)),trackedMs:finiteNumber(b.trackedMs,0,1e12,0),actualStartedAt:finiteNumber(b.actualStartedAt,0,1e15,0),actualStoppedAt:finiteNumber(b.actualStoppedAt,0,1e15,0),done,completedAt:typeof b.completedAt==='number'&&Number.isFinite(b.completedAt)?b.completedAt:null};block.goalRunStartMs=normalizeGoalRunStart(b.goalRunStartMs,block);block.completionFeedback=normalizeCompletionFeedback(b.completionFeedback,block);block.feedbackRun=normalizeFeedbackRun(b.feedbackRun,block);return block;}
+  function normalizeBlock(b){const s=spec(b);let id=cleanText(b.id,100);if(!/^[\w-]+$/.test(id)||ids.has(id))id=uid();ids.add(id);const done=b.done===true,block={...s,id,activityId:typeof b.activityId==='string'&&/^[\w-]{1,100}$/.test(b.activityId)?b.activityId:null,startMinute:normalizedMinute(b.startMinute),lockedSlot:normalizeLockedSlot(b.lockedSlot),remainingMs:done?0:finiteNumber(b.remainingMs,0,s.minutes*60000,s.minutes*60000),workExtraMs:Math.round(finiteNumber(b.workExtraMs,0,2000*86400000,0)),breakExtraMs:Math.round(finiteNumber(b.breakExtraMs,0,2000*86400000,0)),breakBeforeMs:Math.round(finiteNumber(b.breakBeforeMs,0,2000*86400000,0)),trackedMs:finiteNumber(b.trackedMs,0,1e12,0),actualStartedAt:finiteNumber(b.actualStartedAt,0,1e15,0),actualStoppedAt:finiteNumber(b.actualStoppedAt,0,1e15,0),done,completedAt:typeof b.completedAt==='number'&&Number.isFinite(b.completedAt)?b.completedAt:null};block.goalRunStartMs=normalizeGoalRunStart(b.goalRunStartMs,block);block.completionFeedback=normalizeCompletionFeedback(b.completionFeedback,block);block.feedbackRun=normalizeFeedbackRun(b.feedbackRun,block);return block;}
   const blocks=d.blocks.map(normalizeBlock);
   const replannedBlocks=[];
   if(Array.isArray(d.replannedBlocks)){
@@ -1481,7 +1505,7 @@ function normalizeState(raw){
     const archived=normalizeBlock(rawBlock);archived.replannedAt=Number.isSafeInteger(rawBlock.replannedAt)&&rawBlock.replannedAt>0?Math.min(rawBlock.replannedAt,Date.now()):Date.now();archived.originalActivity=MetronCore.activity(rawBlock.originalActivity);replannedBlocks.push(archived);
    }
   }
-  out.days[key]={care:{anchorMs:finiteNumber(d.care?.anchorMs,-1e9,1e12,0),breakId:cleanText(d.care?.breakId,100)||null},priorities:normalizePriorities(d.priorities),goalSessions:normalizeGoalSessions(d.goalSessions),quickChecks:normalizeQuickChecks(d.quickChecks),timelineStart:validTime(d.timelineStart)?d.timelineStart:(out.routine.time||'09:00'),deliverable:cleanText(d.deliverable,600),section:cleanText(d.section,180),doneMeans:cleanText(d.doneMeans,300),deliverableDone:d.deliverableDone===true&&!!cleanText(d.deliverable,600).trim(),progress:cleanText(d.progress,4000),blocker:cleanText(d.blocker,4000),nextAction:cleanText(d.nextAction,2000),habit:normalizeHabit(d.habit,out.routine.entryMinutes,key),timeGoalMinutes:normalizeTimeGoal(d.timeGoalMinutes),manualSessions:normalizeManualSessions(d.manualSessions,key),breakLog:MetronBreakTimeCore.normalizeLog(d.breakLog,key),replannedBlocks,blocks,selectedId:blocks.some(b=>b.id===d.selectedId)?d.selectedId:(blocks.find(b=>!b.done)||blocks[0])?.id||null};
+  out.days[key]={care:{anchorMs:finiteNumber(d.care?.anchorMs,-1e9,1e12,0),breakId:cleanText(d.care?.breakId,100)||null},priorities:normalizePriorities(d.priorities),goalSessions:normalizeGoalSessions(d.goalSessions),workLog:MetronBreakTimeCore.normalizeWorkLog(d.workLog,key),quickChecks:normalizeQuickChecks(d.quickChecks),timelineStart:validTime(d.timelineStart)?d.timelineStart:(out.routine.time||'09:00'),deliverable:cleanText(d.deliverable,600),section:cleanText(d.section,180),doneMeans:cleanText(d.doneMeans,300),deliverableDone:d.deliverableDone===true&&!!cleanText(d.deliverable,600).trim(),progress:cleanText(d.progress,4000),blocker:cleanText(d.blocker,4000),nextAction:cleanText(d.nextAction,2000),habit:normalizeHabit(d.habit,out.routine.entryMinutes,key),timeGoalMinutes:normalizeTimeGoal(d.timeGoalMinutes),manualSessions:normalizeManualSessions(d.manualSessions,key),breakLog:MetronBreakTimeCore.normalizeLog(d.breakLog,key),replannedBlocks,blocks,selectedId:blocks.some(b=>b.id===d.selectedId)?d.selectedId:(blocks.find(b=>!b.done)||blocks[0])?.id||null};
  freezeWorkedSchedule(out.days[key],key,out);
  }
  if(raw.weeks&&typeof raw.weeks==='object'&&!Array.isArray(raw.weeks))for(const [key,w]of Object.entries(raw.weeks)){if(validDate(key)&&w&&typeof w==='object')out.weeks[key]={goal:cleanText(w.goal,500),reflection:cleanText(w.reflection,5000),change:cleanText(w.change,5000),next:cleanText(w.next,2000)};}
@@ -1508,7 +1532,7 @@ catch(error) { state=freshState(); saveBlocked=true; recoveryRaw=JSON.stringify(
 let currentDate=dateKey(),weekStart=monday(currentDate),currentView='daily',editId=null,pendingMove=0,carryAction='',toastTimeout,audioContext;
 let editDate=null,sequenceDate=null,sequenceSubmitting=false,lastWallDate=dateKey(),observedWallDate=dateKey();
 let expandedBlockId=null,segmentAnchor=monday(currentDate),segmentAnchorDate=currentDate,captureTag='idea',draggedBlockId=null;
-function freshDay(target=state,blocks=target.template.map(freshBlock)){return {priorities:[],goalSessions:[],quickChecks:[],timelineStart:target.routine.time||'09:00',deliverable:'',section:'',doneMeans:'',deliverableDone:false,progress:'',blocker:'',nextAction:'',habit:freshHabit(target.routine.entryMinutes),timeGoalMinutes:target.routine.timeGoalMinutes,manualSessions:[],breakLog:[],replannedBlocks:[],blocks,selectedId:blocks[0]?.id||null};}
+function freshDay(target=state,blocks=target.template.map(freshBlock)){return {priorities:[],goalSessions:[],workLog:[],quickChecks:[],timelineStart:target.routine.time||'09:00',deliverable:'',section:'',doneMeans:'',deliverableDone:false,progress:'',blocker:'',nextAction:'',habit:freshHabit(target.routine.entryMinutes),timeGoalMinutes:target.routine.timeGoalMinutes,manualSessions:[],breakLog:[],replannedBlocks:[],blocks,selectedId:blocks[0]?.id||null};}
 function getDay(key=currentDate){if(!state.days[key])state.days[key]=freshDay();return state.days[key];}
 function getWeek(key=weekStart){return state.weeks[key]||(state.weeks[key]={goal:'',reflection:'',change:'',next:''});}
 function getSelected(){const day=getDay();return day.blocks.find(b=>b.id===day.selectedId)||null;}
@@ -1525,7 +1549,7 @@ function runningFor(b,key=currentDate){return !!b&&state.timer?.date===key&&stat
 function liveElapsed(t=state.timer,now=Date.now()){return t?Math.min(Math.max(0,now-t.startedAt),Math.max(0,t.deadline-t.startedAt)):0;}
 function remaining(b,key=currentDate){return runningFor(b,key)?Math.max(0,state.timer.deadline-Date.now()):b.remainingMs;}
 function blockTime(b,key){return b.trackedMs+(runningFor(b,key)?liveElapsed():0);}
-function focusTime(d,key){return d.blocks.reduce((total,b)=>total+(FOCUS_TYPES.has(b.type)?blockTime(b,key):0),0)+manualFocusTime(d)+replannedFocusTime(d);}
+function focusTime(d,key){return d.blocks.reduce((total,b)=>total+(FOCUS_TYPES.has(b.type)?blockTime(b,key):0),0)+manualFocusTime(d)+replannedFocusTime(d)+addedWorkMs(d);}
 function pendingBlockFeedback(target=state){
  let pending=null;
  for(const [date,day]of Object.entries(target?.days||{}))for(const block of day.blocks||[]){
@@ -1550,7 +1574,7 @@ function breakSaveBlocked(){return ThesisCloud.locked||ThesisCloud.pending||save
    and labels are deliberately outside this schedule fingerprint. */
 function focusReturnPlanKey(date,target=state){
  const day=target.days[date];if(!day)return '';
- return JSON.stringify({start:day.timelineStart,blocks:day.blocks.map(b=>[b.id,b.type,b.minutes,b.remainingMs,b.trackedMs,b.done,b.completedAt,b.completionFeedback?.token||'',b.startMinute,b.lockedSlot,b.activityId||'',b.breakExtraMs||0,b.breakBeforeMs||0]),parents:(target.planner?.days[date]||[]).map(a=>[a.id,a.start,a.duration,a.fixed===true])});
+ return JSON.stringify({start:day.timelineStart,blocks:day.blocks.map(b=>[b.id,b.type,b.minutes,b.remainingMs,b.trackedMs,b.done,b.completedAt,b.completionFeedback?.token||'',b.startMinute,b.lockedSlot,b.activityId||'',b.breakExtraMs||0,b.breakBeforeMs||0,...(b.workExtraMs?[b.workExtraMs]:[])]),parents:(target.planner?.days[date]||[]).map(a=>[a.id,a.start,a.duration,a.fixed===true])});
 }
 function validFocusReturnTargets(record,target){
  const blocks=target.days[record.date]?.blocks||[],index=blocks.findIndex(b=>b.id===record.blockId),following=blocks.slice(index+1),first=following.find(b=>!b.done),next=following.find(b=>!b.done&&FOCUS_TYPES.has(b.type)&&b.remainingMs>0);
@@ -1619,6 +1643,50 @@ function captureFocusReturn(now=Date.now()){
  }
  return focusReturnResult(true,'',focusReturnInfo(now)||{});
 }
+function workRecordsForCompletion(item,target=state){
+ if(!item||!validDate(item.date)||!goalId(item.block?.id)||!goalId(item.token))return [];
+ const records=[];
+ for(const [date,day]of Object.entries(target.days||{}))for(const record of day.workLog||[]){
+  if(record.sourceDate===item.date&&record.sourceBlockId===item.block.id&&record.completionToken===item.token)records.push({...record,date});
+ }
+ return records;
+}
+function confirmedWorkMs(item,target=state){return workRecordsForCompletion(item,target).reduce((sum,record)=>sum+record.durationMs,0);}
+function addedWorkMs(day){return (day?.workLog||[]).reduce((sum,record)=>sum+record.durationMs,0);}
+function manualWorkEntries(day,date=currentDate){
+ return (day?.workLog||[]).map(record=>({id:record.token,kind:'work',start:wallMinute(date,new Date(record.startedAt)),end:Math.max(wallMinute(date,new Date(record.startedAt))+1,wallMinute(date,new Date(record.endedAt))+(record.endedAt%60000?1:0)),durationMs:record.durationMs,blockId:record.blockId,sourceDate:record.sourceDate,sourceBlockId:record.sourceBlockId,title:record.title,pending:false}));
+}
+function reflowWorkRecords(day,date,records,target=state){
+ const fixedParents=new Set((target.planner?.days[date]||[]).filter(a=>a.fixed).map(a=>a.id));
+ return MetronBreakTimeCore.reflowWork({day,records,slots:baseScheduleSlots(day,date,target),fixedIds:day.blocks.filter(b=>fixedParents.has(b.activityId)).map(b=>b.id),workedIds:day.blocks.filter(b=>hasWorked(b,date,target)).map(b=>b.id)});
+}
+function resolveFocusReturnWork(info){
+ if(Object.values(state.days).some(day=>(day.workLog||[]).some(record=>record.eventToken===info.token)))return focusReturnResult(false,'This work interval was already recorded. Reload the latest workspace before continuing.');
+ const draft={...state,days:{...state.days}},source=state.days[info.date]?.blocks.find(block=>block.id===info.blockId);
+ if(!source?.done||!FOCUS_TYPES.has(source.type)||source.completionFeedback?.token!==info.completionToken)return focusReturnResult(false,'The completed work block changed. No time was added.');
+ let conflict=false;
+ try{
+  const records=MetronBreakTimeCore.splitInterval(info.completedAt,info.returnedAt).map(part=>({...part,token:info.token+'-'+part.date,eventToken:info.token,sourceDate:info.date,sourceBlockId:info.blockId,completionToken:info.completionToken,title:source.title,blockId:part.date===info.date?info.blockId:''}));
+  // Clone the source even if the whole interval occurred on a later day: a
+  // previously answered goal allocation may need to grow in the same commit.
+  draft.days[info.date]=structuredClone(state.days[info.date]);
+  for(const date of [...new Set(records.map(record=>record.date))]){
+   if(!draft.days[date]&&Object.keys(draft.days).length>=2000)throw Error('This workspace has reached its daily-history limit.');
+   const result=reflowWorkRecords(draft.days[date]||freshDay(draft,[]),date,records.filter(record=>record.date===date),draft);
+   draft.days[date]=result.day;conflict=conflict||result.conflicts.length>0||result.overflow;
+  }
+  const day=draft.days[info.date],block=day.blocks.find(item=>item.id===info.blockId),marker=block.completionFeedback,item={date:info.date,block,token:marker.token};
+  const totalMs=(marker.goalDurationMs||0)+confirmedWorkMs(item,draft);
+  if(totalMs>1e12)throw Error('This work block has too much recorded time to allocate.');
+  const old=(day.goalSessions||[]).find(session=>session.token===marker.token);
+  if(old){
+   if(old.blockId!==block.id)throw Error('This block’s saved goal allocation no longer matches. Review the current workspace.');
+   day.goalSessions=day.goalSessions.map(session=>session.token===marker.token?{...session,totalMs,goals:goalShares(session.goals,totalMs)}:session);
+  }
+ }catch(error){return focusReturnResult(false,error.message||'This work interval could not be recorded. Your program is unchanged.');}
+ const message='Elapsed time recorded as work.'+(info.breakId?' Your full scheduled break is still available.':' Choose a block when you are ready.')+(conflict?' Review overlapping or out-of-range times in Plan; fixed sessions kept their start time.':'');
+ return commitFocusReturn({days:draft.days,focusReturn:null},message);
+}
 function focusReturnRecords(record,choice,creditedMs){
  const startedAt=record.completedAt+creditedMs,endedAt=record.returnedAt;
  if(endedAt<=startedAt)return [];
@@ -1628,13 +1696,14 @@ function focusReturnRecords(record,choice,creditedMs){
 function resolveFocusReturn(choice,token){
  const info=focusReturnInfo();
  if(!info||info.token!==token||info.phase!=='captured'||!info.returnedAt)return focusReturnResult(false,'This return check has changed or was already answered.');
- if(!['credit','full','ignore'].includes(choice))return focusReturnResult(false,'Choose how to count this time.');
+ if(!['credit','full','work','ignore'].includes(choice))return focusReturnResult(false,'Choose how to count this time.');
  if(choice==='ignore')return commitFocusReturn({focusReturn:null},'No time was added. Choose your next block when you are ready.');
  if(breakSaveBlocked())return focusReturnResult(false,'Review local saving before recording this time.');
  if(info.stale)return focusReturnResult(false,'The plan changed while this check was waiting. No time was added. Choose “Do not count” and review the current plan.');
  const flow=breakFlow();
  if(state.timer||state.entryTimer||flow.active||flow.ready)return focusReturnResult(false,'Another timer or break is active. Finish it before recording this interval.');
  if(choice==='full'&&!info.breakId)return focusReturnResult(false,'There is no scheduled break to start. You can count the elapsed time or leave it unrecorded.');
+ if(choice==='work')return resolveFocusReturnWork(info);
  const draft={...state,days:{...state.days}},day=structuredClone(state.days[info.date]);draft.days[info.date]=day;
  const rest=day.blocks.find(b=>b.id===info.breakId),creditedMs=choice==='credit'&&rest?Math.min(info.elapsedMs,info.plannedMs):0;
  let conflict=false;
@@ -1722,10 +1791,14 @@ function addedBreakMs(day,date,target=state,now=Date.now()){return breakRecords(
 function blockExtraBreakMs(day,block,date=currentDate,target=state,now=Date.now()){
  return (block?.breakExtraMs||0)+pendingBreakRecords(target,now).filter(r=>r.date===date&&r.blockId===block?.id&&r.placement==='inside').reduce((sum,r)=>sum+r.durationMs,0);
 }
-function blockProgramMs(day,block,date=currentDate,target=state,now=Date.now()){return (block?.minutes||0)*60000+blockExtraBreakMs(day,block,date,target,now);}
-function blockProgramLabel(day,block,date=currentDate){const extra=blockExtraBreakMs(day,block,date),rest=['break','relax'].includes(block.type);return extra?`${block.minutes} min ${rest?'planned':'work'} + ${duration(extra)} break${rest?' = '+duration(blockProgramMs(day,block,date)):''}`:`${block.minutes} min`;}
+function blockProgramMs(day,block,date=currentDate,target=state,now=Date.now()){return (block?.minutes||0)*60000+blockExtraBreakMs(day,block,date,target,now)+(block?.workExtraMs||0);}
+function blockProgramLabel(day,block,date=currentDate){
+ const extra=blockExtraBreakMs(day,block,date),work=block?.workExtraMs||0,rest=['break','relax'].includes(block.type);
+ if(!extra&&!work)return `${block.minutes} min`;
+ return `${block.minutes} min ${rest?'planned':'work'}`+(work?` + ${duration(work)} extra work`:'')+(extra?` + ${duration(extra)} break`:'')+(rest?' = '+duration(blockProgramMs(day,block,date)):'');
+}
 function programDurationMs(day,date=currentDate,target=state,now=Date.now()){
- return (day?.blocks||[]).reduce((sum,b)=>sum+b.minutes*60000,0)+(day?.replannedBlocks||[]).reduce((sum,b)=>sum+b.trackedMs,0)+addedBreakMs(day,date,target,now);
+ return (day?.blocks||[]).reduce((sum,b)=>sum+b.minutes*60000,0)+(day?.replannedBlocks||[]).reduce((sum,b)=>sum+b.trackedMs,0)+addedBreakMs(day,date,target,now)+addedWorkMs(day);
 }
 function programBreakMs(day,date=currentDate,target=state,now=Date.now()){
  return (day?.blocks||[]).reduce((sum,b)=>sum+(['break','relax'].includes(b.type)?b.minutes*60000:0),0)+(day?.replannedBlocks||[]).reduce((sum,b)=>sum+(['break','relax'].includes(b.type)?b.trackedMs:0),0)+addedBreakMs(day,date,target,now);
@@ -1932,7 +2005,7 @@ function quickReplanImpact(date,start,minutes,target=state){
  if(impact.conflict)impact.conflict={...impact.conflict,title:impact.conflict.title||blocks.find(b=>b.id===impact.conflict.id)?.title||parents.find(a=>a.id===impact.conflict.id)?.title||'a kept commitment'};
  const nextBusy=impact.occupiedSlots.find(s=>s.end>start);
  impact.availableNowMinutes=Math.max(0,(nextBusy?Math.max(start,nextBusy.start):1440)-start);
- impact.currentLoggedFocusMs=blocks.reduce((n,b)=>n+(FOCUS_TYPES.has(b.type)?b.trackedMs+(target.timer?.date===date&&target.timer.blockId===b.id?liveElapsed(target.timer):0):0),0)+replannedFocusTime(day)+manualFocusTime(day);
+ impact.currentLoggedFocusMs=blocks.reduce((n,b)=>n+(FOCUS_TYPES.has(b.type)?b.trackedMs+(target.timer?.date===date&&target.timer.blockId===b.id?liveElapsed(target.timer):0):0),0)+replannedFocusTime(day)+manualFocusTime(day)+addedWorkMs(day);
  return impact;
 }
 function commitQuickReplan({date,activity,settings,remember=true,startNow=false}={}){
@@ -2217,7 +2290,7 @@ function renderBlocks(){
      </div></div>`;
  }).join(''):'<div class="empty-blocks">Begin with one block.<br><span>Add your own, or choose a rhythm below.</span></div>';
  const focus=d.blocks.filter(b=>FOCUS_TYPES.has(b.type)).reduce((sum,b)=>sum+b.minutes,0),breaks=d.blocks.filter(b=>b.type==='break').reduce((sum,b)=>sum+b.minutes,0),admin=d.blocks.filter(b=>b.type==='admin').reduce((sum,b)=>sum+b.minutes,0);
- $('planTotal').textContent=`${duration(programDurationMs(d))} program · ${duration(focus*60000)} focus · ${duration(programBreakMs(d))} breaks${admin?' · '+duration(admin*60000)+' admin':''}`;
+ $('planTotal').textContent=`${duration(programDurationMs(d))} program · ${duration(focus*60000+addedWorkMs(d))} focus · ${duration(programBreakMs(d))} breaks${admin?' · '+duration(admin*60000)+' admin':''}`;
  $('saveTemplate').disabled=d.blocks.length===0;
  if(document.activeElement!==$('timelineStart'))$('timelineStart').value=d.timelineStart||state.routine.time||'09:00';
  $('wrapPlanTime').textContent=plainTimelineTime(minutes);
@@ -2325,7 +2398,7 @@ function saveBlock(event){
  }
  save();$('blockDialog').close();renderBlocks();renderTimer();renderStats();toast(editId?'Block updated. Recorded time is unchanged.':'Block added at the chosen time. Press Start when ready.');
 }
-async function deleteEditedBlock(){if(!guardProgramBreak())return;const workspace=state,date=currentDate,d=getDay(),b=d.blocks.find(x=>x.id===editId);if(!b||!guardBlockFeedback())return;const ok=await confirmAction('Delete this block?',`“${b.title}” and its recorded time will be removed from this day.`,'Delete');if(!ok||state!==workspace||date!==currentDate||!guardBlockFeedback()||!guardProgramBreak())return;if(runningFor(b))pauseTimer(true);if(!guardBlockFeedback())return;d.blocks=d.blocks.filter(x=>x.id!==b.id);if(d.selectedId===b.id)d.selectedId=(d.blocks.find(x=>!x.done)||d.blocks[0])?.id||null;save();$('blockDialog').close();renderDaily();toast('Block deleted.');}
+async function deleteEditedBlock(){if(!guardProgramBreak())return;const workspace=state,date=currentDate,d=getDay(),b=d.blocks.find(x=>x.id===editId);if(!b||!guardBlockFeedback())return;const ok=await confirmAction('Delete this block?',`“${b.title}” and its timer-recorded time will be removed from this day. Goal allocations and separately recorded work or breaks remain in history.`,'Delete');if(!ok||state!==workspace||date!==currentDate||!guardBlockFeedback()||!guardProgramBreak())return;if(runningFor(b))pauseTimer(true);if(!guardBlockFeedback())return;d.blocks=d.blocks.filter(x=>x.id!==b.id);if(d.selectedId===b.id)d.selectedId=(d.blocks.find(x=>!x.done)||d.blocks[0])?.id||null;save();$('blockDialog').close();renderDaily();toast('Block deleted.');}
 function confirmAction(title,message,accept='Continue'){
  return new Promise(resolve=>{
   const dialog=$('confirmDialog');if(dialog.open){resolve(false);return;}
@@ -2677,6 +2750,8 @@ function openTimeLog(){
 function renderManualLog(){
  const logs=getDay().manualSessions||[];
  $('manualLogList').innerHTML=logs.length?logs.map(x=>`<div class="manual-log-row"><span>${escapeHtml(x.label)}</span><strong>${duration(x.ms)}</strong><button type="button" class="icon-btn" data-remove-time="${escapeHtml(x.id)}" aria-label="Remove time entry: ${escapeHtml(x.label)}">${icon('trash')}</button></div>`).join(''):'<p>No manual entries. Timers are recorded separately and automatically.</p>';
+ const work=manualWorkEntries(getDay());
+ if(work.length)$('manualLogList').insertAdjacentHTML('beforeend',`<details class="replan-history"><summary>Work after the bell · ${duration(addedWorkMs(getDay()))}</summary><p class="form-note">Time you confirmed as work after a focus timer ended. Kept separately from timed work and breaks.</p>${work.slice(-30).reverse().map(record=>`<div class="manual-log-row"><span>${escapeHtml(record.title||'Extra focused work')}<small style="display:block">${escapeHtml(plainTimelineTime(record.start))}–${escapeHtml(plainTimelineTime(record.end))} · confirmed work${record.sourceDate!==currentDate?' · from '+escapeHtml(prettyDate(record.sourceDate,{day:'numeric',month:'short'}))+' block':''}</small></span><strong>${duration(record.durationMs)}</strong></div>`).join('')}${work.length>30?'<p class="form-note">Showing the latest 30. Your workspace backup includes all recorded work.</p>':''}</details>`);
  const earlier=getDay().replannedBlocks||[];
  if(earlier.length)$('manualLogList').insertAdjacentHTML('beforeend',`<details class="replan-history"><summary>Earlier work · ${duration(replannedFocusTime(getDay()))} kept</summary><p class="form-note">These blocks were set aside when you changed your plan. Only actual timer time counts; they were not marked complete.</p>${earlier.slice(-30).reverse().map(b=>`<div class="manual-log-row"><span>${escapeHtml(b.title)}<small style="display:block">${FOCUS_TYPES.has(b.type)?'Focused work':'Break'} · interrupted</small></span><strong>${duration(b.trackedMs)}</strong></div>`).join('')}${earlier.length>30?'<p class="form-note">Showing the latest 30. Your workspace backup includes all earlier blocks.</p>':''}</details>`);
 }
@@ -3062,7 +3137,7 @@ function baseScheduleSlots(d,key=currentDate,target=state) {
  return d.blocks.map(b=>{
   const lock=normalizeLockedSlot(b.lockedSlot),anchor=normalizedMinute(b.startMinute);
   const start=lock?lock.start:anchor!==null?anchor:cursor;
-  const end=lock&&b.done?lock.end:Math.min(20520,start+b.minutes+Math.ceil((b.breakExtraMs||0)/60000));
+  const end=lock&&b.done?lock.end:Math.min(20520,start+b.minutes+Math.ceil(((b.breakExtraMs||0)+(b.workExtraMs||0))/60000));
   cursor=end;return {id:b.id,start,end,locked:!!lock,anchored:anchor!==null};
  });
 }
@@ -3230,7 +3305,7 @@ function renderMinimalGoal(){
 function renderMinimalPlan(){
  if(!$('minimalPlan'))return;
  const d=getDay(),h=getHabit(),slots=scheduleSlots(d),checked=hasCheckIn(currentDate);
- const recordedBreaks=manualBreakEntries(d).filter(r=>r.kind==='manual'),signature=JSON.stringify([currentDate,d.selectedId,d.timelineStart,h.entryMinutes,checked,state.timer?.blockId||null,Math.floor(programDurationMs(d)/60000),recordedBreaks.map(r=>[r.id,r.start,r.end,r.pending]),d.blocks.map((b,i)=>[b.id,b.title,b.output,b.type,b.minutes,b.done,b.remainingMs,slots[i].start,slots[i].end,b.startMinute,Math.floor(blockExtraBreakMs(d,b)/60000)])]);
+ const recordedBreaks=manualBreakEntries(d).filter(r=>r.kind==='manual'),recordedWork=manualWorkEntries(d).filter(r=>!r.blockId||!d.blocks.some(b=>b.id===r.blockId)),signature=JSON.stringify([currentDate,d.selectedId,d.timelineStart,h.entryMinutes,checked,state.timer?.blockId||null,Math.floor(programDurationMs(d)/60000),recordedBreaks.map(r=>[r.id,r.start,r.end,r.pending]),recordedWork.map(r=>[r.id,r.start,r.end,r.durationMs]),d.blocks.map((b,i)=>[b.id,b.title,b.output,b.type,b.minutes,b.done,b.remainingMs,slots[i].start,slots[i].end,b.startMinute,Math.floor(blockExtraBreakMs(d,b)/60000),b.workExtraMs||0])]);
  if(signature===minimalPlanSignature)return;
  minimalPlanSignature=signature;
  const currentFocus=document.activeElement?.closest('[data-mini-block]')?.dataset.miniBlock;
@@ -3240,10 +3315,11 @@ function renderMinimalPlan(){
  const rows=d.blocks.map((b,i)=>{
   const active=d.selectedId===b.id,running=runningFor(b),slot=slots[i],time=plainTimelineTime(slot.start);
   const stateLabel=b.done?'Completed':running?'Running':b.remainingMs<b.minutes*60000?'Paused':'Planned';
-  const desc=`${b.title}. ${plainTimelineTime(slot.start)} to ${plainTimelineTime(slot.end)}, ${blockProgramLabel(d,b)}. ${stateLabel}.${b.output?' '+b.output:''} Select to show this timer.`,minutes=['break','relax'].includes(b.type)?duration(blockProgramMs(d,b)):b.minutes+'′';
+  const desc=`${b.title}. ${plainTimelineTime(slot.start)} to ${plainTimelineTime(slot.end)}, ${blockProgramLabel(d,b)}. ${stateLabel}.${b.output?' '+b.output:''} Select to show this timer.`,minutes=['break','relax'].includes(b.type)?duration(blockProgramMs(d,b)):b.workExtraMs?duration(b.minutes*60000+b.workExtraMs):b.minutes+'′';
   return {start:slot.start,html:`<div role="listitem" ${b.startMinute!==null&&i>0?'class="compact-new-session"':''}><button class="compact-block ${b.done?'is-done':''} ${['break','relax'].includes(b.type)?'is-break':''}" data-mini-block="${b.id}" aria-label="${escapeHtml(desc)}" title="${escapeHtml(desc)}" aria-pressed="${active}"><span class="compact-block-time">${escapeHtml(time.split(' +')[0])}${time.includes(' +')?`<small>+${escapeHtml(time.split(' +')[1])}</small>`:''}</span><span class="compact-block-icon">${icon(minimalGlyph(b.type))}</span><span class="compact-block-duration">${escapeHtml(minutes)}</span><span class="compact-block-status">${b.done?icon('check'):running?'<i class="compact-running-dot"></i>':''}</span></button></div>`};
  });
  for(const r of recordedBreaks){const desc=`${r.pending?'On a break':'Recorded break'} · ${duration(r.durationMs)} · added to program`;rows.push({start:r.start,html:`<div role="listitem"><div class="compact-block is-break ${r.pending?'':'is-done'}" title="${escapeHtml(desc)}" aria-label="${escapeHtml(desc)}"><span class="compact-block-time">${escapeHtml(plainTimelineTime(r.start))}</span><span class="compact-block-icon">${icon('coffee')}</span><span class="compact-block-duration">${escapeHtml(duration(r.durationMs))}</span><span class="compact-block-status">${r.pending?'<i class="compact-running-dot"></i>':icon('check')}</span></div></div>`});}
+ for(const r of recordedWork){const desc=`Confirmed work after the bell · ${duration(r.durationMs)} · ${r.title||'Focused work'}`;rows.push({start:r.start,html:`<div role="listitem"><div class="compact-block is-done" title="${escapeHtml(desc)}" aria-label="${escapeHtml(desc)}"><span class="compact-block-time">${escapeHtml(plainTimelineTime(r.start))}</span><span class="compact-block-icon">${icon('edit')}</span><span class="compact-block-duration">${escapeHtml(duration(r.durationMs))}</span><span class="compact-block-status">${icon('check')}</span></div></div>`});}
  html+=rows.sort((a,b)=>a.start-b.start).map(r=>r.html).join('');
  if(!d.blocks.length)html+='<div class="compact-empty" aria-label="No blocks planned">—</div>';
  $('minimalPlan').innerHTML=html;
@@ -3444,14 +3520,14 @@ ThesisCloud.attach({
  function renderCalendar(){
   const d=getDay(),slots=scheduleSlots(d),groups=activities().filter(a=>children(a.id).length);
   const current=getSelected();
-  const recorded=manualBreakEntries(d).filter(x=>x.kind==='manual'&&x.durationMs>0);
+  const recorded=[...manualBreakEntries(d).filter(x=>x.kind==='manual'&&x.durationMs>0),...manualWorkEntries(d).filter(x=>!x.blockId||!d.blocks.some(b=>b.id===x.blockId)).map(x=>({...x,recordedWork:true}))];
   const sig=JSON.stringify([currentDate,current?.id,state.timer?.blockId,groups,slots,recorded.map(x=>[x.id,x.start,x.end,x.pending]),d.blocks.map(b=>[b.id,b.activityId,b.title,b.done,b.minutes,Math.floor(blockExtraBreakMs(d,b)/60000)])]);
   if(sig===fullSignature)return;fullSignature=sig;
   $('dmDayTitle').textContent=prettyDate(currentDate,{weekday:'long',day:'numeric',month:'long'});
   let items=groups.map(a=>{const blocks=children(a.id),spans=blocks.map(b=>slots.find(s=>s.id===b.id)).filter(Boolean),start=Math.min(...spans.map(s=>s.start)),end=Math.max(...spans.map(s=>s.end));return {id:a.id,group:true,title:a.title,category:a.category,start,duration:end-start,blocks,rhythm:a.rhythm.name};});
   const groupIds=new Set(groups.map(a=>a.id));
   items.push(...d.blocks.filter(b=>!groupIds.has(b.activityId)).map(b=>{const slot=slots.find(s=>s.id===b.id);return {id:b.id,title:b.title,category:FOCUS_TYPES.has(b.type)?'work':b.type==='break'?'relax':Object.hasOwn(D.CATEGORIES,b.type)?b.type:'other',start:slot.start,duration:slot.end-slot.start,blocks:[b],rhythm:'Single block'};}));
-  items.push(...recorded.map(x=>({...x,title:'Break',category:'relax',duration:Math.max(0,x.end-x.start),blocks:[],recorded:true,rhythm:''})));
+  items.push(...recorded.map(x=>({...x,title:x.recordedWork?'Work after the bell':'Break',category:x.recordedWork?'work':'relax',duration:Math.max(0,x.end-x.start),blocks:[],recorded:true,rhythm:''})));
   items.sort((a,b)=>a.start-b.start);
   // Completed planned slots may overlap a fresh 'start now' activity. Lay them
   // side by side rather than concealing history behind the new card.
@@ -3463,8 +3539,8 @@ ThesisCloud.attach({
   $('dmEvents').innerHTML=items.map(a=>{
    const completed=a.recorded?!a.pending:a.blocks.every(b=>b.done),selected=a.blocks.some(b=>b.id===current?.id),timing=`${plainTimelineTime(a.start)}–${plainTimelineTime(a.start+a.duration)}`;
    const layout=`left:calc(55px + (100% - 63px) * ${a.lane||0} / ${a.lanes||1});width:calc((100% - 63px) / ${a.lanes||1} - 4px);right:auto;top:${a.start}px;height:${Math.max(19,a.duration-3)}px`;
-   if(a.recorded)return `<article role="listitem" class="dm-event relax dm-recorded-break ${a.duration<40?'short':''}" style="${layout}" aria-label="${E(`Break, ${timing}, ${duration(a.durationMs)} ${a.pending?'so far':'recorded'}`)}"><div class="dm-event-main"><span class="dm-event-header">${icon('coffee')}<b>${a.pending?'On a break':'Recorded break'}</b></span><span class="dm-event-time">${E(timing)} · ${E(duration(a.durationMs))}</span></div></article>`;
-   const stripe=a.blocks.map(b=>{const work=FOCUS_TYPES.has(b.type),extra=blockExtraBreakMs(d,b),span=work?b.minutes:blockProgramMs(d,b)/60000;return `<span class="${work?'work':'rest'} ${b.done?'done':''}" style="flex:${span}" title="${E(b.title)} · ${duration(span*60000)}"></span>${work&&extra?`<span class="rest" style="flex:${extra/60000}" title="${E(duration(extra))} extra break"></span>`:''}`;}).join('');
+   if(a.recorded)return `<article role="listitem" class="dm-event ${a.recordedWork?'work dm-recorded-work':'relax dm-recorded-break'} ${a.duration<40?'short':''}" style="${layout}" aria-label="${E(`${a.recordedWork?'Work':'Break'}, ${timing}, ${duration(a.durationMs)} ${a.pending?'so far':'recorded'}`)}"><div class="dm-event-main"><span class="dm-event-header">${icon(a.recordedWork?'clock':'coffee')}<b>${a.recordedWork?'Work after the bell':a.pending?'On a break':'Recorded break'}</b></span><span class="dm-event-time">${E(timing)} · ${E(duration(a.durationMs))}</span></div></article>`;
+   const stripe=a.blocks.map(b=>{const work=FOCUS_TYPES.has(b.type),extra=blockExtraBreakMs(d,b),span=work?b.minutes+(b.workExtraMs||0)/60000:blockProgramMs(d,b)/60000;return `<span class="${work?'work':'rest'} ${b.done?'done':''}" style="flex:${span}" title="${E(b.title)} · ${duration(span*60000)}"></span>${work&&extra?`<span class="rest" style="flex:${extra/60000}" title="${E(duration(extra))} extra break"></span>`:''}`;}).join('');
    return `<article role="listitem" class="dm-event ${a.category} ${selected?'selected':''} ${completed?'completed':''} ${a.duration<40?'short':a.duration<75?'medium':''}" style="${layout}" data-event-id="${a.id}"><button class="dm-event-main" data-select-event="${a.id}" data-group="${!!a.group}" aria-label="${E(a.title)}, ${timing}, ${a.rhythm}. ${completed?'Complete. ':''}Select timer."><span class="dm-event-header">${icon(D.CATEGORIES[a.category]?.icon||'clock')}<b>${E(a.title)}</b>${completed?icon('check'):''}</span><span class="dm-event-time">${timing}${a.category==='work'?`<span> · ${E(a.rhythm)}</span>`:''}</span>${a.duration>=75&&a.category==='work'?`<div class="dm-event-segments" aria-hidden="true">${stripe}</div>`:''}</button><button class="dm-event-edit" data-edit-event="${a.id}" data-group="${!!a.group}" aria-label="Edit ${E(a.title)}" title="Edit activity">${icon('more')}</button></article>`;
   }).join('');
   $('dmPlannedSummary').textContent=`${duration(programDurationMs(d))} program · ${duration(programBreakMs(d))} breaks`;
@@ -3475,7 +3551,7 @@ ThesisCloud.attach({
   const selected=getSelected(),a=activities().find(x=>x.id===selected?.activityId),list=a?children(a.id):selected?[selected]:[];
   $('dmEditSelected').disabled=!selected;
   const day=getDay();
-  $('dmIntervals').innerHTML=list.length?`<div class="dm-interval-title">${E(a?.title||selected.title)}</div><div class="dm-interval-list">${list.map((b,i)=>{const rest=['break','relax'].includes(b.type),extra=blockExtraBreakMs(day,b),span=rest?blockProgramMs(day,b):b.minutes*60000,label=duration(span),detail=extra?`${rest?`${b.minutes} min planned + ${duration(extra)} extra`:`${b.minutes} min focus + ${duration(extra)} break`}`:'';return `<button class="dm-interval ${rest?'rest':''} ${b.id===selected.id?'selected':''} ${b.done?'done':''}" data-interval="${b.id}" aria-label="${E(b.title)} · ${label}${detail?' · '+E(detail):''}${b.done?' · complete':''}" title="${E(b.title)}${detail?' · '+E(detail):''}" aria-pressed="${b.id===selected.id}">${b.done?icon('check'):icon(minimalGlyph(b.type))}<span>${E(label)}</span></button>`;}).join('')}</div><p class="form-note">${a?E(a.rhythm.name)+' · ':''}${list.filter(b=>b.done).length} / ${list.length} intervals complete. Start each deliberately.</p>`:'<p class="form-note">Add an activity, then choose its timer.</p>';
+  $('dmIntervals').innerHTML=list.length?`<div class="dm-interval-title">${E(a?.title||selected.title)}</div><div class="dm-interval-list">${list.map((b,i)=>{const rest=['break','relax'].includes(b.type),extra=blockExtraBreakMs(day,b),workExtra=b.workExtraMs||0,span=rest?blockProgramMs(day,b):b.minutes*60000+workExtra,label=duration(span),detail=[workExtra?`${b.minutes} min planned + ${duration(workExtra)} work after the bell`:'',extra?`${rest?`${b.minutes} min planned + ${duration(extra)} extra`:`${b.minutes} min focus + ${duration(extra)} break`}`:''].filter(Boolean).join(' · ');return `<button class="dm-interval ${rest?'rest':''} ${b.id===selected.id?'selected':''} ${b.done?'done':''}" data-interval="${b.id}" aria-label="${E(b.title)} · ${label}${detail?' · '+E(detail):''}${b.done?' · complete':''}" title="${E(b.title)}${detail?' · '+E(detail):''}" aria-pressed="${b.id===selected.id}">${b.done?icon('check'):icon(minimalGlyph(b.type))}<span>${E(label)}</span></button>`;}).join('')}</div><p class="form-note">${a?E(a.rhythm.name)+' · ':''}${list.filter(b=>b.done).length} / ${list.length} intervals complete. Start each deliberately.</p>`:'<p class="form-note">Add an activity, then choose its timer.</p>';
  }
  function refresh(){refreshMode();if(full()){renderCalendar();paintTime();}}
  function changed(){if(frame)return;frame=requestAnimationFrame(()=>{frame=0;refresh();});}
@@ -3495,7 +3571,7 @@ ThesisCloud.attach({
   const work=$('dmActivityCategory').value==='work',custom=work&&$('dmRhythm').value==='custom';
   $('dmRhythmFields').hidden=!work;$('dmWorkTypeLabel').hidden=!work;$('dmCustomRhythm').hidden=!custom;
   for(const id of ['dmCustomWork','dmCustomRest','dmCustomLong','dmCustomEvery']){$(id).disabled=!custom||edit?.locked;$(id).required=custom;}
-  if(edit?.locked&&edit.id){const ids=new Set(children(edit.id).map(b=>b.id)),spans=scheduleSlots(getDay()).filter(s=>ids.has(s.id));if(spans.length){const start=Math.min(...spans.map(s=>s.start)),end=Math.max(...spans.map(s=>s.end));$('dmActivityPreview').innerHTML=`<b>${E(plainTimelineTime(start))} → ${E(plainTimelineTime(end))}</b><span>${duration((end-start)*60000)} in your program, including added breaks.</span>`;return;}}
+  if(edit?.locked&&edit.id){const ids=new Set(children(edit.id).map(b=>b.id)),spans=scheduleSlots(getDay()).filter(s=>ids.has(s.id));if(spans.length){const start=Math.min(...spans.map(s=>s.start)),end=Math.max(...spans.map(s=>s.end));$('dmActivityPreview').innerHTML=`<b>${E(plainTimelineTime(start))} → ${E(plainTimelineTime(end))}</b><span>${duration((end-start)*60000)} in your program, including recorded extra time.</span>`;return;}}
   const a=parseActivity();if(!a){$('dmActivityPreview').textContent='Choose a valid time and duration within this day.';return;}
   const parts=D.segments(a),focus=parts.filter(b=>FOCUS_TYPES.has(b.type)).reduce((n,b)=>n+b.minutes,0),rest=a.duration-focus;
   $('dmActivityPreview').innerHTML=`<b>${minuteText(a.start)} → ${a.start+a.duration===1440?'24:00':minuteText(a.start+a.duration)}</b><span>${a.category==='work'?`${focus} min focused work · ${rest} min breaks · ${parts.length} intervals`:`${a.duration} min · not counted as focused work`}</span><div class="dm-preview-strip">${parts.map(b=>`<span style="flex:${b.minutes}" class="${FOCUS_TYPES.has(b.type)?'work':'rest'}" title="${b.minutes} min"></span>`).join('')}</div>`;
@@ -3629,7 +3705,7 @@ ThesisCloud.attach({
  const load = () => {
   if (window.MetronUX || document.getElementById('metronClarityScript')) return;
   const script = document.createElement('script'); script.id = 'metronClarityScript';
-  script.src = new URL('clarity.js?v=20261210.1', base).href;
+  script.src = new URL('clarity.js?v=20261210.2', base).href;
   script.onerror = () => console.warn('Metron: the simplified layout could not load; the original controls remain available.');
   document.body.append(script);
  };
@@ -4318,6 +4394,21 @@ ThesisCloud.attach({
     const item = pending();
     if (!item) { close(); return false; }
     if (!view || view.owner !== state || !same(view, item)) render(item);
+    else {
+      // Confirmed work after the bell can extend this same completion while
+      // its dialog is suspended. Refresh the allocation, preserving both drafts.
+      const info = goalFeedbackInfo(item);
+      if (view.goalTotalMs !== info.totalMs) {
+        captureNote(); captureGoals();
+        view.block = item.block;
+        view.goalTotalMs = info.totalMs;
+        dialog.querySelectorAll('[data-completion-goal]').forEach(input => { input.disabled = !(info.totalMs > 0); });
+        $('completionFeedbackHint').textContent = view.goals.length && info.totalMs > 0
+          ? 'Select what you worked on, then choose how it felt to save.' : 'Choose one answer to continue.';
+        $('completionFeedbackGoalHint').hidden = !(view.goals.length && info.totalMs > 0);
+        goalSummary();
+      }
+    }
     // Recovery stays reachable if saving failed or another tab has a conflict.
     if (!dialog.open && !$('cloudDialog')?.open) {
       dialog.showModal();
@@ -4737,14 +4828,15 @@ ThesisCloud.attach({
     <h2 id="focusReturnTitle"></h2>
     <p id="focusReturnHint" class="break-flow-hint"></p>
     <div class="focus-return-timing" aria-label="Elapsed and planned break time">
-      <div><span>Since focus ended</span><strong id="focusReturnElapsed"></strong></div>
+      <div><span>Since the focus bell</span><strong id="focusReturnElapsed"></strong></div>
       <div id="focusReturnPlannedRow"><span>Planned break</span><strong id="focusReturnPlanned"></strong></div>
     </div>
     <div class="break-ready-choices focus-return-choices">
       <button type="button" id="focusReturnCredit" class="break-flow-choice break-ready-yes"><strong></strong><span></span></button>
       <button type="button" id="focusReturnFull" class="break-flow-choice"><strong></strong><span></span></button>
+      <button type="button" id="focusReturnWork" class="break-flow-choice focus-return-work"><strong></strong><span></span></button>
     </div>
-    <button type="button" id="focusReturnIgnore" class="focus-return-ignore">Don’t count this time as a break</button>
+    <button type="button" id="focusReturnIgnore" class="focus-return-ignore">Don’t count this time</button>
     <p id="focusReturnNote" class="break-flow-note"></p>
     <p id="focusReturnError" class="break-flow-error" role="alert" hidden></p>
     <button type="button" id="focusReturnRecovery" class="break-recovery" hidden>Review local saving</button>
@@ -4773,11 +4865,10 @@ ThesisCloud.attach({
     if (!sameView) { view = {owner: state, token: info.token, phase: info.phase}; setError(); }
     const hasRest = !!info.breakId && info.plannedMs > 0;
     const sameDay = info.date === dateKey();
-    byId('focusReturnTitle').textContent = resuming ? 'Your break time is saved' : `${elapsedLabel(info.elapsedMs)} since focus ended`;
+    byId('focusReturnTitle').textContent = resuming ? 'Your break time is saved' : `${elapsedLabel(info.elapsedMs)} since the focus bell`;
     byId('focusReturnHint').textContent = resuming ? 'Your next timer is ready. Continue when local saving is available.'
-      : !hasRest ? 'There is no scheduled break after this block. Would you like to record this time as a break?'
-      : info.exhausted ? `Your planned break was ${elapsedLabel(info.plannedMs)}. ${info.nextId && sameDay ? 'Continue to the next block, or take the full break now?' : sameDay ? 'Finish this break, or take the full break now?' : 'Count this time toward that break?'} `
-      : `Count this time toward your ${elapsedLabel(info.plannedMs)} break?`;
+      : !hasRest ? 'Were you taking a break or still working? Choose how to count this time.'
+      : `Your planned break was ${elapsedLabel(info.plannedMs)}. Count this time as rest, or as work if you kept working.`;
     byId('focusReturnElapsed').textContent = elapsedLabel(info.elapsedMs);
     byId('focusReturnPlanned').textContent = elapsedLabel(info.plannedMs);
     byId('focusReturnPlannedRow').hidden = !hasRest;
@@ -4788,15 +4879,18 @@ ThesisCloud.attach({
       ? `${elapsedLabel(info.remainingMs)} remaining${sameDay ? '' : ' in that plan'}`
       : hasRest ? `${elapsedLabel(info.elapsedMs)} break in total` : `${elapsedLabel(info.elapsedMs)} added to your program`);
     label('focusReturnFull', 'Take the full break', `${elapsedLabel(info.elapsedMs)} elapsed + ${elapsedLabel(info.plannedMs)} now`);
+    label('focusReturnWork', 'Count as work', `${elapsedLabel(info.elapsedMs)} added to focus${hasRest ? ' · your full break stays available' : ''}`);
     byId('focusReturnFull').hidden = resuming || !hasRest || !sameDay;
+    byId('focusReturnWork').hidden = resuming;
     byId('focusReturnIgnore').hidden = resuming;
     byId('focusReturnCredit').disabled = !resuming && info.stale;
     byId('focusReturnFull').disabled = info.stale;
+    byId('focusReturnWork').disabled = info.stale;
     byId('focusReturnNote').textContent = resuming ? 'The elapsed time has already been recorded once.'
       : !sameDay ? 'This belongs to an earlier day. Your current day’s timer will stay stopped.'
-      : pendingBlockFeedback() ? 'Your usual work check-in comes next. Time spent answering is not added to your break.'
-      : 'Time spent answering is not added to your break.';
-    if (info.stale && !resuming) setError('Your plan changed. Choose “Don’t count this time as a break” and review the current plan.');
+      : pendingBlockFeedback() ? 'Your usual work check-in comes next. Time spent answering is not counted. Choosing work keeps the next timer stopped.'
+      : 'Time spent answering is not counted. Choosing work keeps the next timer stopped.';
+    if (info.stale && !resuming) setError('Your plan changed. Choose “Don’t count this time” and review the current plan.');
     if (!dialog.open) { dialog.showModal(); (info.stale && !resuming ? byId('focusReturnIgnore') : byId('focusReturnCredit')).focus(); }
   }
 
@@ -4879,6 +4973,7 @@ ThesisCloud.attach({
   }, true);
   byId('focusReturnCredit').onclick = () => answer('credit');
   byId('focusReturnFull').onclick = () => answer('full');
+  byId('focusReturnWork').onclick = () => answer('work');
   byId('focusReturnIgnore').onclick = () => answer('ignore');
   byId('focusReturnRecovery').onclick = () => { hide(); byId('cloudOpen')?.click(); };
   dialog.addEventListener('cancel', event => event.preventDefault());
@@ -5323,7 +5418,34 @@ window.MetronFirebaseConfig = Object.freeze({
 
   function add(total, amount) { return Math.min(MAX_COUNTER_MS, total + counter(amount)); }
 
-  function dayTotals(day) {
+  // Confirmed post-bell work is stored independently of timer counters. Read
+  // only valid parts of this local calendar day, never trust imported totals,
+  // and do not send the source block, title, or completion identity to Friends.
+  function confirmedWorkTime(raw, date, now) {
+    if (!Array.isArray(raw) || !validDate(date)) return 0;
+    const [year, month, day] = date.split('-').map(Number);
+    const start = new Date(year, month - 1, day).getTime();
+    const end = new Date(year, month - 1, day + 1).getTime();
+    const idOK = value => typeof value === 'string' && /^[-\w]{1,100}$/.test(value);
+    const seen = new Set();
+    let total = 0;
+    for (const item of raw.slice(0, 2000)) {
+      if (!record(item) || !idOK(item.eventToken)
+        || item.token !== item.eventToken + '-' + date || seen.has(item.eventToken)
+        || !validDate(item.sourceDate) || item.sourceDate > date
+        || !idOK(item.sourceBlockId) || !idOK(item.completionToken)
+        || item.blockId !== (item.sourceDate === date ? item.sourceBlockId : '')
+        || !Number.isSafeInteger(item.startedAt) || !Number.isSafeInteger(item.endedAt)
+        || item.startedAt <= 0 || item.startedAt < start || item.startedAt >= end
+        || item.endedAt <= item.startedAt || item.endedAt > end
+        || item.startedAt > now + MINUTE_MS || item.endedAt > now + MINUTE_MS) continue;
+      seen.add(item.eventToken);
+      total = add(total, item.endedAt - item.startedAt);
+    }
+    return total;
+  }
+
+  function dayTotals(day, date, now) {
     const totals = { focusMs: 0, manualMs: 0, entryMs: 0 };
     if (!record(day)) return totals;
     if (Array.isArray(day.blocks)) {
@@ -5337,6 +5459,7 @@ window.MetronFirebaseConfig = Object.freeze({
         if (record(block) && FOCUS_TYPES.has(block.type)) totals.focusMs = add(totals.focusMs, block.trackedMs);
       }
     }
+    totals.focusMs = add(totals.focusMs, confirmedWorkTime(day.workLog, date, now));
     if (Array.isArray(day.manualSessions)) {
       for (const session of day.manualSessions.slice(0, 1000)) {
         if (record(session)) totals.manualMs = add(totals.manualMs, session.ms);
@@ -5388,7 +5511,7 @@ window.MetronFirebaseConfig = Object.freeze({
     const today = dateKey(now), start = monday(today), end = shiftDate(start, 6);
     const days = own(state, 'days');
     const summary = {
-      today: { date: today, ...dayTotals(own(days, today)) },
+      today: { date: today, ...dayTotals(own(days, today), today, now) },
       week: { start, end, focusMs: 0, manualMs: 0, entryMs: 0 },
       active: activeSegment(state, now, today),
       timezone: timezone()
@@ -5397,7 +5520,7 @@ window.MetronFirebaseConfig = Object.freeze({
       const key = shiftDate(start, offset);
       // Future plans do not contribute recorded work, even in a malformed backup.
       if (key > today) break;
-      const totals = dayTotals(own(days, key));
+      const totals = dayTotals(own(days, key), key, now);
       for (const field of ['focusMs', 'manualMs', 'entryMs']) {
         summary.week[field] = add(summary.week[field], totals[field]);
       }
@@ -6357,7 +6480,7 @@ window.MetronFirebaseConfig = Object.freeze({
 (() => {
   'use strict';
   if (window.MetronUX || !window.Metron) return;
-  const VERSION = '2026.12.10-daily-goals.1';
+  const VERSION = '2026.12.10-return-work.2';
   const byId = id => document.getElementById(id);
   const E = escapeHtml;
   let frame = 0, signature = '', scrollDay = '', inspected = null, routineContext = null;
@@ -6470,6 +6593,7 @@ window.MetronFirebaseConfig = Object.freeze({
       out.push({ id: b.id, group: false, title: b.title, start: s.start, end: s.end, category: FOCUS_TYPES.has(b.type) ? 'work' : b.type === 'break' || b.type === 'relax' ? 'rest' : 'life', rhythm: '', blocks: [b] });
     }
     out.push(...manualBreakEntries(d).filter(x => x.kind === 'manual' && x.durationMs > 0).map(x => ({ ...x, title: x.pending ? 'On a break' : 'Recorded break', group: false, category: 'rest', rhythm: '', blocks: [], recorded: true })));
+    out.push(...manualWorkEntries(d).filter(x => !x.blockId || !d.blocks.some(b => b.id === x.blockId)).map(x => ({ ...x, title: 'Work after the bell', group: false, category: 'work', rhythm: '', blocks: [], recorded: true, recordedWork: true })));
     return out.sort((a, b) => a.start - b.start || a.end - b.end);
   }
   // Allocate separate lanes only to real time overlaps. Tiny breaks stay thin.
@@ -6492,7 +6616,7 @@ window.MetronFirebaseConfig = Object.freeze({
     byId('goalScheduleDate').textContent = dayLabel();
     if (document.activeElement !== byId('uxDate')) byId('uxDate').value = currentDate;
     byId('uxToday').disabled = currentDate === dateKey(); byId('uxNow').hidden = currentDate !== dateKey();
-    const focus = d.blocks.filter(b => FOCUS_TYPES.has(b.type)).reduce((n, b) => n + b.minutes * 60000, 0) + replannedFocusTime(d);
+    const focus = d.blocks.filter(b => FOCUS_TYPES.has(b.type)).reduce((n, b) => n + b.minutes * 60000, 0) + replannedFocusTime(d) + addedWorkMs(d);
     byId('uxCalendarSummary').textContent = `${duration(programDurationMs(d))} program · ${duration(focus)} focus · ${duration(programBreakMs(d))} breaks`;
     byId('uxSaveDefault').disabled = !d.blocks.length;
     if (force || sig !== signature) {
@@ -6507,7 +6631,7 @@ window.MetronFirebaseConfig = Object.freeze({
       byId('uxEvents').innerHTML = lanes(items).map(x => {
         const done = x.recorded ? !x.pending : x.blocks.every(b => b.done), running = x.recorded ? x.pending : x.blocks.some(b => runningFor(b));
         const start = plainTimelineTime(x.start), end = plainTimelineTime(x.end), short = x.end - x.start < 35;
-        const status = x.recorded ? x.pending ? 'On a break' : 'Recorded rest' : done ? 'Completed' : running ? 'Running' : 'Planned';
+        const status = x.recorded ? x.recordedWork ? 'Recorded work' : x.pending ? 'On a break' : 'Recorded rest' : done ? 'Completed' : running ? 'Running' : 'Planned';
         return `<div role="listitem" class="ux-event-wrap" style="top:${x.start * 1.2}px;height:${Math.max(5, (x.end - x.start) * 1.2 - 2)}px;left:calc(66px + (100% - 78px) * ${x.lane / x.columns});width:calc((100% - 78px) / ${x.columns} - 4px)"><button type="button" class="ux-event ${x.category} ${done ? 'is-done' : ''} ${running ? 'is-running' : ''} ${short ? 'is-short' : ''} ${x.end - x.start < 12 ? 'is-micro' : ''}" data-ux-event="${E(x.id)}" title="${E(`${x.title} · ${start}–${end} · ${status}`)}" aria-label="${E(`${x.title}, ${start} to ${end}, ${status}. Open block details.`)}"><span class="ux-event-top"><strong>${E(x.title)}</strong><span>${done ? '✓' : running ? '●' : ''}</span></span><span class="ux-event-time">${E(start)}–${E(end)}${!short && x.rhythm && x.blocks.length > 1 ? ' · ' + E(x.rhythm) : ''}</span></button></div>`;
       }).join('');
       if (activeId) [...byId('uxEvents').querySelectorAll('[data-ux-event]')].find(b => b.dataset.uxEvent === activeId)?.focus({ preventScroll: true });
@@ -6584,11 +6708,11 @@ window.MetronFirebaseConfig = Object.freeze({
     inspected = { state, date: currentDate, id };
     byId('uxBlockDialogTitle').textContent = x.title;
     if (x.recorded) {
-      byId('uxBlockDetails').innerHTML = `<p class="ux-block-time">${E(plainTimelineTime(x.start))}–${E(plainTimelineTime(x.end))} <span>· ${duration(x.durationMs)}</span></p><p class="ux-muted">${x.pending ? 'This break is still running. Continue from the break banner when you are ready.' : 'Recorded break time, included in your program. Focused-work time is unchanged.'}</p><div class="ux-dialog-actions">${button('uxCloseBlock', 'Done', 'btn primary')}</div>`;
+      byId('uxBlockDetails').innerHTML = `<p class="ux-block-time">${E(plainTimelineTime(x.start))}–${E(plainTimelineTime(x.end))} <span>· ${duration(x.durationMs)}</span></p><p class="ux-muted">${x.recordedWork ? 'You confirmed this time as work after the focus bell. It is included once in your focus and program totals.' : x.pending ? 'This break is still running. Continue from the break banner when you are ready.' : 'Recorded break time, included in your program. Focused-work time is unchanged.'}</p><div class="ux-dialog-actions">${button('uxCloseBlock', 'Done', 'btn primary')}</div>`;
       byId('uxCloseBlock').onclick = () => inspector.close(); inspector.showModal(); return;
     }
     byId('uxBlockDetails').innerHTML = `<p class="ux-block-time">${E(plainTimelineTime(x.start))}–${E(plainTimelineTime(x.end))} <span>· ${duration((x.end - x.start) * 60000)}</span></p>${x.rhythm && x.blocks.length > 1 ? `<p class="ux-muted">${E(x.rhythm)} · ${x.blocks.length} intervals</p>` : ''}
-      <div class="ux-intervals">${x.blocks.map(b => { const rest = ['break', 'relax'].includes(b.type), extra = blockExtraBreakMs(getDay(), b), span = rest ? blockProgramMs(getDay(), b) : b.minutes * 60000; return `<button type="button" class="ux-interval" data-ux-focus="${E(b.id)}"><span>${icon(FOCUS_TYPES.has(b.type) ? 'clock' : 'coffee')}<b>${E(b.title)}</b></span><small>${duration(span)} ${b.done ? '· Done' : runningFor(b) ? '· Running' : '→'}${extra ? `<span class="ux-break-duration-detail">${rest ? `${b.minutes}m planned + ${duration(extra)} extra` : `+ ${duration(extra)} break`}</span>` : ''}</small></button>`; }).join('')}</div>
+      <div class="ux-intervals">${x.blocks.map(b => { const rest = ['break', 'relax'].includes(b.type), extra = blockExtraBreakMs(getDay(), b), workExtra = b.workExtraMs || 0, span = rest ? blockProgramMs(getDay(), b) : b.minutes * 60000 + workExtra; return `<button type="button" class="ux-interval" data-ux-focus="${E(b.id)}"><span>${icon(FOCUS_TYPES.has(b.type) ? 'clock' : 'coffee')}<b>${E(b.title)}</b></span><small>${duration(span)} ${b.done ? '· Done' : runningFor(b) ? '· Running' : '→'}${workExtra ? `<span class="ux-break-duration-detail">${b.minutes}m planned + ${duration(workExtra)} work after the bell</span>` : ''}${extra ? `<span class="ux-break-duration-detail">${rest ? `${b.minutes}m planned + ${duration(extra)} extra` : `+ ${duration(extra)} break`}</span>` : ''}</small></button>`; }).join('')}</div>
       <p class="ux-muted">Choose an interval to open its timer. It will not start automatically.</p><div class="ux-dialog-actions">${button('uxEditBlock', 'Edit block')}${button('uxCloseBlock', 'Done', 'btn primary')}</div>`;
     byId('uxEditBlock').onclick = () => { if (!validInspector()) return; inspector.close(); if (x.group) window.Metron.openActivity(x.id); else openBlock(x.id); };
     byId('uxCloseBlock').onclick = () => inspector.close(); inspector.showModal();
