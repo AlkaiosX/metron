@@ -1,9 +1,9 @@
-/* Metron Clarity: calendar-first planning and a short, optional starting routine.
+/* Metron Clarity: daily goals and optional scheduling and a short, optional starting routine.
    Presentation only: reuses the existing workspace, timer, editors and local store. */
 (() => {
   'use strict';
   if (window.MetronUX || !window.Metron) return;
-  const VERSION = '2026.12.07-break-time.1';
+  const VERSION = '2026.12.10-daily-goals.1';
   const byId = id => document.getElementById(id);
   const E = escapeHtml;
   let frame = 0, signature = '', scrollDay = '', inspected = null, routineContext = null;
@@ -24,7 +24,9 @@
   while (plan.firstChild) legacy.append(plan.firstChild);
   plan.append(legacy);
   const home = make('div', 'ux-plan');
-  home.innerHTML = `<header class="ux-heading"><div><p class="ux-eyebrow">PLAN</p><h1>Just the next few hours.</h1><p>Choose a starting point. Add more when you know what comes next.</p></div></header>
+  home.innerHTML = `<header class="ux-heading"><div><p class="ux-eyebrow">PLAN</p><h1>Make a little room for progress.</h1><p>Set your goals for today or tomorrow. Take them one block at a time.</p></div></header>
+    <div id="uxGoalsMount"></div>
+    <details class="goal-schedule" id="goalSchedule"><summary><span>Focus schedule</span><span class="goal-schedule-date" id="goalScheduleDate"></span><span class="goal-schedule-toggle">Work blocks &amp; breaks</span></summary><div class="goal-schedule-body">
     <div id="uxQuickPlanMount"></div>
     <section class="ux-calendar" aria-labelledby="uxCalendarDate">
       <div class="ux-calendar-head"><div><h2 id="uxCalendarDate"></h2><span id="uxCalendarSummary" class="ux-muted"></span></div>
@@ -36,8 +38,10 @@
       </div>
       <div class="ux-calendar-bottom"><span class="ux-legend"><i class="work"></i> Work <i class="rest"></i> Break <i class="life"></i> Life</span>${button('uxNow', 'Go to now', 'text-btn')}<span class="ux-muted">Planned time · timers start only when you choose.</span></div>
     </section>
-    <details class="ux-more"><summary>More planning tools</summary><div class="ux-tool-row">${button('uxAI', 'Full-day planner')}${button('uxRhythm', 'All rhythms & templates')}${button('uxDetailed', 'Edit individual intervals')}${button('uxTimeGuide', 'Daily time guide')}${button('uxSaveDefault', 'Save as default plan')}${button('uxManualLog', 'Log untimed work')}${button('uxHabitsRoute', 'Starting routine')}${button('uxNotesRoute', 'Notes & next steps')}</div></details>`;
+    <details class="ux-more"><summary>More planning tools</summary><div class="ux-tool-row">${button('uxAI', 'Full-day planner')}${button('uxRhythm', 'All rhythms & templates')}${button('uxDetailed', 'Edit individual intervals')}${button('uxTimeGuide', 'Daily time guide')}${button('uxSaveDefault', 'Save as default plan')}${button('uxManualLog', 'Log untimed work')}${button('uxHabitsRoute', 'Starting routine')}${button('uxNotesRoute', 'Notes & next steps')}</div></details></div></details>`;
   plan.prepend(home);
+  move('dailyGoalsPanel', byId('uxGoalsMount'));
+  window.MetronGoals?.changed();
   window.MetronQuickPlan?.mount(byId('uxQuickPlanMount'));
   byId('uxPrevDay').setAttribute('aria-label', 'Previous day'); byId('uxNextDay').setAttribute('aria-label', 'Next day');
   const detailed = modal('uxDetailedDialog', 'Individual intervals', '<div class="ux-dialog-body" id="uxDetailedMount"></div>');
@@ -131,6 +135,7 @@
     const items = entries(), d = getDay();
     const sig = JSON.stringify([currentDate, d.selectedId, state.timer?.blockId, items.map(x => [x.id, x.title, x.start, x.end, x.category, x.rhythm, x.pending, x.blocks.map(b => [b.id, b.done, b.remainingMs])])]);
     byId('uxCalendarDate').textContent = dayLabel();
+    byId('goalScheduleDate').textContent = dayLabel();
     if (document.activeElement !== byId('uxDate')) byId('uxDate').value = currentDate;
     byId('uxToday').disabled = currentDate === dateKey(); byId('uxNow').hidden = currentDate !== dateKey();
     const focus = d.blocks.filter(b => FOCUS_TYPES.has(b.type)).reduce((n, b) => n + b.minutes * 60000, 0) + replannedFocusTime(d);
