@@ -1,1 +1,50 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="popup.css"><title>Metron Mini</title></head><body><main><header><b>METRON</b><span id="status">LOCAL</span></header><section id="connected" hidden><p id="block">Focus</p><div id="clock">--:--</div><small id="timerState"></small><div class="controls"><button id="toggle">Start / Pause</button><button id="finish" class="quiet" title="Finish block">✓</button></div><div class="bar"><i id="fill"></i></div><div class="stats"><span><b id="showup">0m</b> today</span><span><b id="percent">0%</b></span></div><p id="next"></p></section><section id="missing"><p>Open Metron in a tab to use the mini timer.</p><button id="open">Open Metron</button></section><footer>Your data stays in Metron on this device.</footer></main><script src="popup.js"></script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <link rel="stylesheet" href="popup.css">
+  <title>Metron Mini</title>
+</head>
+<body>
+<main>
+  <header><b>METRON</b><span id="status">LOCAL</span></header>
+  <section id="connected" hidden>
+    <p id="block">Focus</p>
+    <div id="clock">--:--</div>
+    <small id="timerState"></small>
+    <div class="controls"><button id="toggle">Start / Pause</button><button id="finish" class="quiet" title="Finish block" aria-label="Finish block">✓</button></div>
+    <div class="bar"><i id="fill"></i></div>
+    <div class="stats"><span><b id="showup">0m</b> today</span><span><b id="percent">0%</b></span></div>
+    <p id="next"></p>
+  </section>
+  <section id="missing"><p>Open Metron in a tab to use the mini timer.</p><button id="open">Open Metron</button></section>
+
+  <section class="activity" aria-labelledby="activityHeading">
+    <div class="activity-heading"><h2 id="activityHeading">Focus activity</h2><label class="switch"><input id="activityEnabled" type="checkbox" disabled><span>Enable</span></label></div>
+    <p id="activityStatus" class="activity-status" role="status" aria-live="polite" data-state="off">Activity recording is off.</p>
+    <p class="hint">Optional and off by default. Records only during a live Metron focus session.</p>
+    <label class="field" for="activityMode">Capture mode</label>
+    <select id="activityMode" disabled><option value="mac">Mac + Chrome · helper required</option><option value="chrome">Chrome only · limited</option></select>
+    <p id="activityModeHelp" class="hint">Mac apps require the separately installed Metron Mac helper.</p>
+    <div class="activity-actions"><button id="activityPause" class="secondary" disabled>Pause recording</button><button id="activityRetry" class="secondary" hidden>Retry helper</button></div>
+    <details>
+      <summary>Privacy and exclusions</summary>
+      <p class="hint">App names and website domains only. No page titles, full URLs, keys, screenshots or mouse positions. Incognito tabs are excluded. Idle begins after 2 minutes.</p>
+      <label class="field" for="excludedDomains">Excluded domains</label>
+      <textarea id="excludedDomains" rows="3" maxlength="13000" placeholder="example.com" spellcheck="false"></textarea>
+      <p class="hint">One hostname per line; subdomains are included.</p>
+      <label class="field" for="excludedApps">Excluded Mac app bundle IDs</label>
+      <textarea id="excludedApps" rows="2" maxlength="13000" placeholder="com.apple.mail" spellcheck="false"></textarea>
+      <button id="saveExclusions" class="secondary">Save exclusions</button>
+      <p id="exclusionResult" class="hint" role="status"></p>
+      <p id="pendingCount" class="hint">No pending records.</p>
+      <button id="clearPending" class="secondary">Clear pending capture</button>
+      <p class="hint">Removes extension records awaiting delivery. Clear saved activity in Metron. Pending capture expires after 30 days and is limited to 10,000 records.</p>
+    </details>
+  </section>
+  <footer>Your data stays on this device. Activity collection is controlled only here.</footer>
+</main>
+<script src="popup.js"></script>
+</body>
+</html>

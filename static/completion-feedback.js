@@ -94,6 +94,7 @@
         <p id="completionFeedbackGoalSummary" class="completion-feedback-goal-summary" aria-live="polite" aria-atomic="true"></p>
         <p id="completionFeedbackGoalHint" class="completion-feedback-goal-hint" ${goals.length && goalInfo.totalMs > 0 ? '' : 'hidden'}>Time is shared equally between selected goals. Tick goals off in Plan when they are finished.</p>
       </fieldset>
+      <details id="completionActivity" class="activity-completion" hidden><summary>Activity during this block</summary><div id="completionActivityReport"></div></details>
       <div id="completionFeedbackNotePanel" class="completion-feedback-note-panel" hidden>
         <label for="completionFeedbackNote">Other — optional</label>
         <textarea id="completionFeedbackNote" maxlength="${FEEDBACK_NOTE_LIMIT}" rows="3" aria-describedby="completionFeedbackNoteHint" placeholder="Anything else you would like to remember."></textarea>
@@ -109,6 +110,7 @@
     </div>`;
     $('completionFeedbackNote').value = note;
     goalSummary();
+    window.MetronActivity?.renderCompletion(item);
   }
 
   function openNote() {

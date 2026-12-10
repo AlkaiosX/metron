@@ -1,0 +1,44 @@
+name: Activity native host
+
+on:
+  pull_request:
+    paths:
+      - macos-companion/**
+      - .github/workflows/activity-native.yml
+  push:
+    branches:
+      - feature/activity-tracking
+    paths:
+      - macos-companion/**
+      - .github/workflows/activity-native.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: activity-native-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compile-and-test:
+    runs-on: macos-latest
+    timeout-minutes: 10
+    env:
+      MACOSX_DEPLOYMENT_TARGET: "12.0"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate installer shell syntax
+        run: bash -n macos-companion/install.command macos-companion/uninstall.command
+      - name: Compile the native host
+        run: >-
+          xcrun swiftc -swift-version 5 -warnings-as-errors -O
+          -framework AppKit -framework CoreGraphics
+          macos-companion/MetronActivityHost.swift
+          -o "$RUNNER_TEMP/metron-activity-host"
+      - name: Run pure protocol self-tests
+        run: '"$RUNNER_TEMP/metron-activity-host" --self-test'
+      - name: Verify the stdio boundary without recording
+        run: node macos-companion/protocol-smoke-test.cjs "$RUNNER_TEMP/metron-activity-host"
+      - name: Verify isolated installation and safe removal
+        run: node macos-companion/installer-smoke-test.cjs
