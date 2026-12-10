@@ -42,7 +42,7 @@ const defaultPlan=()=>[
  {title:'Step away from the screen',type:'break',minutes:15,output:'Take a proper break. No email or extra tasks.'},
  {title:'Continue what matters',type:'analysis',minutes:90,output:'One task, with a clear place to start.'}
 ];
-function freshBlock(spec){return {id:uid(),startMinute:null,lockedSlot:null,title:spec.title,type:spec.type,minutes:spec.minutes,output:spec.output||'',entryAction:spec.entryAction||'',remainingMs:spec.minutes*60000,trackedMs:0,goalRunStartMs:0,breakExtraMs:0,breakBeforeMs:0,done:false,completedAt:null,completionFeedback:null,feedbackRun:null};}
+function freshBlock(spec){return {id:uid(),startMinute:null,lockedSlot:null,title:spec.title,type:spec.type,minutes:spec.minutes,output:spec.output||'',entryAction:spec.entryAction||'',remainingMs:spec.minutes*60000,trackedMs:0,goalRunStartMs:0,workExtraMs:0,breakExtraMs:0,breakBeforeMs:0,done:false,completedAt:null,completionFeedback:null,feedbackRun:null};}
 /* Schema 3 (backward-compatible with v1/v2): scheduled-day history is separate from outputs and timer totals.
    Legacy v1 data is read but never overwritten by this edition. */
 const WEEKDAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
@@ -168,7 +168,7 @@ function goalFeedbackInfo(item){
  if(!marker||marker.token!==item.token||!day?.blocks.includes(item.block)||!FOCUS_TYPES.has(item.block.type))return {totalMs:0,selectedIds:[]};
  const saved=(day.goalSessions||[]).find(row=>row.token===item.token);
  const totalMs=typeof marker.goalDurationMs==='number'&&Number.isFinite(marker.goalDurationMs)&&marker.goalDurationMs>=0&&marker.goalDurationMs<=item.block.trackedMs?marker.goalDurationMs:0;
- return {totalMs:saved?.totalMs??totalMs,selectedIds:saved?saved.goals.map(goal=>goal.id):[]};
+ return {totalMs:saved?.totalMs??(totalMs+confirmedWorkMs(item)),selectedIds:saved?saved.goals.map(goal=>goal.id):[]};
 }
 function buildGoalSession(item,goalIds){
  const day=state.days[item?.date],block=day?.blocks.find(b=>b.id===item?.block?.id),marker=block?.completionFeedback;
@@ -183,6 +183,7 @@ function buildGoalSession(item,goalIds){
  const goals=ids.map(id=>day.priorities?.find(goal=>goal.id===id));
  if(goals.some(goal=>!goal))throw Error('A selected goal is no longer on this day’s list. Review your selection.');
  const {totalMs}=goalFeedbackInfo(item);
+ if(totalMs>1e12)throw Error('This work block has too much recorded time to allocate.');
  return {token:item.token,blockId:block.id,completedAt:marker.completedAt,totalMs,goals:goalShares(goals,totalMs)};
 }
 function commitGoalList(date,priorities,message,id){
@@ -221,6 +222,21 @@ function removeGoal(date,id){
  if(!goals.some(goal=>goal.id===id))return {ok:false,message:'This goal is no longer on this day’s list.'};
  return commitGoalList(date,goals.filter(goal=>goal.id!==id),'Goal removed. Its recorded time is kept.',id);
 }
+function reorderGoals(date,orderedIds,expectedIds){
+ const fail=message=>({ok:false,message});
+ if(!validDate(date)||!Array.isArray(orderedIds)||!Array.isArray(expectedIds)||orderedIds.length>50||expectedIds.length>50)return fail('Choose a valid goal order.');
+ orderedIds=Array.from(orderedIds);expectedIds=Array.from(expectedIds);
+ if(orderedIds.some(id=>!goalId(id))||expectedIds.some(id=>!goalId(id)))return fail('Choose a valid goal order.');
+ if(ThesisCloud.locked||ThesisCloud.pending||saveBlocked)return fail('Review local saving before changing goals.');
+ const goals=state.days[date]?.priorities||[],currentIds=goals.map(goal=>goal.id);
+ // A drop belongs to the exact list that was picked up. Never overwrite an
+ // intervening reorder or lose a goal added while that gesture was in progress.
+ if(expectedIds.length!==goals.length||currentIds.some((id,index)=>id!==expectedIds[index]))return fail('The goal list changed. Review its current order and try again.');
+ const byId=new Map(goals.map(goal=>[goal.id,goal]));
+ if(orderedIds.length!==goals.length||new Set(orderedIds).size!==orderedIds.length||orderedIds.some(id=>!byId.has(id)))return fail('Reorder the existing goals without adding or removing any.');
+ if(currentIds.every((id,index)=>id===orderedIds[index]))return {ok:true,message:'Goal order is already saved.'};
+ return commitGoalList(date,orderedIds.map(id=>byId.get(id)),'Goal order saved.');
+}
 /* A return record is created by a real countdown completion, never inferred
    from old completed blocks. Its timing snapshot survives reloads unchanged. */
 function normalizeFocusReturn(raw,target,now=Date.now()){
@@ -249,7 +265,7 @@ function normalizeState(raw){
  for(const key of dayKeys){
   if(!validDate(key))continue;const d=raw.days[key];if(!d||typeof d!=='object'||!Array.isArray(d.blocks)||d.blocks.length>MetronCore.MAX_BLOCKS)throw new Error('Invalid daily plan in backup.');
   const ids=new Set();
-  function normalizeBlock(b){const s=spec(b);let id=cleanText(b.id,100);if(!/^[\w-]+$/.test(id)||ids.has(id))id=uid();ids.add(id);const done=b.done===true,block={...s,id,activityId:typeof b.activityId==='string'&&/^[\w-]{1,100}$/.test(b.activityId)?b.activityId:null,startMinute:normalizedMinute(b.startMinute),lockedSlot:normalizeLockedSlot(b.lockedSlot),remainingMs:done?0:finiteNumber(b.remainingMs,0,s.minutes*60000,s.minutes*60000),breakExtraMs:Math.round(finiteNumber(b.breakExtraMs,0,2000*86400000,0)),breakBeforeMs:Math.round(finiteNumber(b.breakBeforeMs,0,2000*86400000,0)),trackedMs:finiteNumber(b.trackedMs,0,1e12,0),actualStartedAt:finiteNumber(b.actualStartedAt,0,1e15,0),actualStoppedAt:finiteNumber(b.actualStoppedAt,0,1e15,0),done,completedAt:typeof b.completedAt==='number'&&Number.isFinite(b.completedAt)?b.completedAt:null};block.goalRunStartMs=normalizeGoalRunStart(b.goalRunStartMs,block);block.completionFeedback=normalizeCompletionFeedback(b.completionFeedback,block);block.feedbackRun=normalizeFeedbackRun(b.feedbackRun,block);return block;}
+  function normalizeBlock(b){const s=spec(b);let id=cleanText(b.id,100);if(!/^[\w-]+$/.test(id)||ids.has(id))id=uid();ids.add(id);const done=b.done===true,block={...s,id,activityId:typeof b.activityId==='string'&&/^[\w-]{1,100}$/.test(b.activityId)?b.activityId:null,startMinute:normalizedMinute(b.startMinute),lockedSlot:normalizeLockedSlot(b.lockedSlot),remainingMs:done?0:finiteNumber(b.remainingMs,0,s.minutes*60000,s.minutes*60000),workExtraMs:Math.round(finiteNumber(b.workExtraMs,0,2000*86400000,0)),breakExtraMs:Math.round(finiteNumber(b.breakExtraMs,0,2000*86400000,0)),breakBeforeMs:Math.round(finiteNumber(b.breakBeforeMs,0,2000*86400000,0)),trackedMs:finiteNumber(b.trackedMs,0,1e12,0),actualStartedAt:finiteNumber(b.actualStartedAt,0,1e15,0),actualStoppedAt:finiteNumber(b.actualStoppedAt,0,1e15,0),done,completedAt:typeof b.completedAt==='number'&&Number.isFinite(b.completedAt)?b.completedAt:null};block.goalRunStartMs=normalizeGoalRunStart(b.goalRunStartMs,block);block.completionFeedback=normalizeCompletionFeedback(b.completionFeedback,block);block.feedbackRun=normalizeFeedbackRun(b.feedbackRun,block);return block;}
   const blocks=d.blocks.map(normalizeBlock);
   const replannedBlocks=[];
   if(Array.isArray(d.replannedBlocks)){
@@ -259,7 +275,7 @@ function normalizeState(raw){
     const archived=normalizeBlock(rawBlock);archived.replannedAt=Number.isSafeInteger(rawBlock.replannedAt)&&rawBlock.replannedAt>0?Math.min(rawBlock.replannedAt,Date.now()):Date.now();archived.originalActivity=MetronCore.activity(rawBlock.originalActivity);replannedBlocks.push(archived);
    }
   }
-  out.days[key]={care:{anchorMs:finiteNumber(d.care?.anchorMs,-1e9,1e12,0),breakId:cleanText(d.care?.breakId,100)||null},priorities:normalizePriorities(d.priorities),goalSessions:normalizeGoalSessions(d.goalSessions),quickChecks:normalizeQuickChecks(d.quickChecks),timelineStart:validTime(d.timelineStart)?d.timelineStart:(out.routine.time||'09:00'),deliverable:cleanText(d.deliverable,600),section:cleanText(d.section,180),doneMeans:cleanText(d.doneMeans,300),deliverableDone:d.deliverableDone===true&&!!cleanText(d.deliverable,600).trim(),progress:cleanText(d.progress,4000),blocker:cleanText(d.blocker,4000),nextAction:cleanText(d.nextAction,2000),habit:normalizeHabit(d.habit,out.routine.entryMinutes,key),timeGoalMinutes:normalizeTimeGoal(d.timeGoalMinutes),manualSessions:normalizeManualSessions(d.manualSessions,key),breakLog:MetronBreakTimeCore.normalizeLog(d.breakLog,key),replannedBlocks,blocks,selectedId:blocks.some(b=>b.id===d.selectedId)?d.selectedId:(blocks.find(b=>!b.done)||blocks[0])?.id||null};
+  out.days[key]={care:{anchorMs:finiteNumber(d.care?.anchorMs,-1e9,1e12,0),breakId:cleanText(d.care?.breakId,100)||null},priorities:normalizePriorities(d.priorities),goalSessions:normalizeGoalSessions(d.goalSessions),workLog:MetronBreakTimeCore.normalizeWorkLog(d.workLog,key),quickChecks:normalizeQuickChecks(d.quickChecks),timelineStart:validTime(d.timelineStart)?d.timelineStart:(out.routine.time||'09:00'),deliverable:cleanText(d.deliverable,600),section:cleanText(d.section,180),doneMeans:cleanText(d.doneMeans,300),deliverableDone:d.deliverableDone===true&&!!cleanText(d.deliverable,600).trim(),progress:cleanText(d.progress,4000),blocker:cleanText(d.blocker,4000),nextAction:cleanText(d.nextAction,2000),habit:normalizeHabit(d.habit,out.routine.entryMinutes,key),timeGoalMinutes:normalizeTimeGoal(d.timeGoalMinutes),manualSessions:normalizeManualSessions(d.manualSessions,key),breakLog:MetronBreakTimeCore.normalizeLog(d.breakLog,key),replannedBlocks,blocks,selectedId:blocks.some(b=>b.id===d.selectedId)?d.selectedId:(blocks.find(b=>!b.done)||blocks[0])?.id||null};
  freezeWorkedSchedule(out.days[key],key,out);
  }
  if(raw.weeks&&typeof raw.weeks==='object'&&!Array.isArray(raw.weeks))for(const [key,w]of Object.entries(raw.weeks)){if(validDate(key)&&w&&typeof w==='object')out.weeks[key]={goal:cleanText(w.goal,500),reflection:cleanText(w.reflection,5000),change:cleanText(w.change,5000),next:cleanText(w.next,2000)};}
@@ -286,7 +302,7 @@ catch(error) { state=freshState(); saveBlocked=true; recoveryRaw=JSON.stringify(
 let currentDate=dateKey(),weekStart=monday(currentDate),currentView='daily',editId=null,pendingMove=0,carryAction='',toastTimeout,audioContext;
 let editDate=null,sequenceDate=null,sequenceSubmitting=false,lastWallDate=dateKey(),observedWallDate=dateKey();
 let expandedBlockId=null,segmentAnchor=monday(currentDate),segmentAnchorDate=currentDate,captureTag='idea',draggedBlockId=null;
-function freshDay(target=state,blocks=target.template.map(freshBlock)){return {priorities:[],goalSessions:[],quickChecks:[],timelineStart:target.routine.time||'09:00',deliverable:'',section:'',doneMeans:'',deliverableDone:false,progress:'',blocker:'',nextAction:'',habit:freshHabit(target.routine.entryMinutes),timeGoalMinutes:target.routine.timeGoalMinutes,manualSessions:[],breakLog:[],replannedBlocks:[],blocks,selectedId:blocks[0]?.id||null};}
+function freshDay(target=state,blocks=target.template.map(freshBlock)){return {priorities:[],goalSessions:[],workLog:[],quickChecks:[],timelineStart:target.routine.time||'09:00',deliverable:'',section:'',doneMeans:'',deliverableDone:false,progress:'',blocker:'',nextAction:'',habit:freshHabit(target.routine.entryMinutes),timeGoalMinutes:target.routine.timeGoalMinutes,manualSessions:[],breakLog:[],replannedBlocks:[],blocks,selectedId:blocks[0]?.id||null};}
 function getDay(key=currentDate){if(!state.days[key])state.days[key]=freshDay();return state.days[key];}
 function getWeek(key=weekStart){return state.weeks[key]||(state.weeks[key]={goal:'',reflection:'',change:'',next:''});}
 function getSelected(){const day=getDay();return day.blocks.find(b=>b.id===day.selectedId)||null;}
@@ -303,7 +319,7 @@ function runningFor(b,key=currentDate){return !!b&&state.timer?.date===key&&stat
 function liveElapsed(t=state.timer,now=Date.now()){return t?Math.min(Math.max(0,now-t.startedAt),Math.max(0,t.deadline-t.startedAt)):0;}
 function remaining(b,key=currentDate){return runningFor(b,key)?Math.max(0,state.timer.deadline-Date.now()):b.remainingMs;}
 function blockTime(b,key){return b.trackedMs+(runningFor(b,key)?liveElapsed():0);}
-function focusTime(d,key){return d.blocks.reduce((total,b)=>total+(FOCUS_TYPES.has(b.type)?blockTime(b,key):0),0)+manualFocusTime(d)+replannedFocusTime(d);}
+function focusTime(d,key){return d.blocks.reduce((total,b)=>total+(FOCUS_TYPES.has(b.type)?blockTime(b,key):0),0)+manualFocusTime(d)+replannedFocusTime(d)+addedWorkMs(d);}
 function pendingBlockFeedback(target=state){
  let pending=null;
  for(const [date,day]of Object.entries(target?.days||{}))for(const block of day.blocks||[]){
@@ -328,7 +344,7 @@ function breakSaveBlocked(){return ThesisCloud.locked||ThesisCloud.pending||save
    and labels are deliberately outside this schedule fingerprint. */
 function focusReturnPlanKey(date,target=state){
  const day=target.days[date];if(!day)return '';
- return JSON.stringify({start:day.timelineStart,blocks:day.blocks.map(b=>[b.id,b.type,b.minutes,b.remainingMs,b.trackedMs,b.done,b.completedAt,b.completionFeedback?.token||'',b.startMinute,b.lockedSlot,b.activityId||'',b.breakExtraMs||0,b.breakBeforeMs||0]),parents:(target.planner?.days[date]||[]).map(a=>[a.id,a.start,a.duration,a.fixed===true])});
+ return JSON.stringify({start:day.timelineStart,blocks:day.blocks.map(b=>[b.id,b.type,b.minutes,b.remainingMs,b.trackedMs,b.done,b.completedAt,b.completionFeedback?.token||'',b.startMinute,b.lockedSlot,b.activityId||'',b.breakExtraMs||0,b.breakBeforeMs||0,...(b.workExtraMs?[b.workExtraMs]:[])]),parents:(target.planner?.days[date]||[]).map(a=>[a.id,a.start,a.duration,a.fixed===true])});
 }
 function validFocusReturnTargets(record,target){
  const blocks=target.days[record.date]?.blocks||[],index=blocks.findIndex(b=>b.id===record.blockId),following=blocks.slice(index+1),first=following.find(b=>!b.done),next=following.find(b=>!b.done&&FOCUS_TYPES.has(b.type)&&b.remainingMs>0);
@@ -397,6 +413,50 @@ function captureFocusReturn(now=Date.now()){
  }
  return focusReturnResult(true,'',focusReturnInfo(now)||{});
 }
+function workRecordsForCompletion(item,target=state){
+ if(!item||!validDate(item.date)||!goalId(item.block?.id)||!goalId(item.token))return [];
+ const records=[];
+ for(const [date,day]of Object.entries(target.days||{}))for(const record of day.workLog||[]){
+  if(record.sourceDate===item.date&&record.sourceBlockId===item.block.id&&record.completionToken===item.token)records.push({...record,date});
+ }
+ return records;
+}
+function confirmedWorkMs(item,target=state){return workRecordsForCompletion(item,target).reduce((sum,record)=>sum+record.durationMs,0);}
+function addedWorkMs(day){return (day?.workLog||[]).reduce((sum,record)=>sum+record.durationMs,0);}
+function manualWorkEntries(day,date=currentDate){
+ return (day?.workLog||[]).map(record=>({id:record.token,kind:'work',start:wallMinute(date,new Date(record.startedAt)),end:Math.max(wallMinute(date,new Date(record.startedAt))+1,wallMinute(date,new Date(record.endedAt))+(record.endedAt%60000?1:0)),durationMs:record.durationMs,blockId:record.blockId,sourceDate:record.sourceDate,sourceBlockId:record.sourceBlockId,title:record.title,pending:false}));
+}
+function reflowWorkRecords(day,date,records,target=state){
+ const fixedParents=new Set((target.planner?.days[date]||[]).filter(a=>a.fixed).map(a=>a.id));
+ return MetronBreakTimeCore.reflowWork({day,records,slots:baseScheduleSlots(day,date,target),fixedIds:day.blocks.filter(b=>fixedParents.has(b.activityId)).map(b=>b.id),workedIds:day.blocks.filter(b=>hasWorked(b,date,target)).map(b=>b.id)});
+}
+function resolveFocusReturnWork(info){
+ if(Object.values(state.days).some(day=>(day.workLog||[]).some(record=>record.eventToken===info.token)))return focusReturnResult(false,'This work interval was already recorded. Reload the latest workspace before continuing.');
+ const draft={...state,days:{...state.days}},source=state.days[info.date]?.blocks.find(block=>block.id===info.blockId);
+ if(!source?.done||!FOCUS_TYPES.has(source.type)||source.completionFeedback?.token!==info.completionToken)return focusReturnResult(false,'The completed work block changed. No time was added.');
+ let conflict=false;
+ try{
+  const records=MetronBreakTimeCore.splitInterval(info.completedAt,info.returnedAt).map(part=>({...part,token:info.token+'-'+part.date,eventToken:info.token,sourceDate:info.date,sourceBlockId:info.blockId,completionToken:info.completionToken,title:source.title,blockId:part.date===info.date?info.blockId:''}));
+  // Clone the source even if the whole interval occurred on a later day: a
+  // previously answered goal allocation may need to grow in the same commit.
+  draft.days[info.date]=structuredClone(state.days[info.date]);
+  for(const date of [...new Set(records.map(record=>record.date))]){
+   if(!draft.days[date]&&Object.keys(draft.days).length>=2000)throw Error('This workspace has reached its daily-history limit.');
+   const result=reflowWorkRecords(draft.days[date]||freshDay(draft,[]),date,records.filter(record=>record.date===date),draft);
+   draft.days[date]=result.day;conflict=conflict||result.conflicts.length>0||result.overflow;
+  }
+  const day=draft.days[info.date],block=day.blocks.find(item=>item.id===info.blockId),marker=block.completionFeedback,item={date:info.date,block,token:marker.token};
+  const totalMs=(marker.goalDurationMs||0)+confirmedWorkMs(item,draft);
+  if(totalMs>1e12)throw Error('This work block has too much recorded time to allocate.');
+  const old=(day.goalSessions||[]).find(session=>session.token===marker.token);
+  if(old){
+   if(old.blockId!==block.id)throw Error('This block’s saved goal allocation no longer matches. Review the current workspace.');
+   day.goalSessions=day.goalSessions.map(session=>session.token===marker.token?{...session,totalMs,goals:goalShares(session.goals,totalMs)}:session);
+  }
+ }catch(error){return focusReturnResult(false,error.message||'This work interval could not be recorded. Your program is unchanged.');}
+ const message='Elapsed time recorded as work.'+(info.breakId?' Your full scheduled break is still available.':' Choose a block when you are ready.')+(conflict?' Review overlapping or out-of-range times in Plan; fixed sessions kept their start time.':'');
+ return commitFocusReturn({days:draft.days,focusReturn:null},message);
+}
 function focusReturnRecords(record,choice,creditedMs){
  const startedAt=record.completedAt+creditedMs,endedAt=record.returnedAt;
  if(endedAt<=startedAt)return [];
@@ -406,13 +466,14 @@ function focusReturnRecords(record,choice,creditedMs){
 function resolveFocusReturn(choice,token){
  const info=focusReturnInfo();
  if(!info||info.token!==token||info.phase!=='captured'||!info.returnedAt)return focusReturnResult(false,'This return check has changed or was already answered.');
- if(!['credit','full','ignore'].includes(choice))return focusReturnResult(false,'Choose how to count this time.');
+ if(!['credit','full','work','ignore'].includes(choice))return focusReturnResult(false,'Choose how to count this time.');
  if(choice==='ignore')return commitFocusReturn({focusReturn:null},'No time was added. Choose your next block when you are ready.');
  if(breakSaveBlocked())return focusReturnResult(false,'Review local saving before recording this time.');
  if(info.stale)return focusReturnResult(false,'The plan changed while this check was waiting. No time was added. Choose “Do not count” and review the current plan.');
  const flow=breakFlow();
  if(state.timer||state.entryTimer||flow.active||flow.ready)return focusReturnResult(false,'Another timer or break is active. Finish it before recording this interval.');
  if(choice==='full'&&!info.breakId)return focusReturnResult(false,'There is no scheduled break to start. You can count the elapsed time or leave it unrecorded.');
+ if(choice==='work')return resolveFocusReturnWork(info);
  const draft={...state,days:{...state.days}},day=structuredClone(state.days[info.date]);draft.days[info.date]=day;
  const rest=day.blocks.find(b=>b.id===info.breakId),creditedMs=choice==='credit'&&rest?Math.min(info.elapsedMs,info.plannedMs):0;
  let conflict=false;
@@ -500,10 +561,14 @@ function addedBreakMs(day,date,target=state,now=Date.now()){return breakRecords(
 function blockExtraBreakMs(day,block,date=currentDate,target=state,now=Date.now()){
  return (block?.breakExtraMs||0)+pendingBreakRecords(target,now).filter(r=>r.date===date&&r.blockId===block?.id&&r.placement==='inside').reduce((sum,r)=>sum+r.durationMs,0);
 }
-function blockProgramMs(day,block,date=currentDate,target=state,now=Date.now()){return (block?.minutes||0)*60000+blockExtraBreakMs(day,block,date,target,now);}
-function blockProgramLabel(day,block,date=currentDate){const extra=blockExtraBreakMs(day,block,date),rest=['break','relax'].includes(block.type);return extra?`${block.minutes} min ${rest?'planned':'work'} + ${duration(extra)} break${rest?' = '+duration(blockProgramMs(day,block,date)):''}`:`${block.minutes} min`;}
+function blockProgramMs(day,block,date=currentDate,target=state,now=Date.now()){return (block?.minutes||0)*60000+blockExtraBreakMs(day,block,date,target,now)+(block?.workExtraMs||0);}
+function blockProgramLabel(day,block,date=currentDate){
+ const extra=blockExtraBreakMs(day,block,date),work=block?.workExtraMs||0,rest=['break','relax'].includes(block.type);
+ if(!extra&&!work)return `${block.minutes} min`;
+ return `${block.minutes} min ${rest?'planned':'work'}`+(work?` + ${duration(work)} extra work`:'')+(extra?` + ${duration(extra)} break`:'')+(rest?' = '+duration(blockProgramMs(day,block,date)):'');
+}
 function programDurationMs(day,date=currentDate,target=state,now=Date.now()){
- return (day?.blocks||[]).reduce((sum,b)=>sum+b.minutes*60000,0)+(day?.replannedBlocks||[]).reduce((sum,b)=>sum+b.trackedMs,0)+addedBreakMs(day,date,target,now);
+ return (day?.blocks||[]).reduce((sum,b)=>sum+b.minutes*60000,0)+(day?.replannedBlocks||[]).reduce((sum,b)=>sum+b.trackedMs,0)+addedBreakMs(day,date,target,now)+addedWorkMs(day);
 }
 function programBreakMs(day,date=currentDate,target=state,now=Date.now()){
  return (day?.blocks||[]).reduce((sum,b)=>sum+(['break','relax'].includes(b.type)?b.minutes*60000:0),0)+(day?.replannedBlocks||[]).reduce((sum,b)=>sum+(['break','relax'].includes(b.type)?b.trackedMs:0),0)+addedBreakMs(day,date,target,now);
@@ -710,7 +775,7 @@ function quickReplanImpact(date,start,minutes,target=state){
  if(impact.conflict)impact.conflict={...impact.conflict,title:impact.conflict.title||blocks.find(b=>b.id===impact.conflict.id)?.title||parents.find(a=>a.id===impact.conflict.id)?.title||'a kept commitment'};
  const nextBusy=impact.occupiedSlots.find(s=>s.end>start);
  impact.availableNowMinutes=Math.max(0,(nextBusy?Math.max(start,nextBusy.start):1440)-start);
- impact.currentLoggedFocusMs=blocks.reduce((n,b)=>n+(FOCUS_TYPES.has(b.type)?b.trackedMs+(target.timer?.date===date&&target.timer.blockId===b.id?liveElapsed(target.timer):0):0),0)+replannedFocusTime(day)+manualFocusTime(day);
+ impact.currentLoggedFocusMs=blocks.reduce((n,b)=>n+(FOCUS_TYPES.has(b.type)?b.trackedMs+(target.timer?.date===date&&target.timer.blockId===b.id?liveElapsed(target.timer):0):0),0)+replannedFocusTime(day)+manualFocusTime(day)+addedWorkMs(day);
  return impact;
 }
 function commitQuickReplan({date,activity,settings,remember=true,startNow=false}={}){
@@ -995,7 +1060,7 @@ function renderBlocks(){
      </div></div>`;
  }).join(''):'<div class="empty-blocks">Begin with one block.<br><span>Add your own, or choose a rhythm below.</span></div>';
  const focus=d.blocks.filter(b=>FOCUS_TYPES.has(b.type)).reduce((sum,b)=>sum+b.minutes,0),breaks=d.blocks.filter(b=>b.type==='break').reduce((sum,b)=>sum+b.minutes,0),admin=d.blocks.filter(b=>b.type==='admin').reduce((sum,b)=>sum+b.minutes,0);
- $('planTotal').textContent=`${duration(programDurationMs(d))} program · ${duration(focus*60000)} focus · ${duration(programBreakMs(d))} breaks${admin?' · '+duration(admin*60000)+' admin':''}`;
+ $('planTotal').textContent=`${duration(programDurationMs(d))} program · ${duration(focus*60000+addedWorkMs(d))} focus · ${duration(programBreakMs(d))} breaks${admin?' · '+duration(admin*60000)+' admin':''}`;
  $('saveTemplate').disabled=d.blocks.length===0;
  if(document.activeElement!==$('timelineStart'))$('timelineStart').value=d.timelineStart||state.routine.time||'09:00';
  $('wrapPlanTime').textContent=plainTimelineTime(minutes);
@@ -1103,7 +1168,7 @@ function saveBlock(event){
  }
  save();$('blockDialog').close();renderBlocks();renderTimer();renderStats();toast(editId?'Block updated. Recorded time is unchanged.':'Block added at the chosen time. Press Start when ready.');
 }
-async function deleteEditedBlock(){if(!guardProgramBreak())return;const workspace=state,date=currentDate,d=getDay(),b=d.blocks.find(x=>x.id===editId);if(!b||!guardBlockFeedback())return;const ok=await confirmAction('Delete this block?',`“${b.title}” and its recorded time will be removed from this day.`,'Delete');if(!ok||state!==workspace||date!==currentDate||!guardBlockFeedback()||!guardProgramBreak())return;if(runningFor(b))pauseTimer(true);if(!guardBlockFeedback())return;d.blocks=d.blocks.filter(x=>x.id!==b.id);if(d.selectedId===b.id)d.selectedId=(d.blocks.find(x=>!x.done)||d.blocks[0])?.id||null;save();$('blockDialog').close();renderDaily();toast('Block deleted.');}
+async function deleteEditedBlock(){if(!guardProgramBreak())return;const workspace=state,date=currentDate,d=getDay(),b=d.blocks.find(x=>x.id===editId);if(!b||!guardBlockFeedback())return;const ok=await confirmAction('Delete this block?',`“${b.title}” and its timer-recorded time will be removed from this day. Goal allocations and separately recorded work or breaks remain in history.`,'Delete');if(!ok||state!==workspace||date!==currentDate||!guardBlockFeedback()||!guardProgramBreak())return;if(runningFor(b))pauseTimer(true);if(!guardBlockFeedback())return;d.blocks=d.blocks.filter(x=>x.id!==b.id);if(d.selectedId===b.id)d.selectedId=(d.blocks.find(x=>!x.done)||d.blocks[0])?.id||null;save();$('blockDialog').close();renderDaily();toast('Block deleted.');}
 function confirmAction(title,message,accept='Continue'){
  return new Promise(resolve=>{
   const dialog=$('confirmDialog');if(dialog.open){resolve(false);return;}
@@ -1455,6 +1520,8 @@ function openTimeLog(){
 function renderManualLog(){
  const logs=getDay().manualSessions||[];
  $('manualLogList').innerHTML=logs.length?logs.map(x=>`<div class="manual-log-row"><span>${escapeHtml(x.label)}</span><strong>${duration(x.ms)}</strong><button type="button" class="icon-btn" data-remove-time="${escapeHtml(x.id)}" aria-label="Remove time entry: ${escapeHtml(x.label)}">${icon('trash')}</button></div>`).join(''):'<p>No manual entries. Timers are recorded separately and automatically.</p>';
+ const work=manualWorkEntries(getDay());
+ if(work.length)$('manualLogList').insertAdjacentHTML('beforeend',`<details class="replan-history"><summary>Work after the bell · ${duration(addedWorkMs(getDay()))}</summary><p class="form-note">Time you confirmed as work after a focus timer ended. Kept separately from timed work and breaks.</p>${work.slice(-30).reverse().map(record=>`<div class="manual-log-row"><span>${escapeHtml(record.title||'Extra focused work')}<small style="display:block">${escapeHtml(plainTimelineTime(record.start))}–${escapeHtml(plainTimelineTime(record.end))} · confirmed work${record.sourceDate!==currentDate?' · from '+escapeHtml(prettyDate(record.sourceDate,{day:'numeric',month:'short'}))+' block':''}</small></span><strong>${duration(record.durationMs)}</strong></div>`).join('')}${work.length>30?'<p class="form-note">Showing the latest 30. Your workspace backup includes all recorded work.</p>':''}</details>`);
  const earlier=getDay().replannedBlocks||[];
  if(earlier.length)$('manualLogList').insertAdjacentHTML('beforeend',`<details class="replan-history"><summary>Earlier work · ${duration(replannedFocusTime(getDay()))} kept</summary><p class="form-note">These blocks were set aside when you changed your plan. Only actual timer time counts; they were not marked complete.</p>${earlier.slice(-30).reverse().map(b=>`<div class="manual-log-row"><span>${escapeHtml(b.title)}<small style="display:block">${FOCUS_TYPES.has(b.type)?'Focused work':'Break'} · interrupted</small></span><strong>${duration(b.trackedMs)}</strong></div>`).join('')}${earlier.length>30?'<p class="form-note">Showing the latest 30. Your workspace backup includes all earlier blocks.</p>':''}</details>`);
 }
@@ -1840,7 +1907,7 @@ function baseScheduleSlots(d,key=currentDate,target=state) {
  return d.blocks.map(b=>{
   const lock=normalizeLockedSlot(b.lockedSlot),anchor=normalizedMinute(b.startMinute);
   const start=lock?lock.start:anchor!==null?anchor:cursor;
-  const end=lock&&b.done?lock.end:Math.min(20520,start+b.minutes+Math.ceil((b.breakExtraMs||0)/60000));
+  const end=lock&&b.done?lock.end:Math.min(20520,start+b.minutes+Math.ceil(((b.breakExtraMs||0)+(b.workExtraMs||0))/60000));
   cursor=end;return {id:b.id,start,end,locked:!!lock,anchored:anchor!==null};
  });
 }
@@ -2008,7 +2075,7 @@ function renderMinimalGoal(){
 function renderMinimalPlan(){
  if(!$('minimalPlan'))return;
  const d=getDay(),h=getHabit(),slots=scheduleSlots(d),checked=hasCheckIn(currentDate);
- const recordedBreaks=manualBreakEntries(d).filter(r=>r.kind==='manual'),signature=JSON.stringify([currentDate,d.selectedId,d.timelineStart,h.entryMinutes,checked,state.timer?.blockId||null,Math.floor(programDurationMs(d)/60000),recordedBreaks.map(r=>[r.id,r.start,r.end,r.pending]),d.blocks.map((b,i)=>[b.id,b.title,b.output,b.type,b.minutes,b.done,b.remainingMs,slots[i].start,slots[i].end,b.startMinute,Math.floor(blockExtraBreakMs(d,b)/60000)])]);
+ const recordedBreaks=manualBreakEntries(d).filter(r=>r.kind==='manual'),recordedWork=manualWorkEntries(d).filter(r=>!r.blockId||!d.blocks.some(b=>b.id===r.blockId)),signature=JSON.stringify([currentDate,d.selectedId,d.timelineStart,h.entryMinutes,checked,state.timer?.blockId||null,Math.floor(programDurationMs(d)/60000),recordedBreaks.map(r=>[r.id,r.start,r.end,r.pending]),recordedWork.map(r=>[r.id,r.start,r.end,r.durationMs]),d.blocks.map((b,i)=>[b.id,b.title,b.output,b.type,b.minutes,b.done,b.remainingMs,slots[i].start,slots[i].end,b.startMinute,Math.floor(blockExtraBreakMs(d,b)/60000),b.workExtraMs||0])]);
  if(signature===minimalPlanSignature)return;
  minimalPlanSignature=signature;
  const currentFocus=document.activeElement?.closest('[data-mini-block]')?.dataset.miniBlock;
@@ -2018,10 +2085,11 @@ function renderMinimalPlan(){
  const rows=d.blocks.map((b,i)=>{
   const active=d.selectedId===b.id,running=runningFor(b),slot=slots[i],time=plainTimelineTime(slot.start);
   const stateLabel=b.done?'Completed':running?'Running':b.remainingMs<b.minutes*60000?'Paused':'Planned';
-  const desc=`${b.title}. ${plainTimelineTime(slot.start)} to ${plainTimelineTime(slot.end)}, ${blockProgramLabel(d,b)}. ${stateLabel}.${b.output?' '+b.output:''} Select to show this timer.`,minutes=['break','relax'].includes(b.type)?duration(blockProgramMs(d,b)):b.minutes+'′';
+  const desc=`${b.title}. ${plainTimelineTime(slot.start)} to ${plainTimelineTime(slot.end)}, ${blockProgramLabel(d,b)}. ${stateLabel}.${b.output?' '+b.output:''} Select to show this timer.`,minutes=['break','relax'].includes(b.type)?duration(blockProgramMs(d,b)):b.workExtraMs?duration(b.minutes*60000+b.workExtraMs):b.minutes+'′';
   return {start:slot.start,html:`<div role="listitem" ${b.startMinute!==null&&i>0?'class="compact-new-session"':''}><button class="compact-block ${b.done?'is-done':''} ${['break','relax'].includes(b.type)?'is-break':''}" data-mini-block="${b.id}" aria-label="${escapeHtml(desc)}" title="${escapeHtml(desc)}" aria-pressed="${active}"><span class="compact-block-time">${escapeHtml(time.split(' +')[0])}${time.includes(' +')?`<small>+${escapeHtml(time.split(' +')[1])}</small>`:''}</span><span class="compact-block-icon">${icon(minimalGlyph(b.type))}</span><span class="compact-block-duration">${escapeHtml(minutes)}</span><span class="compact-block-status">${b.done?icon('check'):running?'<i class="compact-running-dot"></i>':''}</span></button></div>`};
  });
  for(const r of recordedBreaks){const desc=`${r.pending?'On a break':'Recorded break'} · ${duration(r.durationMs)} · added to program`;rows.push({start:r.start,html:`<div role="listitem"><div class="compact-block is-break ${r.pending?'':'is-done'}" title="${escapeHtml(desc)}" aria-label="${escapeHtml(desc)}"><span class="compact-block-time">${escapeHtml(plainTimelineTime(r.start))}</span><span class="compact-block-icon">${icon('coffee')}</span><span class="compact-block-duration">${escapeHtml(duration(r.durationMs))}</span><span class="compact-block-status">${r.pending?'<i class="compact-running-dot"></i>':icon('check')}</span></div></div>`});}
+ for(const r of recordedWork){const desc=`Confirmed work after the bell · ${duration(r.durationMs)} · ${r.title||'Focused work'}`;rows.push({start:r.start,html:`<div role="listitem"><div class="compact-block is-done" title="${escapeHtml(desc)}" aria-label="${escapeHtml(desc)}"><span class="compact-block-time">${escapeHtml(plainTimelineTime(r.start))}</span><span class="compact-block-icon">${icon('edit')}</span><span class="compact-block-duration">${escapeHtml(duration(r.durationMs))}</span><span class="compact-block-status">${icon('check')}</span></div></div>`});}
  html+=rows.sort((a,b)=>a.start-b.start).map(r=>r.html).join('');
  if(!d.blocks.length)html+='<div class="compact-empty" aria-label="No blocks planned">—</div>';
  $('minimalPlan').innerHTML=html;

@@ -86,3 +86,5 @@ whitespace checks also passed.
 The check-in includes an optional **What did you work on?** checklist for the completed block's date, above the rating buttons. Select goals first, then choose a rating to save the answer, note and goal allocation together. The preview shows the equal share of the actual recorded focus duration, including seconds. Selecting no goals is valid; a manually completed block with no recorded focus time cannot allocate invented minutes.
 
 Goal completion checkboxes remain manual in **Plan**. Goal time is saved independently from optional learning, so disabling or erasing learning does not erase it. Note and goal-selection drafts both survive suspension for the missed-break prompt. See [daily goals](DAILY-GOALS.md) for run boundaries, history and recovery.
+
+When the return dialog's **Count as work** choice extends a pending completion, the goal allocation preview refreshes without discarding the drafted note or selected goals. It includes the confirmed post-bell work. The choice itself does not start a timer; a rating remains required before starting another block.

@@ -1,5 +1,5 @@
 /* Scope-local static cache. Local workspace data is never in this cache. */
-const VERSION = 'metron-clarity-daily-goals-20261210-1';
+const VERSION = 'metron-clarity-goal-order-20261210-3';
 const SCOPE = new URL(self.registration.scope);
 const CACHE = VERSION + ':' + SCOPE.pathname;
 const ASSETS = ['./','./index.html','./static/workspace.css','./static/account-app.css','./static/metron.css','./static/planner.css','./static/clarity.css','./static/local.js','./static/cloud.js','./static/metron-core.js','./static/planner-engine.js','./static/planner-ui.js','./static/workspace.js','./static/metron.js','./static/clarity.js','./static/pwa.js','./static/favicon.svg','./static/icon-192.png','./static/icon-512.png','./manifest.webmanifest','./privacy.html','./static/firebase-config.js','./static/friends-core.js','./static/friends.js','./static/friends-ui.js','./static/friends.css','./static/quick-plan-core.js','./static/quick-plan.js','./static/quick-plan.css','./static/completion-feedback.js','./static/completion-feedback.css','./static/break-controls.js','./static/break-controls.css','./static/break-time-core.js','./static/focus-return.js','./static/focus-return.css','./static/daily-goals.js','./static/daily-goals.css'];

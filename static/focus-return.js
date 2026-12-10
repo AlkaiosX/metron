@@ -14,14 +14,15 @@
     <h2 id="focusReturnTitle"></h2>
     <p id="focusReturnHint" class="break-flow-hint"></p>
     <div class="focus-return-timing" aria-label="Elapsed and planned break time">
-      <div><span>Since focus ended</span><strong id="focusReturnElapsed"></strong></div>
+      <div><span>Since the focus bell</span><strong id="focusReturnElapsed"></strong></div>
       <div id="focusReturnPlannedRow"><span>Planned break</span><strong id="focusReturnPlanned"></strong></div>
     </div>
     <div class="break-ready-choices focus-return-choices">
       <button type="button" id="focusReturnCredit" class="break-flow-choice break-ready-yes"><strong></strong><span></span></button>
       <button type="button" id="focusReturnFull" class="break-flow-choice"><strong></strong><span></span></button>
+      <button type="button" id="focusReturnWork" class="break-flow-choice focus-return-work"><strong></strong><span></span></button>
     </div>
-    <button type="button" id="focusReturnIgnore" class="focus-return-ignore">Don’t count this time as a break</button>
+    <button type="button" id="focusReturnIgnore" class="focus-return-ignore">Don’t count this time</button>
     <p id="focusReturnNote" class="break-flow-note"></p>
     <p id="focusReturnError" class="break-flow-error" role="alert" hidden></p>
     <button type="button" id="focusReturnRecovery" class="break-recovery" hidden>Review local saving</button>
@@ -50,11 +51,10 @@
     if (!sameView) { view = {owner: state, token: info.token, phase: info.phase}; setError(); }
     const hasRest = !!info.breakId && info.plannedMs > 0;
     const sameDay = info.date === dateKey();
-    byId('focusReturnTitle').textContent = resuming ? 'Your break time is saved' : `${elapsedLabel(info.elapsedMs)} since focus ended`;
+    byId('focusReturnTitle').textContent = resuming ? 'Your break time is saved' : `${elapsedLabel(info.elapsedMs)} since the focus bell`;
     byId('focusReturnHint').textContent = resuming ? 'Your next timer is ready. Continue when local saving is available.'
-      : !hasRest ? 'There is no scheduled break after this block. Would you like to record this time as a break?'
-      : info.exhausted ? `Your planned break was ${elapsedLabel(info.plannedMs)}. ${info.nextId && sameDay ? 'Continue to the next block, or take the full break now?' : sameDay ? 'Finish this break, or take the full break now?' : 'Count this time toward that break?'} `
-      : `Count this time toward your ${elapsedLabel(info.plannedMs)} break?`;
+      : !hasRest ? 'Were you taking a break or still working? Choose how to count this time.'
+      : `Your planned break was ${elapsedLabel(info.plannedMs)}. Count this time as rest, or as work if you kept working.`;
     byId('focusReturnElapsed').textContent = elapsedLabel(info.elapsedMs);
     byId('focusReturnPlanned').textContent = elapsedLabel(info.plannedMs);
     byId('focusReturnPlannedRow').hidden = !hasRest;
@@ -65,15 +65,18 @@
       ? `${elapsedLabel(info.remainingMs)} remaining${sameDay ? '' : ' in that plan'}`
       : hasRest ? `${elapsedLabel(info.elapsedMs)} break in total` : `${elapsedLabel(info.elapsedMs)} added to your program`);
     label('focusReturnFull', 'Take the full break', `${elapsedLabel(info.elapsedMs)} elapsed + ${elapsedLabel(info.plannedMs)} now`);
+    label('focusReturnWork', 'Count as work', `${elapsedLabel(info.elapsedMs)} added to focus${hasRest ? ' · your full break stays available' : ''}`);
     byId('focusReturnFull').hidden = resuming || !hasRest || !sameDay;
+    byId('focusReturnWork').hidden = resuming;
     byId('focusReturnIgnore').hidden = resuming;
     byId('focusReturnCredit').disabled = !resuming && info.stale;
     byId('focusReturnFull').disabled = info.stale;
+    byId('focusReturnWork').disabled = info.stale;
     byId('focusReturnNote').textContent = resuming ? 'The elapsed time has already been recorded once.'
       : !sameDay ? 'This belongs to an earlier day. Your current day’s timer will stay stopped.'
-      : pendingBlockFeedback() ? 'Your usual work check-in comes next. Time spent answering is not added to your break.'
-      : 'Time spent answering is not added to your break.';
-    if (info.stale && !resuming) setError('Your plan changed. Choose “Don’t count this time as a break” and review the current plan.');
+      : pendingBlockFeedback() ? 'Your usual work check-in comes next. Time spent answering is not counted. Choosing work keeps the next timer stopped.'
+      : 'Time spent answering is not counted. Choosing work keeps the next timer stopped.';
+    if (info.stale && !resuming) setError('Your plan changed. Choose “Don’t count this time” and review the current plan.');
     if (!dialog.open) { dialog.showModal(); (info.stale && !resuming ? byId('focusReturnIgnore') : byId('focusReturnCredit')).focus(); }
   }
 
@@ -156,6 +159,7 @@
   }, true);
   byId('focusReturnCredit').onclick = () => answer('credit');
   byId('focusReturnFull').onclick = () => answer('full');
+  byId('focusReturnWork').onclick = () => answer('work');
   byId('focusReturnIgnore').onclick = () => answer('ignore');
   byId('focusReturnRecovery').onclick = () => { hide(); byId('cloudOpen')?.click(); };
   dialog.addEventListener('cancel', event => event.preventDefault());

@@ -5,7 +5,7 @@
   if (window.MetronGoals || !document.getElementById('dailyGoalsPanel')) return;
   const $g = id => document.getElementById(id), E = escapeHtml;
   const drafts = new Map();
-  let selectedDate = currentDate, frame = 0, signature = '';
+  let selectedDate = currentDate, frame = 0, signature = '', reorder = null;
   const draftFor = date => {
     if (!drafts.has(date)) drafts.set(date, { add: '', editId: '', editText: '', editBaseline: '' });
     return drafts.get(date);
@@ -27,13 +27,130 @@
 
   function hasDraft() {
     captureDraft();
-    return [...drafts.values()].some(d => d.add.trim() || d.editId && d.editText !== d.editBaseline);
+    return !!reorder || [...drafts.values()].some(d => d.add.trim() || d.editId && d.editText !== d.editBaseline);
   }
 
   function message(text = '', recovery = false) {
     $g('goalPlanError').textContent = text;
     $g('goalPlanError').hidden = !text;
     $g('goalPlanRecovery').hidden = !recovery;
+  }
+
+  function announce(text) {
+    $g('goalReorderStatus').textContent = text;
+  }
+
+  function focusHandle(id) {
+    if (currentView !== 'plan' || document.hidden || document.querySelector('dialog[open]')) return;
+    [...$g('priorityList').querySelectorAll('[data-reorder-goal]')]
+      .find(node => node.dataset.reorderGoal === id)?.focus({ preventScroll: true });
+  }
+
+  function reorderCurrent(move, choices = goalChoices(move.date)) {
+    return move.owner === state && move.date === selectedDate && !draftFor(move.date).editId
+      && move.baseline === JSON.stringify(choices) && !ThesisCloud.pending && !ThesisCloud.locked && !saveBlocked
+      && currentView === 'plan' && !document.hidden && !document.querySelector('dialog[open]');
+  }
+
+  function reorderFailure() {
+    return ThesisCloud.pending || ThesisCloud.locked || saveBlocked
+      ? 'Your goal order was not saved. Review local saving, then try again.'
+      : 'The workspace changed. Review the goal order and try again.';
+  }
+
+  // Only the DOM changes while a handle is held. Clearing the interaction before
+  // releasing capture prevents lostpointercapture from cancelling a saved drop.
+  function releaseReorder() {
+    const move = reorder;
+    if (!move) return null;
+    reorder = null;
+    cancelAnimationFrame(move.scrollFrame);
+    $g('priorityList').classList.remove('goal-reordering');
+    move.row.classList.remove('goal-reorder-moving');
+    try { $g('priorityList').releasePointerCapture?.(move.pointerId); } catch (_) {}
+    return move;
+  }
+
+  function cancelReorder(text = 'Goal move cancelled.', refresh = true) {
+    const move = releaseReorder();
+    if (!move) return;
+    if (refresh) { render(true); focusHandle(move.id); }
+    if (text) announce(text);
+  }
+
+  function checkReorder() {
+    if (!reorder) return false;
+    if (reorderCurrent(reorder)) return true;
+    const text = reorderFailure();
+    cancelReorder(text);
+    saved({ ok: false, message: text });
+    return false;
+  }
+
+  function canReorder() {
+    if (draftFor(selectedDate).editId) {
+      message('Save or cancel the goal you are editing before reordering.');
+      $g('goalEditText')?.focus();
+      return false;
+    }
+    if (ThesisCloud.pending || ThesisCloud.locked || saveBlocked) {
+      saved({ ok: false, message: reorderFailure() });
+      return false;
+    }
+    return currentView === 'plan' && !document.hidden && !document.querySelector('dialog[open]');
+  }
+
+  function saveOrder(move, orderedIds) {
+    if (!reorderCurrent(move)) {
+      const text = reorderFailure();
+      saved({ ok: false, message: text }); render(true); announce(text); return;
+    }
+    if (orderedIds.every((id, index) => id === move.ids[index])) {
+      render(true); focusHandle(move.id); announce('Goal order unchanged.'); return;
+    }
+    const ok = saved(reorderGoals(move.date, orderedIds, move.ids));
+    render(true);
+    focusHandle(move.id);
+    announce(ok ? `Moved ${move.text} to position ${orderedIds.indexOf(move.id) + 1} of ${orderedIds.length}.`
+      : 'Goal order was not saved. Review local saving and try again.');
+  }
+
+  function previewOrder(y) {
+    const move = reorder, list = $g('priorityList');
+    const next = [...list.children].find(row => {
+      if (row === move.row) return false;
+      const rect = row.getBoundingClientRect();
+      return y < rect.top + rect.height / 2;
+    }) || null;
+    if (move.row.nextElementSibling !== next) {
+      list.insertBefore(move.row, next);
+      // Moving a focused node can blur it; capture belongs to the stable list.
+      focusHandle(move.id);
+    }
+  }
+
+  function scrollContainer() {
+    for (let node = $g('priorityList').parentElement; node; node = node.parentElement) {
+      if (/(auto|scroll)/.test(getComputedStyle(node).overflowY) && node.scrollHeight > node.clientHeight) return node;
+    }
+    return document.scrollingElement || document.documentElement;
+  }
+
+  function scrollWhileDragging(now) {
+    if (!checkReorder() || !reorder.active) return;
+    const move = reorder, node = move.scroller;
+    const viewport = node === document.scrollingElement || node === document.documentElement || node === document.body;
+    const rect = viewport ? { top: 0, bottom: window.innerHeight } : node.getBoundingClientRect();
+    const top = Math.max(0, rect.top), bottom = Math.min(window.innerHeight, rect.bottom), edge = Math.min(56, (bottom - top) / 3);
+    const direction = move.y < top + edge ? -Math.min(1, (top + edge - move.y) / edge)
+      : move.y > bottom - edge ? Math.min(1, (move.y - bottom + edge) / edge) : 0;
+    if (edge > 0 && direction && node.scrollHeight > node.clientHeight) {
+      const before = node.scrollTop, elapsed = Math.min(32, now - (move.lastFrame || now - 16));
+      node.scrollTop = Math.max(0, Math.min(node.scrollHeight - node.clientHeight, before + direction * elapsed * .6));
+      if (node.scrollTop !== before) previewOrder(move.y);
+    }
+    move.lastFrame = now;
+    move.scrollFrame = requestAnimationFrame(scrollWhileDragging);
   }
 
   function removedGoals(choices) {
@@ -52,6 +169,11 @@
 
   function render(force = false) {
     const choices = goalChoices(selectedDate), draft = draftFor(selectedDate), removed = removedGoals(choices);
+    if (reorder && !reorderCurrent(reorder, choices)) {
+      const text = reorderFailure();
+      releaseReorder(); force = true;
+      saved({ ok: false, message: text }); announce(text);
+    }
     const today = dateKey(), tomorrow = shiftDate(today, 1);
     const relative = selectedDate === today ? 'Today’s goals' : selectedDate === tomorrow ? 'Tomorrow’s goals' : 'Your goals';
     $g('goalPlanHeading').textContent = relative;
@@ -66,6 +188,12 @@
     $g('goalPlanEmpty').hidden = choices.length > 0;
     $g('goalAddButton').disabled = choices.length >= 50;
     $g('priorityInput').placeholder = choices.length >= 50 ? '50 goals on this day' : 'e.g. Finish the introduction draft';
+    $g('goalReorderHint').hidden = choices.length < 2;
+    $g('goalReorderHint').firstChild.textContent = draft.editId
+      ? 'Save or cancel your edit before reordering goals.' : 'Drag the handles to put important goals first.';
+    // Timer refreshes may update the heading, but must leave a live preview and
+    // its pointer capture in place until the interaction ends.
+    if (reorder) return;
     const nextSignature = JSON.stringify([selectedDate, choices, removed, draft.editId]);
     if (force || nextSignature !== signature) {
       captureDraft();
@@ -73,14 +201,16 @@
       const focused = document.activeElement?.closest('[data-goal-id]');
       const focusedId = focused?.dataset.goalId;
       const focusedAction = document.activeElement?.hasAttribute('data-priority-check') ? 'check'
-        : document.activeElement?.hasAttribute('data-edit-goal') ? 'edit' : '';
-      $g('priorityList').innerHTML = choices.map(goal => {
+        : document.activeElement?.hasAttribute('data-edit-goal') ? 'edit'
+        : document.activeElement?.hasAttribute('data-remove-priority') ? 'remove'
+        : document.activeElement?.hasAttribute('data-reorder-goal') ? 'reorder' : '';
+      $g('priorityList').innerHTML = choices.map((goal, index) => {
         if (goal.id === draft.editId) return `<li class="goal-item goal-editing" data-goal-id="${E(goal.id)}"><form id="goalEditForm" class="goal-edit-form"><label class="sr-only" for="goalEditText">Edit goal</label><input id="goalEditText" maxlength="300" required type="text" autocomplete="off"><div><button type="submit" class="btn primary">Save</button><button type="button" class="btn" id="goalEditCancel">Cancel</button></div></form></li>`;
-        return `<li class="goal-item ${goal.done ? 'priority-done' : ''}" data-goal-id="${E(goal.id)}"><label><input type="checkbox" data-priority-check="${E(goal.id)}" ${goal.done ? 'checked' : ''} aria-label="Mark ${E(goal.text)} as ${goal.done ? 'incomplete' : 'complete'}"><span>${E(goal.text)}</span></label><span class="goal-tracked-time" aria-label="${E(timeLabel(goal.trackedMs))} of recorded focus">${E(timeLabel(goal.trackedMs))}</span><div class="goal-row-actions"><button type="button" class="icon-btn" data-edit-goal="${E(goal.id)}" aria-label="Edit goal: ${E(goal.text)}" title="Edit goal">${icon('edit')}</button><button type="button" class="icon-btn" data-remove-priority="${E(goal.id)}" aria-label="Remove goal: ${E(goal.text)}" title="Remove goal">${icon('x')}</button></div></li>`;
+        return `<li class="goal-item ${goal.done ? 'priority-done' : ''}" data-goal-id="${E(goal.id)}"><button type="button" class="icon-btn goal-reorder-handle" data-reorder-goal="${E(goal.id)}" aria-label="Reorder goal: ${E(goal.text)}. Position ${index + 1} of ${choices.length}." aria-describedby="goalReorderHint" aria-keyshortcuts="ArrowUp ArrowDown Home End" aria-disabled="${!!draft.editId || choices.length < 2}" title="${draft.editId ? 'Save or cancel your edit before reordering' : 'Drag to reorder · arrow keys also work'}">${icon('grip')}</button><label><input type="checkbox" data-priority-check="${E(goal.id)}" ${goal.done ? 'checked' : ''} aria-label="Mark ${E(goal.text)} as ${goal.done ? 'incomplete' : 'complete'}"><span>${E(goal.text)}</span></label><span class="goal-tracked-time" aria-label="${E(timeLabel(goal.trackedMs))} of recorded focus">${E(timeLabel(goal.trackedMs))}</span><div class="goal-row-actions"><button type="button" class="icon-btn" data-edit-goal="${E(goal.id)}" aria-label="Edit goal: ${E(goal.text)}" title="Edit goal">${icon('edit')}</button><button type="button" class="icon-btn" data-remove-priority="${E(goal.id)}" aria-label="Remove goal: ${E(goal.text)}" title="Remove goal">${icon('x')}</button></div></li>`;
       }).join('');
       if ($g('goalEditText')) $g('goalEditText').value = draft.editText;
       if (focusedId && focusedAction) {
-        const attr = focusedAction === 'check' ? 'data-priority-check' : 'data-edit-goal';
+        const attr = { check: 'data-priority-check', edit: 'data-edit-goal', remove: 'data-remove-priority', reorder: 'data-reorder-goal' }[focusedAction];
         [...$g('priorityList').querySelectorAll(`[${attr}]`)].find(n => n.getAttribute(attr) === focusedId)?.focus({ preventScroll: true });
       }
       $g('goalRemovedList').innerHTML = removed.map(goal => `<li><span>${E(goal.text)}</span><span>${E(timeLabel(goal.trackedMs))}</span></li>`).join('');
@@ -96,6 +226,7 @@
   function selectDate(date) {
     if (!validDate(date)) { $g('goalPlanDate').value = selectedDate; message('Choose a valid date.'); return false; }
     captureDraft();
+    cancelReorder('Goal move cancelled.', false);
     selectedDate = date;
     $g('priorityInput').value = draftFor(date).add;
     // The old day's editor must not overwrite this day's draft during render.
@@ -114,6 +245,7 @@
 
   $g('priorityForm').addEventListener('submit', event => {
     event.preventDefault();
+    cancelReorder('');
     captureDraft();
     const draft = draftFor(selectedDate), text = draft.add.trim();
     if (!text) { $g('priorityInput').focus(); return; }
@@ -129,9 +261,89 @@
   $g('goalPlanDate').addEventListener('change', event => selectDate(event.target.value));
   $g('goalPlanRecovery').addEventListener('click', () => $g('cloudOpen')?.click());
 
+  $g('priorityList').addEventListener('pointerdown', event => {
+    const handle = event.target.closest('[data-reorder-goal]');
+    if (!handle || event.button !== 0 || event.isPrimary === false || reorder) return;
+    event.preventDefault();
+    if (!canReorder()) return;
+    const choices = goalChoices(selectedDate), id = handle.dataset.reorderGoal;
+    const goal = choices.find(item => item.id === id);
+    if (!goal || choices.length < 2) return;
+    captureDraft(); message();
+    reorder = { owner: state, date: selectedDate, id, text: goal.text,
+      ids: choices.map(item => item.id), baseline: JSON.stringify(choices),
+      row: handle.closest('[data-goal-id]'), pointerId: event.pointerId,
+      startX: event.clientX, startY: event.clientY, y: event.clientY,
+      active: false, scroller: scrollContainer(), scrollFrame: 0, lastFrame: 0 };
+    handle.focus({ preventScroll: true });
+    try { $g('priorityList').setPointerCapture?.(event.pointerId); } catch (_) {}
+  });
+  document.addEventListener('pointermove', event => {
+    if (!reorder || event.pointerId !== reorder.pointerId || !checkReorder()) return;
+    reorder.y = event.clientY;
+    if (!reorder.active) {
+      if (Math.hypot(event.clientX - reorder.startX, event.clientY - reorder.startY) < 6) return;
+      reorder.active = true;
+      reorder.row.classList.add('goal-reorder-moving');
+      $g('priorityList').classList.add('goal-reordering');
+      announce(`Moving ${reorder.text}. Release to place it, or press Escape to cancel.`);
+      reorder.scrollFrame = requestAnimationFrame(scrollWhileDragging);
+    }
+    event.preventDefault();
+    previewOrder(event.clientY);
+  }, { passive: false });
+  document.addEventListener('pointerup', event => {
+    if (!reorder || event.pointerId !== reorder.pointerId || !checkReorder()) return;
+    if (!reorder.active) { releaseReorder(); return; }
+    event.preventDefault();
+    previewOrder(event.clientY);
+    const orderedIds = [...$g('priorityList').children].map(row => row.dataset.goalId);
+    const move = releaseReorder();
+    saveOrder(move, orderedIds);
+  });
+  document.addEventListener('pointercancel', event => {
+    if (reorder && event.pointerId === reorder.pointerId) cancelReorder();
+  });
+  $g('priorityList').addEventListener('lostpointercapture', event => {
+    if (reorder && event.pointerId === reorder.pointerId) cancelReorder();
+  });
+  $g('priorityList').addEventListener('dragstart', event => {
+    if (event.target.closest('[data-reorder-goal]')) event.preventDefault();
+  });
+  document.addEventListener('keydown', event => {
+    if (reorder && (event.key === 'Escape' || event.key === 'Tab')) {
+      if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); }
+      cancelReorder();
+    }
+  }, true);
+  window.addEventListener('blur', () => cancelReorder());
+  window.addEventListener('storage', () => {
+    // The local adapter's handler runs first and marks a competing save pending.
+    if (reorder) checkReorder();
+  });
+  $g('priorityList').addEventListener('keydown', event => {
+    const handle = event.target.closest('[data-reorder-goal]');
+    if (!handle || !['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)
+      || event.altKey || event.ctrlKey || event.metaKey) return;
+    event.preventDefault();
+    const id = handle.dataset.reorderGoal;
+    cancelReorder('');
+    if (!canReorder()) return;
+    const choices = goalChoices(selectedDate), ids = choices.map(goal => goal.id), from = ids.indexOf(id);
+    if (from < 0) return;
+    const to = event.key === 'Home' ? 0 : event.key === 'End' ? ids.length - 1
+      : Math.max(0, Math.min(ids.length - 1, from + (event.key === 'ArrowUp' ? -1 : 1)));
+    if (from === to) { announce(`${choices[from].text} is already in position ${from + 1} of ${ids.length}.`); return; }
+    captureDraft();
+    const orderedIds = ids.slice();
+    orderedIds.splice(from, 1); orderedIds.splice(to, 0, id);
+    saveOrder({ owner: state, date: selectedDate, id, text: choices[from].text, ids, baseline: JSON.stringify(choices) }, orderedIds);
+  });
+
   $g('priorityList').addEventListener('change', event => {
     const id = event.target.dataset.priorityCheck;
     if (!id) return;
+    cancelReorder('');
     const ok = saved(saveGoal(selectedDate, { id, done: event.target.checked }));
     render(true);
     if (!ok) return;
@@ -152,6 +364,11 @@
     const button = event.target.closest('button');
     if (!button) return;
     const draft = draftFor(selectedDate);
+    if (button.hasAttribute('data-reorder-goal')) {
+      if (draft.editId) canReorder();
+      return;
+    }
+    cancelReorder('');
     if (button.id === 'goalEditCancel') {
       draft.editId = ''; draft.editText = ''; draft.editBaseline = ''; message(); render(true); return;
     }
@@ -185,7 +402,10 @@
     schedule.open = true;
     requestAnimationFrame(() => schedule.scrollIntoView({ behavior: 'auto', block: 'start' }));
   });
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) changed(); });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) cancelReorder();
+    else changed();
+  });
   window.MetronGoals = { render, changed, hasDraft, selectDate, get selectedDate() { return selectedDate; } };
   render(true);
 })();
