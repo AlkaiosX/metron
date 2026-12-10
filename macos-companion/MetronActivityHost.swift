@@ -150,7 +150,7 @@ private func safeLabel(_ value: String?, fallback: String = "Unknown application
 }
 
 private func safeAppID(_ value: String?) -> String {
-    guard let value = value, !value.isEmpty, value.utf8.count <= 255,
+    guard let value = value, !value.isEmpty, value.utf8.count <= 160,
           value.utf8.allSatisfy({ byte in
               (byte >= 65 && byte <= 90) || (byte >= 97 && byte <= 122)
                   || (byte >= 48 && byte <= 57) || byte == 45 || byte == 46 || byte == 95
@@ -446,6 +446,7 @@ private func selfTest() -> Int32 {
         try check(safeLabel(String(repeating: "🟢", count: 100)).utf16.count == 80, "bound Unicode labels")
         try check(safeLabel(nil) == "Unknown application", "missing app name")
         try check(safeAppID("com.google.Chrome") == "com.google.Chrome", "valid app identifier")
+        try check(safeAppID(String(repeating: "a", count: 161)) == "metron.unknown-app", "bound app identifier")
         try check(safeAppID("/Applications/Private.app") == "metron.unknown-app", "reject paths as identifiers")
         try check(safeAppID(nil) == "metron.unknown-app", "safe app identifier fallback")
         var clock = ObservationClock()
@@ -470,4 +471,9 @@ if CommandLine.arguments.count == 2, CommandLine.arguments[1] == "--self-test" {
 }
 // Chrome supplies its caller origin as an argument. It is not logged or used
 // as a command. The per-user host manifest allowlists one extension ID.
-ActivityHost().run()
+// Keep a strong owner across the blocking run loop: the input, timer, and
+// notification callbacks deliberately hold weak references to avoid cycles.
+private let activityHost = ActivityHost()
+withExtendedLifetime(activityHost) {
+    activityHost.run()
+}
