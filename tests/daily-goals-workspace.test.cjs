@@ -105,6 +105,36 @@ function storageEvent(f, record) {
   f.w.localStorage.setItem('metron.local.record',record);
   f.w.dispatchEvent(new f.w.StorageEvent('storage',{key:'metron.local.record',oldValue,newValue:record,storageArea:f.w.localStorage,url:BASE}));
 }
+const goalOrder = (f, day = DAY) => f.state().days[day]?.priorities.map(goal=>goal.id) || [];
+const visibleGoalOrder = f => [...f.q('#priorityList').querySelectorAll('[data-goal-id]')].map(row=>row.dataset.goalId);
+const reorderHandle = id => `[data-reorder-goal="${id}"]`;
+function goalKey(f, id, key) {
+  const handle=f.q(reorderHandle(id));assert.ok(handle,reorderHandle(id));
+  handle.focus();
+  handle.dispatchEvent(new f.w.KeyboardEvent('keydown',{key,bubbles:true,cancelable:true}));
+}
+function goalPointer(f, type, target, clientY, pointerType = 'mouse') {
+  target.dispatchEvent(new f.w.PointerEvent(type,{bubbles:true,cancelable:true,
+    pointerId:1,pointerType,isPrimary:true,button:0,buttons:type==='pointerup'||type==='pointercancel'?0:1,
+    clientX:24,clientY}));
+}
+function beginGoalDrag(f, id, pointerType = 'mouse') {
+  // jsdom has no layout. Give the real event handlers stable row rectangles;
+  // each rectangle follows the row's current place in the preview DOM.
+  const list=f.q('#priorityList');
+  list.getBoundingClientRect=()=>f.w.DOMRect.fromRect({x:0,y:100,width:600,height:list.children.length*60});
+  for(const row of list.children)row.getBoundingClientRect=()=>f.w.DOMRect.fromRect({
+    x:0,y:100+[...list.children].indexOf(row)*60,width:600,height:50
+  });
+  const handle=f.q(reorderHandle(id));assert.ok(handle,reorderHandle(id));
+  const rect=handle.closest('[data-goal-id]').getBoundingClientRect();
+  goalPointer(f,'pointerdown',handle,rect.top+rect.height/2,pointerType);
+}
+function dropGoalAt(f, id, clientY, pointerType = 'mouse') {
+  beginGoalDrag(f,id,pointerType);
+  goalPointer(f,'pointermove',f.document,clientY,pointerType);
+  goalPointer(f,'pointerup',f.document,clientY,pointerType);
+}
 
 test('today and tomorrow are independent checklists, and planning tomorrow does not pause today’s timer', async t => {
   const f=await fixture(t);seed(f,{goals:[]});
@@ -452,6 +482,174 @@ test('checking and removing a goal through Plan keeps its recorded time and remo
   assert.deepEqual(ledger(reloaded),before);
   assert.equal(reloaded.q('#goalRemovedHistory').hidden,false);
   assert.match(reloaded.q('#goalRemovedList').textContent,/Finish the figure/);
+});
+
+test('pointer dragging previews goal order without saving, then commits the drop and survives reload', async t => {
+  const f=await fixture(t);seed(f);f.click('#libraryShortcut');
+  const before=goalOrder(f),record=f.w.localStorage.getItem('metron.local.record');
+  const expected=['methods','read','figure'];
+  beginGoalDrag(f,'figure');
+  assert.equal(f.w.MetronGoals.hasDraft(),true,'a held handle protects the list from remote replacement');
+  goalPointer(f,'pointermove',f.document,275);
+  assert.deepEqual(visibleGoalOrder(f),expected,'dragging shows the proposed order');
+  assert.deepEqual(goalOrder(f),before,'previewing does not mutate the saved list');
+  assert.equal(f.w.localStorage.getItem('metron.local.record'),record,'moving a pointer does not save');
+  goalPointer(f,'pointerup',f.document,275);
+  assert.deepEqual(goalOrder(f),expected);assert.deepEqual(visibleGoalOrder(f),expected);
+  assert.deepEqual(f.saved().data.days[DAY].priorities.map(goal=>goal.id),expected);
+  assert.equal(f.w.MetronGoals.hasDraft(),false);
+  const reloaded=await restore(t,f);
+  assert.deepEqual(goalOrder(reloaded),expected);assert.deepEqual(visibleGoalOrder(reloaded),expected);
+});
+
+test('touch reordering tomorrow changes only tomorrow and leaves today’s running timer untouched', async t => {
+  const f=await fixture(t);seed(f);
+  const tomorrowGoals=GOALS.map(goal=>({...goal,id:'tomorrow-'+goal.id,text:'Tomorrow: '+goal.text}));
+  f.eval(`getDay(${JSON.stringify(TOMORROW)}).priorities=${JSON.stringify(tomorrowGoals)};save()`);
+  f.click('#minimalToggle');f.advance(MINUTE);
+  f.click('#libraryShortcut');f.click('#goalTomorrow');
+  const before=f.state(),totals=f.totals();
+  dropGoalAt(f,'tomorrow-read',90,'touch');
+  assert.deepEqual(goalOrder(f,TOMORROW),['tomorrow-read','tomorrow-figure','tomorrow-methods']);
+  assert.equal(f.w.MetronGoals.selectedDate,TOMORROW);assert.equal(f.eval('currentDate'),DAY);
+  assert.deepEqual(f.state().timer,before.timer);assert.deepEqual(f.state().days[DAY],before.days[DAY]);
+  assert.deepEqual(f.state().planner,before.planner);assert.deepEqual(f.totals(),totals);
+  f.click('#goalToday');assert.deepEqual(visibleGoalOrder(f),GOALS.map(goal=>goal.id));
+  f.click('#goalTomorrow');assert.deepEqual(visibleGoalOrder(f),['tomorrow-read','tomorrow-figure','tomorrow-methods']);
+});
+
+test('keyboard reordering keeps focus on its handle and the next completion picker follows the saved order', async t => {
+  const f=await fixture(t);seed(f);f.click('#libraryShortcut');
+  for(const row of f.q('#priorityList').children){
+    const handle=row.querySelector('[data-reorder-goal]');
+    assert.equal(row.firstElementChild,handle,'the reorder control leads each goal row');
+    assert.equal(handle.type,'button');assert.ok(handle.getAttribute('aria-label'));
+  }
+  goalKey(f,'methods','ArrowUp');
+  assert.deepEqual(goalOrder(f),['methods','figure','read']);
+  assert.equal(f.document.activeElement?.dataset.reorderGoal,'methods');
+  goalKey(f,'methods','ArrowDown');
+  assert.deepEqual(goalOrder(f),['figure','methods','read']);
+  assert.equal(f.document.activeElement?.dataset.reorderGoal,'methods');
+  goalKey(f,'read','Home');
+  assert.deepEqual(goalOrder(f),['read','figure','methods']);
+  assert.equal(f.document.activeElement?.dataset.reorderGoal,'read');
+  const expected=['read','methods','figure'];
+  goalKey(f,'figure','End');
+  assert.deepEqual(goalOrder(f),expected);assert.deepEqual(visibleGoalOrder(f),expected);
+  assert.equal(f.document.activeElement?.dataset.reorderGoal,'figure');
+  assert.equal(f.q('#goalReorderStatus').getAttribute('aria-live'),'polite');
+  assert.ok(f.q('#goalReorderStatus').textContent.trim());
+  f.eval('setView("daily")');
+  f.click('#minimalToggle');f.advance(1001);f.click('#minimalFinish');await shown(f);
+  assert.deepEqual([...f.document.querySelectorAll('[data-completion-goal]')].map(input=>input.dataset.completionGoal),expected);
+  assert.deepEqual(choices(f).map(goal=>goal.id),expected);
+});
+
+test('reordering preserves goal identities, text, completion checks and exact fractional focus allocations', async t => {
+  const f=await fixture(t);seed(f);
+  f.click('#minimalToggle');f.advance(1001);f.click('#minimalFinish');await shown(f);
+  for(const goal of GOALS)f.click(goalSelector(goal.id));
+  await answer(f);
+  const before=f.state(),beforeLedger=ledger(f),totals=f.totals();
+  const originals=new Map([...f.eval('getDay().priorities')].map(goal=>[goal.id,goal]));
+  assert.ok(beforeLedger[0].goals.some(goal=>goal.ms%1!==0),'the ledger includes submillisecond shares');
+  f.click('#libraryShortcut');dropGoalAt(f,'read',90);
+  assert.deepEqual(f.state().days[DAY].priorities,[GOALS[2],GOALS[0],GOALS[1]]);
+  for(const goal of f.eval('getDay().priorities')){
+    assert.equal(goal,originals.get(goal.id),'reordering retains the original goal object');
+    assert.equal(f.q(`[data-priority-check="${goal.id}"]`).checked,goal.done);
+  }
+  assert.deepEqual(ledger(f),beforeLedger);assert.deepEqual(f.totals(),totals);
+  assert.deepEqual(f.state().days[DAY].blocks,before.days[DAY].blocks);
+  assert.deepEqual(f.state().planner,before.planner);
+  const reloaded=await restore(t,f);
+  assert.deepEqual(ledger(reloaded),beforeLedger);
+  assert.deepEqual(reloaded.state().days[DAY].priorities,[GOALS[2],GOALS[0],GOALS[1]]);
+});
+
+test('Escape, pointer cancellation and a day change discard previews while add and edit drafts stay intact', async t => {
+  const f=await fixture(t);seed(f);f.click('#libraryShortcut');
+  f.input('#priorityInput','Keep this new goal draft');
+  const before=goalOrder(f),record=f.w.localStorage.getItem('metron.local.record');
+  for(const cancel of ['Escape','pointercancel','day']){
+    beginGoalDrag(f,'figure',cancel==='pointercancel'?'touch':'mouse');
+    goalPointer(f,'pointermove',f.document,275,cancel==='pointercancel'?'touch':'mouse');
+    assert.deepEqual(visibleGoalOrder(f),['methods','read','figure']);
+    if(cancel==='Escape')f.document.dispatchEvent(new f.w.KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));
+    else if(cancel==='pointercancel')goalPointer(f,'pointercancel',f.document,275,'touch');
+    else{f.click('#goalTomorrow');f.click('#goalToday');}
+    assert.deepEqual(goalOrder(f),before);assert.deepEqual(visibleGoalOrder(f),before);
+    assert.equal(f.w.localStorage.getItem('metron.local.record'),record);
+    assert.equal(f.q('#priorityInput').value,'Keep this new goal draft');
+  }
+  f.input('#priorityInput','');assert.equal(f.w.MetronGoals.hasDraft(),false);
+  f.click('[data-edit-goal="figure"]');f.input('#goalEditText','Keep the revised figure draft');
+  dropGoalAt(f,'methods',90);goalKey(f,'methods','ArrowUp');
+  assert.equal(f.q('#goalEditText').value,'Keep the revised figure draft');
+  assert.equal(f.q('#goalEditForm').closest('[data-goal-id]').dataset.goalId,'figure');
+  assert.match(f.q('#goalPlanError').textContent,/save or cancel/i);
+  assert.equal(f.w.MetronGoals.hasDraft(),true);assert.deepEqual(goalOrder(f),before);
+  assert.equal(f.w.localStorage.getItem('metron.local.record'),record);
+});
+
+test('goal reordering rejects incomplete, malformed and stale orders without writing or creating a day', async t => {
+  const f=await fixture(t);seed(f);
+  const before=f.state(),record=f.w.localStorage.getItem('metron.local.record'),baseline=goalOrder(f);
+  const invalidOrders=[['figure','methods'],['figure','figure','read'],['figure','methods','foreign'],
+    ['figure','methods','read','extra'],[, 'figure','methods']];
+  for(const order of invalidOrders){
+    f.w.__goalOrder=order;
+    assert.equal(f.eval(`reorderGoals(${JSON.stringify(DAY)},window.__goalOrder,${JSON.stringify(baseline)}).ok`),false);
+  }
+  delete f.w.__goalOrder;
+  assert.equal(f.eval(`reorderGoals('invalid-date',${JSON.stringify(baseline)},${JSON.stringify(baseline)}).ok`),false);
+  assert.equal(f.eval(`reorderGoals(${JSON.stringify(TOMORROW)},${JSON.stringify(baseline)},[]).ok`),false);
+  assert.equal(f.eval(`reorderGoals(${JSON.stringify(DAY)},${JSON.stringify(baseline)}).ok`),false);
+  assert.equal(f.eval(`reorderGoals(${JSON.stringify(DAY)},${JSON.stringify(baseline)},${JSON.stringify(baseline)}).ok`),true);
+  assert.equal(f.eval(`reorderGoals(${JSON.stringify(TOMORROW)},[],[]).ok`),true);
+  assert.deepEqual(f.state(),before);assert.equal(f.w.localStorage.getItem('metron.local.record'),record);
+  assert.equal(f.eval(`reorderGoals(${JSON.stringify(DAY)},['read','figure','methods'],${JSON.stringify(baseline)}).ok`),true);
+  const latest=f.state(),latestRecord=f.w.localStorage.getItem('metron.local.record');
+  assert.equal(f.eval(`reorderGoals(${JSON.stringify(DAY)},['methods','read','figure'],${JSON.stringify(baseline)}).ok`),false);
+  assert.deepEqual(f.state(),latest);assert.equal(f.w.localStorage.getItem('metron.local.record'),latestRecord);
+});
+
+test('a goal update from another tab blocks a drag from overwriting the newer saved list', async t => {
+  const f=await fixture(t);seed(f);f.click('#libraryShortcut');
+  const other=await restore(t,f);
+  assert.equal(other.eval(`reorderGoals(${JSON.stringify(DAY)},['read','figure','methods'],['figure','methods','read']).ok`),true);
+  assert.equal(other.eval(`saveGoal(${JSON.stringify(DAY)},{id:'read',text:'Read the updated paper'}).ok`),true);
+  const remoteRecord=other.w.localStorage.getItem('metron.local.record'),before=f.state();
+  beginGoalDrag(f,'figure');goalPointer(f,'pointermove',f.document,275);
+  f.q(reorderHandle('figure')).blur();
+  assert.equal(f.w.MetronGoals.hasDraft(),true);
+  storageEvent(f,remoteRecord);await turn();
+  assert.equal(f.w.ThesisCloud.pending,true);assert.deepEqual(f.state(),before);
+  goalPointer(f,'pointerup',f.document,275);
+  assert.deepEqual(f.state(),before);assert.deepEqual(visibleGoalOrder(f),GOALS.map(goal=>goal.id));
+  assert.equal(f.w.localStorage.getItem('metron.local.record'),remoteRecord,'the stale drop cannot overwrite another tab');
+  assert.deepEqual(other.state().days[DAY].priorities.map(goal=>[goal.id,goal.text]),[
+    ['read','Read the updated paper'],['figure','Finish the figure'],['methods','Revise the methods']
+  ]);
+});
+
+test('a failed reorder save restores the prior order and recovery allows a fresh successful drag', async t => {
+  const f=await fixture(t);seed(f);f.click('#libraryShortcut');
+  const before=f.state(),record=f.w.localStorage.getItem('metron.local.record');
+  beginGoalDrag(f,'figure');goalPointer(f,'pointermove',f.document,275);
+  f.storage.fail=true;goalPointer(f,'pointerup',f.document,275);
+  assert.deepEqual(f.state(),before);assert.deepEqual(visibleGoalOrder(f),GOALS.map(goal=>goal.id));
+  assert.equal(f.w.localStorage.getItem('metron.local.record'),record);
+  assert.equal(f.w.ThesisCloud.pending,true);assert.ok(f.q('#goalPlanError').textContent.trim());
+  f.storage.fail=false;f.click('#goalPlanRecovery');f.click('#cloudRetry');f.click('#cloudClose');
+  await until(()=>!f.w.ThesisCloud.pending,'local recovery clears the failed save');
+  assert.deepEqual(goalOrder(f),GOALS.map(goal=>goal.id));
+  assert.deepEqual(f.saved().data.days[DAY].priorities,before.days[DAY].priorities,'recovery does not silently commit the failed drop');
+  dropGoalAt(f,'figure',275);
+  assert.deepEqual(goalOrder(f),['methods','read','figure']);
+  assert.deepEqual(f.saved().data.days[DAY].priorities.map(goal=>goal.id),['methods','read','figure']);
+  assert.equal(f.w.ThesisCloud.pending,false);assert.equal(f.w.MetronGoals.hasDraft(),false);
 });
 
 async function fixture(t, options = {}) {

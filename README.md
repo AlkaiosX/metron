@@ -10,6 +10,8 @@
 
 At the end of each focus block, select any goals you worked on before choosing **Great**, **OK**, or **Not good**. The block's recorded focus time is split equally between the selected goals: **25 minutes across two goals gives each 12 minutes 30 seconds**. Breaks and paused time are excluded; selecting a goal does not mark it complete. Leave the selection empty when the block was unrelated to your list. Each goal shows its accumulated recorded time.
 
+Drag a goal by its handle to put the most important items first. The up/down arrow keys also move a focused handle. This order is saved separately for each day and used in the block feedback picker; completion checks and logged time remain attached to the same goals.
+
 Goals and their time history stay on this device and work with optional planner learning turned off. [Daily goal behavior and accounting](docs/DAILY-GOALS.md).
 
 ## Quick plans

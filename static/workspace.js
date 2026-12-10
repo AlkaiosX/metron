@@ -222,6 +222,21 @@ function removeGoal(date,id){
  if(!goals.some(goal=>goal.id===id))return {ok:false,message:'This goal is no longer on this day’s list.'};
  return commitGoalList(date,goals.filter(goal=>goal.id!==id),'Goal removed. Its recorded time is kept.',id);
 }
+function reorderGoals(date,orderedIds,expectedIds){
+ const fail=message=>({ok:false,message});
+ if(!validDate(date)||!Array.isArray(orderedIds)||!Array.isArray(expectedIds)||orderedIds.length>50||expectedIds.length>50)return fail('Choose a valid goal order.');
+ orderedIds=Array.from(orderedIds);expectedIds=Array.from(expectedIds);
+ if(orderedIds.some(id=>!goalId(id))||expectedIds.some(id=>!goalId(id)))return fail('Choose a valid goal order.');
+ if(ThesisCloud.locked||ThesisCloud.pending||saveBlocked)return fail('Review local saving before changing goals.');
+ const goals=state.days[date]?.priorities||[],currentIds=goals.map(goal=>goal.id);
+ // A drop belongs to the exact list that was picked up. Never overwrite an
+ // intervening reorder or lose a goal added while that gesture was in progress.
+ if(expectedIds.length!==goals.length||currentIds.some((id,index)=>id!==expectedIds[index]))return fail('The goal list changed. Review its current order and try again.');
+ const byId=new Map(goals.map(goal=>[goal.id,goal]));
+ if(orderedIds.length!==goals.length||new Set(orderedIds).size!==orderedIds.length||orderedIds.some(id=>!byId.has(id)))return fail('Reorder the existing goals without adding or removing any.');
+ if(currentIds.every((id,index)=>id===orderedIds[index]))return {ok:true,message:'Goal order is already saved.'};
+ return commitGoalList(date,orderedIds.map(id=>byId.get(id)),'Goal order saved.');
+}
 /* A return record is created by a real countdown completion, never inferred
    from old completed blocks. Its timing snapshot survives reloads unchanged. */
 function normalizeFocusReturn(raw,target,now=Date.now()){

@@ -1,6 +1,6 @@
 # Choosing break or work after the focus bell
 
-Release **20261210.2** adds explicit work credit to the original return flow.
+Release **20261210.3** includes explicit work credit in the original return flow.
 
 ## Interaction
 
@@ -112,9 +112,9 @@ feedback, reload, backup, failed saves, cross-tab resolution, pinned commitments
 midnight, and protection of another active timer. Native dialog layout and
 physical audio playback are outside these automated DOM checks.
 
-Release **20261210.2** passed **315 automated checks**, with no failures or
-skips. This includes 12 new work-return integration cases and 3 new Friends
-accounting cases. The original break-only release passed 275 checks, including
+Release **20261210.3** passed **323 automated checks**, with no failures or
+skips. This includes 12 work-return integration cases, 3 Friends accounting
+cases, and 8 new goal-order cases. The original break-only release passed 275 checks, including
 27 return-flow cases. `tests/focus-return-work-workspace.test.cjs` adds work-specific
 coverage for exact attribution, goals and draft preservation, scheduled rest,
 midnight, retries, cross-tab deduplication, stale plans, pinned commitments,

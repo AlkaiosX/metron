@@ -442,6 +442,7 @@ body.minimal-home{--sidebar:90px;--bg:#f9faf8;background:#f9faf8;color:#253c31}
 .goal-plan-intro{font-size:13px;line-height:1.6;color:#687761;margin:22px 0 14px}.goal-add-form{display:flex;gap:10px;align-items:stretch;margin-bottom:15px}.goal-add-form input{flex:1;min-width:0;padding:13px 15px;border:1px solid #cddac5;background:#fbfcf9;border-radius:12px;font:inherit;font-size:14px;color:#334a2b}.goal-add-form input::placeholder{color:#8e9c85}.goal-add-form .btn{flex:none;padding:11px 16px;font-size:13px;min-height:46px;border-radius:12px}.goal-add-form .btn svg{width:16px;height:16px}
 .goal-plan-summary{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;font-size:12px;color:#6e7c65;padding:10px 0 9px;border-bottom:1px solid #edf0e9;font-variant-numeric:tabular-nums}.goal-plan-summary span:last-child{color:#537248}
 .goal-checklist{margin:4px 0 0!important;gap:0!important}.goal-checklist .goal-item{display:flex;gap:13px;align-items:center;min-height:65px;padding:14px 0;border-bottom:1px solid #edf0e9}.goal-checklist .goal-item:last-child{border-bottom:0}.goal-checklist label{flex:1;min-width:0;gap:13px;font-size:14px;line-height:1.5;color:#3e5135}.goal-checklist input[type=checkbox]{width:19px;height:19px;accent-color:#62854f;flex:none}.goal-checklist .priority-done label span{color:#87947d;text-decoration:line-through}.goal-checklist .goal-tracked-time{flex:none;min-width:30px;text-align:right;font-size:12px;line-height:1.4;color:#76846c;font-variant-numeric:tabular-nums}.goal-row-actions{display:flex;gap:2px;flex:none}.goal-checklist .goal-row-actions .icon-btn{width:31px;height:34px;color:#819175;border-radius:8px}.goal-checklist .goal-row-actions .icon-btn:hover{color:#3f5b33;background:#f1f5ec}.goal-checklist .goal-row-actions .icon-btn svg{width:15px;height:15px}
+.goal-reorder-hint{margin:12px 0 0;font-size:11px;line-height:1.6;color:#78856f}.goal-checklist label span{overflow-wrap:anywhere;min-width:0}.goal-checklist .goal-reorder-handle{width:30px;height:40px;flex:none;padding:0;color:#91a084;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;transition:background .15s,color .15s}.goal-checklist .goal-reorder-handle svg{width:17px;height:17px}.goal-checklist .goal-reorder-handle:hover{background:#eff4e9;color:#526d42}.goal-checklist .goal-reorder-handle[aria-disabled=true]{opacity:.45;cursor:default}.goal-checklist .goal-reorder-handle:active{transform:none}.goal-checklist.goal-reordering{user-select:none;-webkit-user-select:none;cursor:grabbing}.goal-checklist.goal-reordering .goal-reorder-handle{cursor:grabbing}.goal-checklist .goal-reorder-moving{background:#f1f6eb;box-shadow:inset 3px 0 0 #839e6b;border-radius:9px}.goal-checklist .goal-reorder-moving .goal-reorder-handle{background:#e2ecd8;color:#496938}
 .goal-edit-form{display:flex;flex:1;align-items:center;gap:10px}.goal-edit-form>input{flex:1;min-width:0;width:auto;height:43px;padding:10px 12px;border:1px solid #b7c9aa;border-radius:10px;background:#fff;font:inherit;font-size:14px;color:#334a2b}.goal-edit-form>div{display:flex;gap:6px;flex:none}.goal-edit-form .btn{font-size:12px;min-height:38px;padding:8px 12px}
 .goal-empty{padding:38px 20px;text-align:center;border-bottom:1px solid #edf0e9}.goal-empty>svg{width:32px;height:32px;color:#9eb58d}.goal-empty h3{margin:12px 0 6px;font-size:17px;font-weight:600;color:#526849}.goal-empty p{margin:0;font-size:12px;color:#89967f;line-height:1.65}.goal-plan-hint{margin:18px 0 0;font-size:12px;line-height:1.7;color:#78856f;max-width:680px}.goal-plan-error{font-size:13px;line-height:1.5;color:#943e2d;margin:9px 0}.goal-plan-panel [hidden]{display:none!important}.goal-plan-panel :is(button,input):focus-visible{outline:2px solid #69875a;outline-offset:3px}
 .goal-logged-history{margin-top:22px;border-top:1px solid #e5ebdf;padding-top:14px}.goal-logged-history summary{font-size:12px;color:#718068;cursor:pointer}.goal-logged-history p{font-size:12px;line-height:1.6;color:#87917e}.goal-logged-history ul{list-style:none;padding:0;margin:0}.goal-logged-history li{display:flex;justify-content:space-between;gap:20px;padding:8px 0;font-size:12px;line-height:1.5;color:#6f7d65}.goal-logged-history li>span:first-child{overflow-wrap:anywhere;min-width:0}.goal-logged-history li>span:last-child{white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -450,7 +451,7 @@ body.minimal-home{--sidebar:90px;--bg:#f9faf8;background:#f9faf8;color:#253c31}
 #planView>.goal-plan-panel~.tool-view-intro{display:none}
 @media(min-width:1200px){.ux-refined #planView{max-width:1040px}}
 @media(max-width:700px){.goal-plan-panel{padding:22px 18px;border-radius:17px}.goal-plan-heading{gap:16px}.goal-plan-heading h2{font-size:24px}.goal-date-controls{width:100%;justify-content:space-between}.goal-date-label input{width:140px}.goal-plan-intro{margin-top:18px}.goal-checklist .goal-item{gap:8px;padding:13px 0}.goal-checklist label{font-size:13px;gap:10px}.goal-checklist .goal-tracked-time{font-size:11px;max-width:75px}.goal-row-actions{gap:0}.goal-checklist .goal-row-actions .icon-btn{width:29px;height:36px}.goal-edit-form{flex-wrap:wrap}.goal-edit-form>input{min-width:180px}.goal-schedule>summary{padding:16px;flex-wrap:wrap;gap:8px}.goal-schedule-date{flex-basis:calc(100% - 25px);order:3}.goal-schedule-toggle{font-size:10px}.goal-schedule-body{padding:0 10px 12px}.goal-schedule .ux-calendar-head{padding-left:12px;padding-right:12px}}
-@media(max-width:400px){.goal-add-form{gap:7px}.goal-add-form .btn{padding:10px;font-size:12px}.goal-add-form .btn svg{display:none}.goal-plan-panel{padding:20px 14px}.goal-checklist .goal-item{flex-wrap:wrap}.goal-checklist label{flex-basis:calc(100% - 75px)}.goal-checklist .goal-tracked-time{order:3;padding-left:29px;margin-top:-7px;text-align:left}.goal-date-controls{gap:7px}.goal-day-tabs button{padding:8px 10px}.goal-date-label input{width:133px}}
+@media(max-width:400px){.goal-add-form{gap:7px}.goal-add-form .btn{padding:10px;font-size:12px}.goal-add-form .btn svg{display:none}.goal-plan-panel{padding:20px 14px}.goal-checklist .goal-item{display:grid;grid-template-columns:30px minmax(0,1fr) auto;column-gap:8px;row-gap:4px}.goal-checklist .goal-reorder-handle{grid-column:1;grid-row:1}.goal-checklist .goal-item>label{grid-column:2;grid-row:1}.goal-checklist .goal-row-actions{grid-column:3;grid-row:1}.goal-checklist .goal-tracked-time{grid-column:2/4;grid-row:2;padding-left:29px;margin-top:-2px;max-width:none;text-align:left}.goal-checklist .goal-edit-form{grid-column:1/-1}.goal-date-controls{gap:7px}.goal-day-tabs button{padding:8px 10px}.goal-date-label input{width:133px}}
 
 </style>
 <style>
@@ -579,7 +580,9 @@ body.minimal-home{--sidebar:90px;--bg:#f9faf8;background:#f9faf8;color:#253c31}
   <p class="goal-plan-error" id="goalPlanError" role="alert" hidden></p>
   <button type="button" class="text-btn" id="goalPlanRecovery" hidden>Local saving &amp; recovery</button>
   <div class="goal-plan-summary" aria-live="polite" aria-atomic="true"><span id="goalPlanCount">0 goals</span><span id="goalPlanTime">0m on goals</span></div>
+  <p id="goalReorderHint" class="goal-reorder-hint">Drag the handles to put important goals first.<span class="sr-only"> Focus a handle and use the Up or Down arrow keys to move a goal, or Home and End to move it first or last.</span></p>
   <ul class="priority-list goal-checklist" id="priorityList" aria-label="Daily goals"></ul>
+  <p id="goalReorderStatus" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></p>
   <div class="goal-empty" id="goalPlanEmpty"><span data-icon="check-badge"></span><h3>Give the day a direction.</h3><p>Start with one small, specific goal. You can add more as you go.</p></div>
   <p class="goal-plan-hint">After each focus block, choose the goals you worked on in feedback. Its recorded focus time is shared equally between your selections.</p>
   <details class="goal-logged-history" id="goalRemovedHistory" hidden><summary>Previously logged goals</summary><p>These goals were removed from the checklist. Their recorded time is kept.</p><ul id="goalRemovedList"></ul></details>
@@ -1466,6 +1469,21 @@ function removeGoal(date,id){
  const goals=state.days[date]?.priorities||[];
  if(!goals.some(goal=>goal.id===id))return {ok:false,message:'This goal is no longer on this day’s list.'};
  return commitGoalList(date,goals.filter(goal=>goal.id!==id),'Goal removed. Its recorded time is kept.',id);
+}
+function reorderGoals(date,orderedIds,expectedIds){
+ const fail=message=>({ok:false,message});
+ if(!validDate(date)||!Array.isArray(orderedIds)||!Array.isArray(expectedIds)||orderedIds.length>50||expectedIds.length>50)return fail('Choose a valid goal order.');
+ orderedIds=Array.from(orderedIds);expectedIds=Array.from(expectedIds);
+ if(orderedIds.some(id=>!goalId(id))||expectedIds.some(id=>!goalId(id)))return fail('Choose a valid goal order.');
+ if(ThesisCloud.locked||ThesisCloud.pending||saveBlocked)return fail('Review local saving before changing goals.');
+ const goals=state.days[date]?.priorities||[],currentIds=goals.map(goal=>goal.id);
+ // A drop belongs to the exact list that was picked up. Never overwrite an
+ // intervening reorder or lose a goal added while that gesture was in progress.
+ if(expectedIds.length!==goals.length||currentIds.some((id,index)=>id!==expectedIds[index]))return fail('The goal list changed. Review its current order and try again.');
+ const byId=new Map(goals.map(goal=>[goal.id,goal]));
+ if(orderedIds.length!==goals.length||new Set(orderedIds).size!==orderedIds.length||orderedIds.some(id=>!byId.has(id)))return fail('Reorder the existing goals without adding or removing any.');
+ if(currentIds.every((id,index)=>id===orderedIds[index]))return {ok:true,message:'Goal order is already saved.'};
+ return commitGoalList(date,orderedIds.map(id=>byId.get(id)),'Goal order saved.');
 }
 /* A return record is created by a real countdown completion, never inferred
    from old completed blocks. Its timing snapshot survives reloads unchanged. */
@@ -4071,7 +4089,7 @@ ThesisCloud.attach({
   if (window.MetronGoals || !document.getElementById('dailyGoalsPanel')) return;
   const $g = id => document.getElementById(id), E = escapeHtml;
   const drafts = new Map();
-  let selectedDate = currentDate, frame = 0, signature = '';
+  let selectedDate = currentDate, frame = 0, signature = '', reorder = null;
   const draftFor = date => {
     if (!drafts.has(date)) drafts.set(date, { add: '', editId: '', editText: '', editBaseline: '' });
     return drafts.get(date);
@@ -4093,13 +4111,130 @@ ThesisCloud.attach({
 
   function hasDraft() {
     captureDraft();
-    return [...drafts.values()].some(d => d.add.trim() || d.editId && d.editText !== d.editBaseline);
+    return !!reorder || [...drafts.values()].some(d => d.add.trim() || d.editId && d.editText !== d.editBaseline);
   }
 
   function message(text = '', recovery = false) {
     $g('goalPlanError').textContent = text;
     $g('goalPlanError').hidden = !text;
     $g('goalPlanRecovery').hidden = !recovery;
+  }
+
+  function announce(text) {
+    $g('goalReorderStatus').textContent = text;
+  }
+
+  function focusHandle(id) {
+    if (currentView !== 'plan' || document.hidden || document.querySelector('dialog[open]')) return;
+    [...$g('priorityList').querySelectorAll('[data-reorder-goal]')]
+      .find(node => node.dataset.reorderGoal === id)?.focus({ preventScroll: true });
+  }
+
+  function reorderCurrent(move, choices = goalChoices(move.date)) {
+    return move.owner === state && move.date === selectedDate && !draftFor(move.date).editId
+      && move.baseline === JSON.stringify(choices) && !ThesisCloud.pending && !ThesisCloud.locked && !saveBlocked
+      && currentView === 'plan' && !document.hidden && !document.querySelector('dialog[open]');
+  }
+
+  function reorderFailure() {
+    return ThesisCloud.pending || ThesisCloud.locked || saveBlocked
+      ? 'Your goal order was not saved. Review local saving, then try again.'
+      : 'The workspace changed. Review the goal order and try again.';
+  }
+
+  // Only the DOM changes while a handle is held. Clearing the interaction before
+  // releasing capture prevents lostpointercapture from cancelling a saved drop.
+  function releaseReorder() {
+    const move = reorder;
+    if (!move) return null;
+    reorder = null;
+    cancelAnimationFrame(move.scrollFrame);
+    $g('priorityList').classList.remove('goal-reordering');
+    move.row.classList.remove('goal-reorder-moving');
+    try { $g('priorityList').releasePointerCapture?.(move.pointerId); } catch (_) {}
+    return move;
+  }
+
+  function cancelReorder(text = 'Goal move cancelled.', refresh = true) {
+    const move = releaseReorder();
+    if (!move) return;
+    if (refresh) { render(true); focusHandle(move.id); }
+    if (text) announce(text);
+  }
+
+  function checkReorder() {
+    if (!reorder) return false;
+    if (reorderCurrent(reorder)) return true;
+    const text = reorderFailure();
+    cancelReorder(text);
+    saved({ ok: false, message: text });
+    return false;
+  }
+
+  function canReorder() {
+    if (draftFor(selectedDate).editId) {
+      message('Save or cancel the goal you are editing before reordering.');
+      $g('goalEditText')?.focus();
+      return false;
+    }
+    if (ThesisCloud.pending || ThesisCloud.locked || saveBlocked) {
+      saved({ ok: false, message: reorderFailure() });
+      return false;
+    }
+    return currentView === 'plan' && !document.hidden && !document.querySelector('dialog[open]');
+  }
+
+  function saveOrder(move, orderedIds) {
+    if (!reorderCurrent(move)) {
+      const text = reorderFailure();
+      saved({ ok: false, message: text }); render(true); announce(text); return;
+    }
+    if (orderedIds.every((id, index) => id === move.ids[index])) {
+      render(true); focusHandle(move.id); announce('Goal order unchanged.'); return;
+    }
+    const ok = saved(reorderGoals(move.date, orderedIds, move.ids));
+    render(true);
+    focusHandle(move.id);
+    announce(ok ? `Moved ${move.text} to position ${orderedIds.indexOf(move.id) + 1} of ${orderedIds.length}.`
+      : 'Goal order was not saved. Review local saving and try again.');
+  }
+
+  function previewOrder(y) {
+    const move = reorder, list = $g('priorityList');
+    const next = [...list.children].find(row => {
+      if (row === move.row) return false;
+      const rect = row.getBoundingClientRect();
+      return y < rect.top + rect.height / 2;
+    }) || null;
+    if (move.row.nextElementSibling !== next) {
+      list.insertBefore(move.row, next);
+      // Moving a focused node can blur it; capture belongs to the stable list.
+      focusHandle(move.id);
+    }
+  }
+
+  function scrollContainer() {
+    for (let node = $g('priorityList').parentElement; node; node = node.parentElement) {
+      if (/(auto|scroll)/.test(getComputedStyle(node).overflowY) && node.scrollHeight > node.clientHeight) return node;
+    }
+    return document.scrollingElement || document.documentElement;
+  }
+
+  function scrollWhileDragging(now) {
+    if (!checkReorder() || !reorder.active) return;
+    const move = reorder, node = move.scroller;
+    const viewport = node === document.scrollingElement || node === document.documentElement || node === document.body;
+    const rect = viewport ? { top: 0, bottom: window.innerHeight } : node.getBoundingClientRect();
+    const top = Math.max(0, rect.top), bottom = Math.min(window.innerHeight, rect.bottom), edge = Math.min(56, (bottom - top) / 3);
+    const direction = move.y < top + edge ? -Math.min(1, (top + edge - move.y) / edge)
+      : move.y > bottom - edge ? Math.min(1, (move.y - bottom + edge) / edge) : 0;
+    if (edge > 0 && direction && node.scrollHeight > node.clientHeight) {
+      const before = node.scrollTop, elapsed = Math.min(32, now - (move.lastFrame || now - 16));
+      node.scrollTop = Math.max(0, Math.min(node.scrollHeight - node.clientHeight, before + direction * elapsed * .6));
+      if (node.scrollTop !== before) previewOrder(move.y);
+    }
+    move.lastFrame = now;
+    move.scrollFrame = requestAnimationFrame(scrollWhileDragging);
   }
 
   function removedGoals(choices) {
@@ -4118,6 +4253,11 @@ ThesisCloud.attach({
 
   function render(force = false) {
     const choices = goalChoices(selectedDate), draft = draftFor(selectedDate), removed = removedGoals(choices);
+    if (reorder && !reorderCurrent(reorder, choices)) {
+      const text = reorderFailure();
+      releaseReorder(); force = true;
+      saved({ ok: false, message: text }); announce(text);
+    }
     const today = dateKey(), tomorrow = shiftDate(today, 1);
     const relative = selectedDate === today ? 'Today’s goals' : selectedDate === tomorrow ? 'Tomorrow’s goals' : 'Your goals';
     $g('goalPlanHeading').textContent = relative;
@@ -4132,6 +4272,12 @@ ThesisCloud.attach({
     $g('goalPlanEmpty').hidden = choices.length > 0;
     $g('goalAddButton').disabled = choices.length >= 50;
     $g('priorityInput').placeholder = choices.length >= 50 ? '50 goals on this day' : 'e.g. Finish the introduction draft';
+    $g('goalReorderHint').hidden = choices.length < 2;
+    $g('goalReorderHint').firstChild.textContent = draft.editId
+      ? 'Save or cancel your edit before reordering goals.' : 'Drag the handles to put important goals first.';
+    // Timer refreshes may update the heading, but must leave a live preview and
+    // its pointer capture in place until the interaction ends.
+    if (reorder) return;
     const nextSignature = JSON.stringify([selectedDate, choices, removed, draft.editId]);
     if (force || nextSignature !== signature) {
       captureDraft();
@@ -4139,14 +4285,16 @@ ThesisCloud.attach({
       const focused = document.activeElement?.closest('[data-goal-id]');
       const focusedId = focused?.dataset.goalId;
       const focusedAction = document.activeElement?.hasAttribute('data-priority-check') ? 'check'
-        : document.activeElement?.hasAttribute('data-edit-goal') ? 'edit' : '';
-      $g('priorityList').innerHTML = choices.map(goal => {
+        : document.activeElement?.hasAttribute('data-edit-goal') ? 'edit'
+        : document.activeElement?.hasAttribute('data-remove-priority') ? 'remove'
+        : document.activeElement?.hasAttribute('data-reorder-goal') ? 'reorder' : '';
+      $g('priorityList').innerHTML = choices.map((goal, index) => {
         if (goal.id === draft.editId) return `<li class="goal-item goal-editing" data-goal-id="${E(goal.id)}"><form id="goalEditForm" class="goal-edit-form"><label class="sr-only" for="goalEditText">Edit goal</label><input id="goalEditText" maxlength="300" required type="text" autocomplete="off"><div><button type="submit" class="btn primary">Save</button><button type="button" class="btn" id="goalEditCancel">Cancel</button></div></form></li>`;
-        return `<li class="goal-item ${goal.done ? 'priority-done' : ''}" data-goal-id="${E(goal.id)}"><label><input type="checkbox" data-priority-check="${E(goal.id)}" ${goal.done ? 'checked' : ''} aria-label="Mark ${E(goal.text)} as ${goal.done ? 'incomplete' : 'complete'}"><span>${E(goal.text)}</span></label><span class="goal-tracked-time" aria-label="${E(timeLabel(goal.trackedMs))} of recorded focus">${E(timeLabel(goal.trackedMs))}</span><div class="goal-row-actions"><button type="button" class="icon-btn" data-edit-goal="${E(goal.id)}" aria-label="Edit goal: ${E(goal.text)}" title="Edit goal">${icon('edit')}</button><button type="button" class="icon-btn" data-remove-priority="${E(goal.id)}" aria-label="Remove goal: ${E(goal.text)}" title="Remove goal">${icon('x')}</button></div></li>`;
+        return `<li class="goal-item ${goal.done ? 'priority-done' : ''}" data-goal-id="${E(goal.id)}"><button type="button" class="icon-btn goal-reorder-handle" data-reorder-goal="${E(goal.id)}" aria-label="Reorder goal: ${E(goal.text)}. Position ${index + 1} of ${choices.length}." aria-describedby="goalReorderHint" aria-keyshortcuts="ArrowUp ArrowDown Home End" aria-disabled="${!!draft.editId || choices.length < 2}" title="${draft.editId ? 'Save or cancel your edit before reordering' : 'Drag to reorder · arrow keys also work'}">${icon('grip')}</button><label><input type="checkbox" data-priority-check="${E(goal.id)}" ${goal.done ? 'checked' : ''} aria-label="Mark ${E(goal.text)} as ${goal.done ? 'incomplete' : 'complete'}"><span>${E(goal.text)}</span></label><span class="goal-tracked-time" aria-label="${E(timeLabel(goal.trackedMs))} of recorded focus">${E(timeLabel(goal.trackedMs))}</span><div class="goal-row-actions"><button type="button" class="icon-btn" data-edit-goal="${E(goal.id)}" aria-label="Edit goal: ${E(goal.text)}" title="Edit goal">${icon('edit')}</button><button type="button" class="icon-btn" data-remove-priority="${E(goal.id)}" aria-label="Remove goal: ${E(goal.text)}" title="Remove goal">${icon('x')}</button></div></li>`;
       }).join('');
       if ($g('goalEditText')) $g('goalEditText').value = draft.editText;
       if (focusedId && focusedAction) {
-        const attr = focusedAction === 'check' ? 'data-priority-check' : 'data-edit-goal';
+        const attr = { check: 'data-priority-check', edit: 'data-edit-goal', remove: 'data-remove-priority', reorder: 'data-reorder-goal' }[focusedAction];
         [...$g('priorityList').querySelectorAll(`[${attr}]`)].find(n => n.getAttribute(attr) === focusedId)?.focus({ preventScroll: true });
       }
       $g('goalRemovedList').innerHTML = removed.map(goal => `<li><span>${E(goal.text)}</span><span>${E(timeLabel(goal.trackedMs))}</span></li>`).join('');
@@ -4162,6 +4310,7 @@ ThesisCloud.attach({
   function selectDate(date) {
     if (!validDate(date)) { $g('goalPlanDate').value = selectedDate; message('Choose a valid date.'); return false; }
     captureDraft();
+    cancelReorder('Goal move cancelled.', false);
     selectedDate = date;
     $g('priorityInput').value = draftFor(date).add;
     // The old day's editor must not overwrite this day's draft during render.
@@ -4180,6 +4329,7 @@ ThesisCloud.attach({
 
   $g('priorityForm').addEventListener('submit', event => {
     event.preventDefault();
+    cancelReorder('');
     captureDraft();
     const draft = draftFor(selectedDate), text = draft.add.trim();
     if (!text) { $g('priorityInput').focus(); return; }
@@ -4195,9 +4345,89 @@ ThesisCloud.attach({
   $g('goalPlanDate').addEventListener('change', event => selectDate(event.target.value));
   $g('goalPlanRecovery').addEventListener('click', () => $g('cloudOpen')?.click());
 
+  $g('priorityList').addEventListener('pointerdown', event => {
+    const handle = event.target.closest('[data-reorder-goal]');
+    if (!handle || event.button !== 0 || event.isPrimary === false || reorder) return;
+    event.preventDefault();
+    if (!canReorder()) return;
+    const choices = goalChoices(selectedDate), id = handle.dataset.reorderGoal;
+    const goal = choices.find(item => item.id === id);
+    if (!goal || choices.length < 2) return;
+    captureDraft(); message();
+    reorder = { owner: state, date: selectedDate, id, text: goal.text,
+      ids: choices.map(item => item.id), baseline: JSON.stringify(choices),
+      row: handle.closest('[data-goal-id]'), pointerId: event.pointerId,
+      startX: event.clientX, startY: event.clientY, y: event.clientY,
+      active: false, scroller: scrollContainer(), scrollFrame: 0, lastFrame: 0 };
+    handle.focus({ preventScroll: true });
+    try { $g('priorityList').setPointerCapture?.(event.pointerId); } catch (_) {}
+  });
+  document.addEventListener('pointermove', event => {
+    if (!reorder || event.pointerId !== reorder.pointerId || !checkReorder()) return;
+    reorder.y = event.clientY;
+    if (!reorder.active) {
+      if (Math.hypot(event.clientX - reorder.startX, event.clientY - reorder.startY) < 6) return;
+      reorder.active = true;
+      reorder.row.classList.add('goal-reorder-moving');
+      $g('priorityList').classList.add('goal-reordering');
+      announce(`Moving ${reorder.text}. Release to place it, or press Escape to cancel.`);
+      reorder.scrollFrame = requestAnimationFrame(scrollWhileDragging);
+    }
+    event.preventDefault();
+    previewOrder(event.clientY);
+  }, { passive: false });
+  document.addEventListener('pointerup', event => {
+    if (!reorder || event.pointerId !== reorder.pointerId || !checkReorder()) return;
+    if (!reorder.active) { releaseReorder(); return; }
+    event.preventDefault();
+    previewOrder(event.clientY);
+    const orderedIds = [...$g('priorityList').children].map(row => row.dataset.goalId);
+    const move = releaseReorder();
+    saveOrder(move, orderedIds);
+  });
+  document.addEventListener('pointercancel', event => {
+    if (reorder && event.pointerId === reorder.pointerId) cancelReorder();
+  });
+  $g('priorityList').addEventListener('lostpointercapture', event => {
+    if (reorder && event.pointerId === reorder.pointerId) cancelReorder();
+  });
+  $g('priorityList').addEventListener('dragstart', event => {
+    if (event.target.closest('[data-reorder-goal]')) event.preventDefault();
+  });
+  document.addEventListener('keydown', event => {
+    if (reorder && (event.key === 'Escape' || event.key === 'Tab')) {
+      if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); }
+      cancelReorder();
+    }
+  }, true);
+  window.addEventListener('blur', () => cancelReorder());
+  window.addEventListener('storage', () => {
+    // The local adapter's handler runs first and marks a competing save pending.
+    if (reorder) checkReorder();
+  });
+  $g('priorityList').addEventListener('keydown', event => {
+    const handle = event.target.closest('[data-reorder-goal]');
+    if (!handle || !['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)
+      || event.altKey || event.ctrlKey || event.metaKey) return;
+    event.preventDefault();
+    const id = handle.dataset.reorderGoal;
+    cancelReorder('');
+    if (!canReorder()) return;
+    const choices = goalChoices(selectedDate), ids = choices.map(goal => goal.id), from = ids.indexOf(id);
+    if (from < 0) return;
+    const to = event.key === 'Home' ? 0 : event.key === 'End' ? ids.length - 1
+      : Math.max(0, Math.min(ids.length - 1, from + (event.key === 'ArrowUp' ? -1 : 1)));
+    if (from === to) { announce(`${choices[from].text} is already in position ${from + 1} of ${ids.length}.`); return; }
+    captureDraft();
+    const orderedIds = ids.slice();
+    orderedIds.splice(from, 1); orderedIds.splice(to, 0, id);
+    saveOrder({ owner: state, date: selectedDate, id, text: choices[from].text, ids, baseline: JSON.stringify(choices) }, orderedIds);
+  });
+
   $g('priorityList').addEventListener('change', event => {
     const id = event.target.dataset.priorityCheck;
     if (!id) return;
+    cancelReorder('');
     const ok = saved(saveGoal(selectedDate, { id, done: event.target.checked }));
     render(true);
     if (!ok) return;
@@ -4218,6 +4448,11 @@ ThesisCloud.attach({
     const button = event.target.closest('button');
     if (!button) return;
     const draft = draftFor(selectedDate);
+    if (button.hasAttribute('data-reorder-goal')) {
+      if (draft.editId) canReorder();
+      return;
+    }
+    cancelReorder('');
     if (button.id === 'goalEditCancel') {
       draft.editId = ''; draft.editText = ''; draft.editBaseline = ''; message(); render(true); return;
     }
@@ -4251,7 +4486,10 @@ ThesisCloud.attach({
     schedule.open = true;
     requestAnimationFrame(() => schedule.scrollIntoView({ behavior: 'auto', block: 'start' }));
   });
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) changed(); });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) cancelReorder();
+    else changed();
+  });
   window.MetronGoals = { render, changed, hasDraft, selectDate, get selectedDate() { return selectedDate; } };
   render(true);
 })();

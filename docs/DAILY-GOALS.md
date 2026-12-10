@@ -8,6 +8,27 @@ Add, edit, complete, reopen, or remove goals. Each day supports 50 goals with up
 
 Goals stay on the day chosen by the user. There is no automatic rollover or automatic completion. A completed checkbox means the user considers that goal finished; it is separate from time recorded and from the daily time percentage.
 
+## Set the priority order
+
+Drag a goal by its handle to move it higher or lower in the checklist. The top
+of the list represents the user's highest priorities. Mouse and touch gestures
+use the same handle; the rest of the row keeps its normal checkbox, editing and
+page-scrolling behavior. With the handle focused, the up/down arrow keys move
+that goal one position and keep keyboard focus on it. Home and End move it to
+the top or bottom of the list.
+
+The saved order is specific to the selected day and survives reloads and
+workspace backups. New goals are appended to the list; completing a goal does
+not move it automatically. The next block feedback picker follows this order.
+Reordering preserves goal identities, completion checks and all recorded time
+allocations, and does not change or pause a running timer.
+
+Dragging previews the order and saves only when the goal is dropped. Escape or
+a cancelled gesture restores the saved order. Save or cancel a goal's text edit
+before dragging. If the day, workspace or list changes during a gesture, the
+stale reorder is cancelled rather than replacing that newer list. Failed saves
+restore the prior order and leave local-saving recovery available.
+
 ## At the end of a focus block
 
 The required **How did it feel?** check-in shows **What did you work on?** before the rating buttons. Select zero, one or several goals from that block's day, then choose a rating to save the selection and optional note together.
@@ -47,3 +68,11 @@ Everything remains local. Enabling optional planner learning is unnecessary. Goa
 ## Verification
 
 `tests/daily-goals-workspace.test.cjs` loads the real app scripts and checks date separation with a running timer, equal shares, optional and zero-time choices, pauses and missed-break exclusion, midnight ownership, repeated runs, learning erasure, deletion history, persistence and normalization, failed-save recovery, and cross-tab conflict handling. Existing completion-feedback, feedback-notes and focus-return regressions also exercise the integrated dialog.
+
+Release **20261210.3** passed **323 automated checks**, with no failures or skips.
+The goal suite contains 33 checks, including 8 new priority-order cases for mouse
+and touch pointer events, keyboard movement, reload, date isolation, exact ledger
+preservation, cancellation and drafts, malformed or stale orders, conflicting
+tabs, and failed-save recovery. Pointer tests use jsdom with controlled row
+rectangles. Native pointer capture, physical touch, responsive layout and edge
+autoscrolling have not been independently exercised in a browser.
