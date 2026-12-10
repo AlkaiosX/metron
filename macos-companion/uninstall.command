@@ -15,8 +15,14 @@ if [[ "$#" -gt 1 || ( "$#" -eq 1 && "$1" != '--yes' ) ]]; then
   exit 1
 fi
 
-install_dir="$HOME/Library/Application Support/MetronActivity"
-manifest_dir="$HOME/Library/Application Support/Google/Chrome/NativeMessagingHosts"
+# Match the installer's explicit test destination; normal installs use HOME.
+support_dir="${METRON_ACTIVITY_TEST_SUPPORT_DIR:-$HOME/Library/Application Support}"
+if [[ "$support_dir" != /* ]]; then
+  printf '%s\n' 'The Metron Activity test destination must be an absolute path.' >&2
+  exit 1
+fi
+install_dir="$support_dir/MetronActivity"
+manifest_dir="$support_dir/Google/Chrome/NativeMessagingHosts"
 manifest_path="$manifest_dir/com.metron.activity.json"
 binary_path="$install_dir/metron-activity-host"
 marker_path="$install_dir/.metron-activity-owner"
@@ -52,7 +58,7 @@ if [[ -e "$manifest_path" ]]; then
   fi
 fi
 
-printf '%s\n' 'Turn off activity recording in Metron, or quit Chrome, before uninstalling.' \
+printf '%s\n' 'Turn off activity recording in the Metron Mini extension popup, or quit Chrome, before uninstalling.' \
   'This removes the companion and its Chrome registration. Browser reports are kept.'
 if [[ "${1:-}" != '--yes' ]]; then
   read -r -p 'Type REMOVE to uninstall: ' confirmation

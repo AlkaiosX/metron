@@ -30,7 +30,7 @@ Python, administrator access, and a background login service are not required.
    command-line argument. The installer compiles the source on your Mac and runs
    pure protocol checks before registering the host. It does not record activity.
 5. Reload **Metron Mini** in `chrome://extensions` and reload your Metron tab.
-   Enable activity recording in Metron when you want to use it. The extension
+   Enable activity recording in the **Metron Mini extension popup** when you want to use it. The extension
    connects the companion only for a live focus block with recording enabled.
 
 The installer registers one extension ID in Google Chrome's default per-user
@@ -118,7 +118,7 @@ short, fixed message. The host never emits a guessed `locked` sample.
 
 ## Uninstall
 
-Turn activity recording off in Metron, or quit Chrome. Then run:
+Turn activity recording off in the **Metron Mini extension popup**, or quit Chrome. Then run:
 
 ```bash
 bash "$HOME/Library/Application Support/MetronActivity/uninstall.command"
@@ -149,13 +149,22 @@ With Node.js available, check the real stdin/stdout boundary:
 
 ```bash
 node macos-companion/protocol-smoke-test.cjs /tmp/metron-activity-host
+node macos-companion/installer-smoke-test.cjs
 ```
 
 The self-tests cover fragmented/coalesced framing, input bounds, invalid
 commands, Unicode/name bounds, idle samples without stale app details, and gap
 rules. The stdio checks verify inactivity before `start`, `stop`, EOF, malformed
 messages, and bounded output. They never send `start` or inspect a real app.
-The scoped GitHub Actions workflow compiles and runs both on `macos-latest`.
+The installer smoke test compiles and installs into a disposable directory,
+checks the generated manifest, file permissions, and installed binary's
+self-test, then verifies that uninstall refuses altered ownership information
+and preserves unrelated files. The explicit `METRON_ACTIVITY_TEST_SUPPORT_DIR`
+override redirects both scripts' destinations for this test; `HOME` is unchanged.
+The temporary manifest is outside Chrome's registration directories, and the
+test never connects Chrome or sends `start`. Do not set this test variable for
+a normal installation. The scoped GitHub Actions workflow compiles and runs all
+these checks on `macos-latest`.
 
 These tests do not establish that foreground-app switching, screen lock,
 sleep/wake, idle timing, or Chrome Native Messaging work on a particular Mac.

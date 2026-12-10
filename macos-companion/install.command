@@ -33,8 +33,15 @@ if ! /usr/bin/xcrun --find swiftc >/dev/null 2>&1; then
 fi
 
 script_dir="$(cd -- "$(/usr/bin/dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
-install_dir="$HOME/Library/Application Support/MetronActivity"
-manifest_dir="$HOME/Library/Application Support/Google/Chrome/NativeMessagingHosts"
+# The smoke harness redirects only this explicit destination, never HOME. Its
+# temporary Chrome directory is not discoverable by the user's browser.
+support_dir="${METRON_ACTIVITY_TEST_SUPPORT_DIR:-$HOME/Library/Application Support}"
+if [[ "$support_dir" != /* ]]; then
+  printf '%s\n' 'The Metron Activity test destination must be an absolute path.' >&2
+  exit 1
+fi
+install_dir="$support_dir/MetronActivity"
+manifest_dir="$support_dir/Google/Chrome/NativeMessagingHosts"
 manifest_path="$manifest_dir/com.metron.activity.json"
 binary_path="$install_dir/metron-activity-host"
 marker_path="$install_dir/.metron-activity-owner"

@@ -40,3 +40,5 @@ jobs:
         run: '"$RUNNER_TEMP/metron-activity-host" --self-test'
       - name: Verify the stdio boundary without recording
         run: node macos-companion/protocol-smoke-test.cjs "$RUNNER_TEMP/metron-activity-host"
+      - name: Verify isolated installation and safe removal
+        run: node macos-companion/installer-smoke-test.cjs
