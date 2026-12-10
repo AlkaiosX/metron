@@ -453,6 +453,9 @@ body.minimal-home{--sidebar:90px;--bg:#f9faf8;background:#f9faf8;color:#253c31}
 @media(max-width:700px){.goal-plan-panel{padding:22px 18px;border-radius:17px}.goal-plan-heading{gap:16px}.goal-plan-heading h2{font-size:24px}.goal-date-controls{width:100%;justify-content:space-between}.goal-date-label input{width:140px}.goal-plan-intro{margin-top:18px}.goal-checklist .goal-item{gap:8px;padding:13px 0}.goal-checklist label{font-size:13px;gap:10px}.goal-checklist .goal-tracked-time{font-size:11px;max-width:75px}.goal-row-actions{gap:0}.goal-checklist .goal-row-actions .icon-btn{width:29px;height:36px}.goal-edit-form{flex-wrap:wrap}.goal-edit-form>input{min-width:180px}.goal-schedule>summary{padding:16px;flex-wrap:wrap;gap:8px}.goal-schedule-date{flex-basis:calc(100% - 25px);order:3}.goal-schedule-toggle{font-size:10px}.goal-schedule-body{padding:0 10px 12px}.goal-schedule .ux-calendar-head{padding-left:12px;padding-right:12px}}
 @media(max-width:400px){.goal-add-form{gap:7px}.goal-add-form .btn{padding:10px;font-size:12px}.goal-add-form .btn svg{display:none}.goal-plan-panel{padding:20px 14px}.goal-checklist .goal-item{display:grid;grid-template-columns:30px minmax(0,1fr) auto;column-gap:8px;row-gap:4px}.goal-checklist .goal-reorder-handle{grid-column:1;grid-row:1}.goal-checklist .goal-item>label{grid-column:2;grid-row:1}.goal-checklist .goal-row-actions{grid-column:3;grid-row:1}.goal-checklist .goal-tracked-time{grid-column:2/4;grid-row:2;padding-left:29px;margin-top:-2px;max-width:none;text-align:left}.goal-checklist .goal-edit-form{grid-column:1/-1}.goal-date-controls{gap:7px}.goal-day-tabs button{padding:8px 10px}.goal-date-label input{width:133px}}
 
+</style><style>
+.activity-panel{margin:0 0 24px;padding:24px;border:1px solid #dfe6d9;border-radius:18px;background:#fff}.activity-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:20px}.activity-heading h2{margin:5px 0 7px;font-size:23px;font-weight:600;color:#3e5535}.activity-heading p{margin:0;color:#7a8772;font-size:13px;line-height:1.6}.activity-status{flex:none;padding:7px 10px;border-radius:99px;background:#f0f3ed;color:#6b7b62;font-size:11px;font-weight:600;white-space:nowrap}.activity-status[data-state=recording]{background:#e8f2df;color:#4f713b}.activity-status[data-state=setup-needed],.activity-status[data-state=unavailable]{background:#f6f1e8;color:#8a724a}.activity-toolbar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:23px 0 10px}.activity-toolbar label{display:flex;align-items:center;gap:9px;font-size:12px;color:#6b7a61}.activity-toolbar input,.activity-toolbar select{max-width:100%;padding:8px 10px;border:1px solid #d7e1cf;border-radius:9px;background:#fbfcf9;color:#3c5132;font:inherit;min-height:38px}.activity-toolbar select{max-width:330px}.activity-block-filter{margin-left:auto;min-width:0}.activity-toolbar .text-btn{font-size:12px}.activity-connection{font-size:12px;line-height:1.6;color:#78866e;margin:12px 0 20px}.activity-report-summary{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:12px;padding:12px 0;border-top:1px solid #edf0e9}.activity-report-summary strong{font-weight:600;color:#4d6342}.activity-report-summary span{color:#819074}.activity-bars{list-style:none;padding:0!important;margin:7px 0 15px!important;display:grid;gap:14px}.activity-bar-label{display:flex;justify-content:space-between;gap:14px;font-size:13px;line-height:1.5;margin-bottom:6px;color:#4c6043}.activity-bar-label>span{min-width:0;overflow-wrap:anywhere}.activity-bar-label strong{flex:none;font-size:12px;font-weight:500;white-space:nowrap;font-variant-numeric:tabular-nums}.activity-bar-label small{font-weight:400;color:#8c9783;font-size:11px}.activity-bar-track{height:9px;border-radius:99px;background:#edf1e8;overflow:hidden}.activity-bar-track>span{display:block;height:100%;border-radius:inherit;background:#86a572;max-width:100%}.activity-kind-site .activity-bar-track>span{background:#789b8c}.activity-kind-idle .activity-bar-track>span,.activity-kind-locked .activity-bar-track>span{background:#b4ad96}.activity-kind-unavailable .activity-bar-track>span,.activity-kind-excluded .activity-bar-track>span{background:repeating-linear-gradient(45deg,#c7cdbf,#c7cdbf 5px,#e1e6da 5px,#e1e6da 10px)}.activity-coverage,.activity-note{font-size:11px;line-height:1.65;color:#7d8973;margin:10px 0}.activity-empty{padding:24px 18px;background:#f7f9f3;border:1px dashed #dce5d2;border-radius:12px;font-size:13px;line-height:1.7;color:#809173}.activity-actions{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-top:18px;padding-top:14px;border-top:1px solid #edf0e9}.activity-actions .text-btn{font-size:12px}.activity-error{font-size:12px;line-height:1.6;color:#994f3d;margin:12px 0 0}.activity-completion{margin:18px 0;border:1px solid #dbe5d2;border-radius:12px;background:#fafcf7;padding:12px 15px;text-align:left}.activity-completion>summary{cursor:pointer;color:#668156;font-size:12px;font-weight:600}.activity-completion .activity-report-summary{margin-top:12px}.activity-completion .activity-bar-label{font-size:12px}.activity-completion .activity-bars{gap:11px}.activity-completion .activity-empty{padding:12px;font-size:12px}.activity-setup{max-width:630px;width:calc(100% - 32px);max-height:85vh;border:1px solid #dbe5d1;border-radius:18px;color:#536647}.activity-setup .modal-body{font-size:13px;line-height:1.8}.activity-setup-steps{padding-left:22px;display:grid;gap:13px}.activity-setup a{color:#4d7847;text-underline-offset:3px}.activity-panel [hidden],.activity-completion[hidden]{display:none!important}.activity-panel :is(button,input,select):focus-visible,.activity-setup :is(button,a):focus-visible{outline:2px solid #6f8a5d;outline-offset:3px}@media(max-width:600px){.activity-panel{padding:20px 16px}.activity-heading{flex-direction:column;gap:12px}.activity-heading h2{font-size:22px}.activity-toolbar{gap:12px}.activity-block-filter{margin-left:0;flex-basis:100%}.activity-toolbar select{flex:1;min-width:0;max-width:100%}.activity-actions{gap:12px 17px}.activity-bar-label{font-size:12px}.activity-bar-label strong{font-size:11px}.activity-report-summary{font-size:11px}.activity-completion{padding:12px}.activity-setup{max-height:90vh}}
+
 </style>
 <style>
 /* Open breaks keep the workspace usable; dialogs appear only for a decision. */
@@ -1246,6 +1249,157 @@ body.minimal-home{--sidebar:90px;--bg:#f9faf8;background:#f9faf8;color:#253c31}
 })(typeof globalThis!=='undefined'?globalThis:this);
 
 </script><script>
+/* Local activity observations describe prospective focus-timer intervals.
+   This pure, bounded model never reads or changes credited workspace time. */
+(function(root){
+ 'use strict';
+ const VERSION=1,RETENTION_MS=30*86400000,MAX_SEGMENTS=10000,MAX_RECORDS=10000,MAX_BATCH=500,MAX_INTERVAL_MS=720*60000;
+ const idOK=value=>typeof value==='string'&&/^[A-Za-z0-9_-]{1,100}$/.test(value);
+ const stampOK=value=>Number.isSafeInteger(value)&&value>0&&Number.isFinite(new Date(value).getTime());
+ const object=value=>value!==null&&typeof value==='object'&&!Array.isArray(value);
+ const dateKey=date=>`${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
+ function dayBounds(key){
+  if(typeof key!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(key)||key<'1900-01-01'||key>'2200-12-31')return null;
+  const [year,month,day]=key.split('-').map(Number),start=new Date(year,month-1,day),end=new Date(year,month-1,day+1);
+  return dateKey(start)===key&&end>start?{start:start.getTime(),end:end.getTime()}:null;
+ }
+ function fresh(epoch){return {v:VERSION,epoch:idOK(epoch)?epoch:'activity-empty',segments:[],records:[]};}
+ function hostname(value){
+  if(typeof value!=='string'||value.length>254)return null;
+  const domain=value.trim().toLowerCase().replace(/\.$/,'');
+  if(!domain||domain.length>253||domain.split('.').some(part=>!part||part.length>63||!/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/.test(part)))return null;
+  return domain;
+ }
+ function label(value,fallback){
+  if(typeof value!=='string')return fallback.slice(0,80);
+  return value.replace(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g,'').trim().slice(0,80).replace(/[\uD800-\uDBFF]$/,'')||fallback.slice(0,80);
+ }
+ function segment(raw,now){
+  if(!object(raw)||!idOK(raw.id)||!idOK(raw.runId)||!idOK(raw.blockId)||!dayBounds(raw.date)||!stampOK(raw.startedAt)||!stampOK(raw.deadline)||raw.startedAt>now+60000||raw.deadline<=raw.startedAt)return null;
+  const timerStartedAt=raw.timerStartedAt===undefined?raw.startedAt:raw.timerStartedAt;
+  if(!stampOK(timerStartedAt)||timerStartedAt>raw.startedAt||raw.deadline-timerStartedAt>MAX_INTERVAL_MS)return null;
+  const endedAt=raw.endedAt===null?null:stampOK(raw.endedAt)&&raw.endedAt>=raw.startedAt&&raw.endedAt<=raw.deadline&&raw.endedAt<=now+60000?raw.endedAt:undefined;
+  if(endedAt===undefined||(endedAt??raw.deadline)<=now-RETENTION_MS)return null;
+  return {id:raw.id,runId:raw.runId,date:raw.date,blockId:raw.blockId,timerStartedAt,startedAt:raw.startedAt,deadline:raw.deadline,endedAt};
+ }
+ function record(raw,segments,now){
+  if(!object(raw)||!idOK(raw.id)||!idOK(raw.segmentId)||!stampOK(raw.startedAt)||!stampOK(raw.endedAt)||raw.endedAt<=raw.startedAt||raw.startedAt>now+60000||raw.endedAt>now+60000||raw.endedAt-raw.startedAt>MAX_INTERVAL_MS)return null;
+  const parent=segments.get(raw.segmentId);if(!parent)return null;
+  const startedAt=Math.max(raw.startedAt,parent.startedAt,now-RETENTION_MS),endedAt=Math.min(raw.endedAt,parent.endedAt??parent.deadline,parent.deadline,now);
+  if(endedAt<=startedAt)return null;
+  const out={id:raw.id,segmentId:parent.id,startedAt,endedAt,kind:raw.kind};
+  if(raw.kind==='app'){
+   if(typeof raw.appId!=='string'||!/^[A-Za-z0-9._-]{1,160}$/.test(raw.appId))return null;
+   out.appId=raw.appId;out.label=label(raw.label,raw.appId);
+  }else if(raw.kind==='site'){
+   const domain=hostname(raw.domain);if(!domain||raw.appId!==undefined&&raw.appId!=='com.google.Chrome')return null;
+   out.appId='com.google.Chrome';out.domain=domain;out.label=domain;
+  }else if(!['idle','locked','unavailable','excluded'].includes(raw.kind))return null;
+  return out;
+ }
+ function normalize(raw,now=Date.now(),epoch='activity-empty'){
+  const out=fresh(object(raw)&&raw.v===VERSION&&idOK(raw.epoch)?raw.epoch:epoch);
+  if(!object(raw)||raw.v!==VERSION||!idOK(raw.epoch))return out;
+  const ids=new Set(),runs=new Map();let priorEnd=0;
+  const candidates=(Array.isArray(raw.segments)?raw.segments.slice(-MAX_SEGMENTS*2):[]).map(item=>segment(item,now)).filter(Boolean).sort((a,b)=>a.startedAt-b.startedAt||a.id.localeCompare(b.id));
+  for(const item of candidates){
+   // A run has one immutable source block. Overlapping timer segments in a
+   // malformed backup are discarded, never turned into extra focus time.
+   const source=item.date+'|'+item.blockId;
+   if(ids.has(item.id)||runs.has(item.runId)&&runs.get(item.runId)!==source||item.startedAt<priorEnd)continue;
+   ids.add(item.id);runs.set(item.runId,source);out.segments.push(item);priorEnd=item.endedAt??item.deadline;
+  }
+  out.segments=out.segments.slice(-MAX_SEGMENTS);
+  const bySegment=new Map(out.segments.map(item=>[item.id,item])),seen=new Set(),records=[];
+  for(const item of Array.isArray(raw.records)?raw.records.slice(-MAX_RECORDS*2):[]){
+   if(!object(item)||seen.has(item.id))continue;
+   const next=record(item,bySegment,now);if(!next)continue;seen.add(next.id);records.push(next);
+  }
+  records.sort((a,b)=>a.startedAt-b.startedAt||a.id.localeCompare(b.id));
+  const cursors=new Map();
+  for(const item of records){
+   // Earliest interval wins. A site and its browser application can therefore
+   // never account for the same millisecond, including malformed/replayed input.
+   const startedAt=Math.max(item.startedAt,cursors.get(item.segmentId)||0);
+   if(item.endedAt<=startedAt)continue;
+   out.records.push({...item,startedAt});cursors.set(item.segmentId,item.endedAt);
+  }
+  out.records=out.records.slice(-MAX_RECORDS);
+  return out;
+ }
+ function forTimer(history,timer){
+  if(!timer)return null;
+  return (history?.segments||[]).find(item=>item.endedAt===null&&item.date===timer.date&&item.blockId===timer.blockId&&item.timerStartedAt===timer.startedAt&&item.deadline===timer.deadline)||null;
+ }
+ function startSegment(history,raw,now=Date.now()){
+  const next=normalize(history,now),item=segment({...raw,endedAt:null},now);
+  if(!item||next.segments.some(s=>s.id===item.id))return next;
+  next.segments=next.segments.map(s=>s.endedAt===null?{...s,endedAt:Math.max(s.startedAt,Math.min(s.deadline,item.startedAt))}:s);
+  next.segments.push(item);return normalize(next,now);
+ }
+ function closeSegment(history,timer,endedAt,now=Date.now()){
+  const next=normalize(history,now),current=forTimer(next,timer);if(!current)return next;
+  next.segments=next.segments.map(item=>item.id===current.id?{...item,endedAt:Math.max(item.startedAt,Math.min(item.deadline,endedAt,now))}:item);
+  return normalize(next,now);
+ }
+ function append(history,raw,now=Date.now()){
+  const next=normalize(history,now),bySegment=new Map(next.segments.map(item=>[item.id,item])),ids=new Set(next.records.map(item=>item.id));
+  if(!Array.isArray(raw)||raw.length>MAX_BATCH)return {history:next,accepted:0,rejected:Array.isArray(raw)?raw.length:1,valid:false};
+  let accepted=0,rejected=0;
+  for(const item of raw){
+   const value=record(item,bySegment,now);
+   if(!value){rejected++;continue;}
+   accepted++;
+   if(ids.has(value.id))continue;
+   ids.add(value.id);next.records.push(value);
+  }
+  return {history:normalize(next,now),accepted,rejected,valid:true};
+ }
+ function rowFor(item){
+  if(item.kind==='app')return {key:'app:'+item.appId,label:item.label,kind:'app'};
+  if(item.kind==='site')return {key:'site:'+item.domain,label:item.domain,kind:'site'};
+  const labels={idle:'No input detected',locked:'Screen locked',excluded:'Excluded activity',unavailable:'Activity unavailable'};
+  return {key:item.kind,label:labels[item.kind],kind:item.kind};
+ }
+ function report(history,{date,runId}={},now=Date.now()){
+  const next=normalize(history,now),bounds=date===undefined?null:dayBounds(date),invalid=date!==undefined&&!bounds||runId!==undefined&&!idOK(runId);
+  const out={v:VERSION,epoch:next.epoch,date:date??null,runId:runId??null,totalMs:0,observedMs:0,unavailableMs:0,rows:[],segmentCount:0,recordCount:0,startedAt:null,endedAt:null};
+  if(invalid)return out;
+  const ranges=new Map(),rows=new Map();
+  const add=(description,ms)=>{if(ms<=0)return;const old=rows.get(description.key);if(old)old.ms+=ms;else rows.set(description.key,{...description,ms});};
+  for(const item of next.segments){
+   if(runId!==undefined&&item.runId!==runId)continue;
+   const start=Math.max(item.startedAt,bounds?.start??0,now-RETENTION_MS),end=Math.min(item.endedAt??item.deadline,item.deadline,now,bounds?.end??Infinity);
+   if(end<=start)continue;
+   ranges.set(item.id,{start,end});out.totalMs+=end-start;out.segmentCount++;
+   out.startedAt=out.startedAt===null?start:Math.min(out.startedAt,start);out.endedAt=out.endedAt===null?end:Math.max(out.endedAt,end);
+  }
+  for(const item of next.records){
+   const range=ranges.get(item.segmentId);if(!range)continue;
+   const ms=Math.max(0,Math.min(item.endedAt,range.end)-Math.max(item.startedAt,range.start));if(!ms)continue;
+   out.recordCount++;
+   if(item.kind!=='unavailable'){out.observedMs+=ms;add(rowFor(item),ms);}
+  }
+  out.unavailableMs=Math.max(0,out.totalMs-out.observedMs);
+  add({key:'unavailable',label:'Activity unavailable',kind:'unavailable'},out.unavailableMs);
+  out.rows=[...rows.values()].sort((a,b)=>b.ms-a.ms||a.key.localeCompare(b.key));
+  return out;
+ }
+ function runs(history,date,now=Date.now()){
+  const next=normalize(history,now),bounds=dayBounds(date);if(!bounds)return [];
+  const byRun=new Map();
+  for(const item of next.segments){
+   const start=Math.max(item.startedAt,bounds.start,now-RETENTION_MS),end=Math.min(item.endedAt??item.deadline,item.deadline,bounds.end,now);if(end<=start)continue;
+   const old=byRun.get(item.runId);
+   if(old){old.totalMs+=end-start;old.startedAt=Math.min(old.startedAt,item.startedAt);}else byRun.set(item.runId,{id:item.runId,date:item.date,blockId:item.blockId,startedAt:item.startedAt,totalMs:end-start});
+  }
+  return [...byRun.values()].sort((a,b)=>b.startedAt-a.startedAt||a.id.localeCompare(b.id));
+ }
+ const api={VERSION,RETENTION_MS,MAX_SEGMENTS,MAX_RECORDS,MAX_BATCH,idOK,dayBounds,hostname,fresh,normalize,forTimer,startSegment,closeSegment,append,report,runs};
+ root.MetronActivityCore=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
+})(typeof globalThis!=='undefined'?globalThis:this);
+
+</script><script>
 
 'use strict';
 /* Metron local planner. Optional friend summaries are separate from workspace saving.
@@ -1290,7 +1444,7 @@ const defaultPlan=()=>[
  {title:'Step away from the screen',type:'break',minutes:15,output:'Take a proper break. No email or extra tasks.'},
  {title:'Continue what matters',type:'analysis',minutes:90,output:'One task, with a clear place to start.'}
 ];
-function freshBlock(spec){return {id:uid(),startMinute:null,lockedSlot:null,title:spec.title,type:spec.type,minutes:spec.minutes,output:spec.output||'',entryAction:spec.entryAction||'',remainingMs:spec.minutes*60000,trackedMs:0,goalRunStartMs:0,workExtraMs:0,breakExtraMs:0,breakBeforeMs:0,done:false,completedAt:null,completionFeedback:null,feedbackRun:null};}
+function freshBlock(spec){return {id:uid(),startMinute:null,lockedSlot:null,title:spec.title,type:spec.type,minutes:spec.minutes,output:spec.output||'',entryAction:spec.entryAction||'',remainingMs:spec.minutes*60000,trackedMs:0,goalRunStartMs:0,workExtraMs:0,breakExtraMs:0,breakBeforeMs:0,done:false,completedAt:null,completionFeedback:null,feedbackRun:null,activityRunId:null};}
 /* Schema 3 (backward-compatible with v1/v2): scheduled-day history is separate from outputs and timer totals.
    Legacy v1 data is read but never overwritten by this edition. */
 const WEEKDAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
@@ -1336,7 +1490,7 @@ function normalizeEntryTimer(raw,target) {
  return {date:raw.date,startedAt:raw.startedAt,deadline:raw.deadline};
 }
 
-function freshState(){return {planner:MetronCore.normalizePlanner(),app:'thesisday',version:4,ui:normalizeWorkspaceUI(),template:defaultPlan(),days:{},weeks:{},parking:[],timer:null,entryTimer:null,routine:freshRoutine(),breakFlow:{active:null,ready:null,history:[]},focusReturn:null};}
+function freshState(){return {planner:MetronCore.normalizePlanner(),app:'thesisday',version:4,ui:normalizeWorkspaceUI(),template:defaultPlan(),days:{},weeks:{},parking:[],timer:null,entryTimer:null,routine:freshRoutine(),breakFlow:{active:null,ready:null,history:[]},focusReturn:null,activity:MetronActivityCore.fresh(uid())};}
 function normalizeBreakPlan(raw,fallbackDate){return raw&&validDate(raw.date)&&['before','inside'].includes(raw.placement)?{date:raw.date,blockId:typeof raw.blockId==='string'&&/^[-\w]{1,100}$/.test(raw.blockId)?raw.blockId:'',placement:raw.placement}:{date:fallbackDate,blockId:'',placement:'before'};}
 function normalizeBreakFlow(raw,now=Date.now()){
  const out={active:null,ready:null,history:[]},id=value=>typeof value==='string'&&/^[-\w]{1,100}$/.test(value),time=value=>Number.isSafeInteger(value)&&value>0&&value<=now+60000;
@@ -1365,6 +1519,7 @@ function normalizeCompletionFeedback(raw,b){
  if(!raw||!b.done||!FOCUS_TYPES.has(b.type)||typeof raw.token!=='string'||!/^[-\w]{1,100}$/.test(raw.token)||!Number.isFinite(raw.completedAt)||raw.completedAt<=0||raw.completedAt>Date.now()+60000||raw.completedAt!==b.completedAt)return null;
  const answered=[-1,0,1].includes(raw.rating)&&Number.isFinite(raw.answeredAt)&&raw.answeredAt>=raw.completedAt&&raw.answeredAt<=Date.now()+60000;
  const out={token:raw.token,completedAt:raw.completedAt,rating:answered?raw.rating:null,answeredAt:answered?raw.answeredAt:0,note:answered?feedbackNote(raw.note):''},t=raw.timing;
+ if(MetronActivityCore.idOK(raw.activityRunId))out.activityRunId=raw.activityRunId;
  // Goal accounting is part of the local checklist, independent of optional
  // learning. Older completions without a snapshot never acquire guessed time.
  out.goalDurationMs=typeof raw.goalDurationMs==='number'&&Number.isFinite(raw.goalDurationMs)&&raw.goalDurationMs>=0&&raw.goalDurationMs<=b.trackedMs?raw.goalDurationMs:0;
@@ -1513,7 +1668,7 @@ function normalizeState(raw){
  for(const key of dayKeys){
   if(!validDate(key))continue;const d=raw.days[key];if(!d||typeof d!=='object'||!Array.isArray(d.blocks)||d.blocks.length>MetronCore.MAX_BLOCKS)throw new Error('Invalid daily plan in backup.');
   const ids=new Set();
-  function normalizeBlock(b){const s=spec(b);let id=cleanText(b.id,100);if(!/^[\w-]+$/.test(id)||ids.has(id))id=uid();ids.add(id);const done=b.done===true,block={...s,id,activityId:typeof b.activityId==='string'&&/^[\w-]{1,100}$/.test(b.activityId)?b.activityId:null,startMinute:normalizedMinute(b.startMinute),lockedSlot:normalizeLockedSlot(b.lockedSlot),remainingMs:done?0:finiteNumber(b.remainingMs,0,s.minutes*60000,s.minutes*60000),workExtraMs:Math.round(finiteNumber(b.workExtraMs,0,2000*86400000,0)),breakExtraMs:Math.round(finiteNumber(b.breakExtraMs,0,2000*86400000,0)),breakBeforeMs:Math.round(finiteNumber(b.breakBeforeMs,0,2000*86400000,0)),trackedMs:finiteNumber(b.trackedMs,0,1e12,0),actualStartedAt:finiteNumber(b.actualStartedAt,0,1e15,0),actualStoppedAt:finiteNumber(b.actualStoppedAt,0,1e15,0),done,completedAt:typeof b.completedAt==='number'&&Number.isFinite(b.completedAt)?b.completedAt:null};block.goalRunStartMs=normalizeGoalRunStart(b.goalRunStartMs,block);block.completionFeedback=normalizeCompletionFeedback(b.completionFeedback,block);block.feedbackRun=normalizeFeedbackRun(b.feedbackRun,block);return block;}
+  function normalizeBlock(b){const s=spec(b);let id=cleanText(b.id,100);if(!/^[\w-]+$/.test(id)||ids.has(id))id=uid();ids.add(id);const done=b.done===true,block={...s,id,activityId:typeof b.activityId==='string'&&/^[\w-]{1,100}$/.test(b.activityId)?b.activityId:null,startMinute:normalizedMinute(b.startMinute),lockedSlot:normalizeLockedSlot(b.lockedSlot),remainingMs:done?0:finiteNumber(b.remainingMs,0,s.minutes*60000,s.minutes*60000),workExtraMs:Math.round(finiteNumber(b.workExtraMs,0,2000*86400000,0)),breakExtraMs:Math.round(finiteNumber(b.breakExtraMs,0,2000*86400000,0)),breakBeforeMs:Math.round(finiteNumber(b.breakBeforeMs,0,2000*86400000,0)),trackedMs:finiteNumber(b.trackedMs,0,1e12,0),actualStartedAt:finiteNumber(b.actualStartedAt,0,1e15,0),actualStoppedAt:finiteNumber(b.actualStoppedAt,0,1e15,0),done,completedAt:typeof b.completedAt==='number'&&Number.isFinite(b.completedAt)?b.completedAt:null};block.activityRunId=MetronActivityCore.idOK(b.activityRunId)?b.activityRunId:null;block.goalRunStartMs=normalizeGoalRunStart(b.goalRunStartMs,block);block.completionFeedback=normalizeCompletionFeedback(b.completionFeedback,block);block.feedbackRun=normalizeFeedbackRun(b.feedbackRun,block);return block;}
   const blocks=d.blocks.map(normalizeBlock);
   const replannedBlocks=[];
   if(Array.isArray(d.replannedBlocks)){
@@ -1541,6 +1696,8 @@ function normalizeState(raw){
  // A newer running timer/break supersedes an inconsistent old return record.
  // Valid return records already have no timer; they never restart on import.
  if(out.timer||out.entryTimer||out.breakFlow.active||out.breakFlow.ready)out.focusReturn=null;
+ out.activity=MetronActivityCore.normalize(raw.activity,Date.now(),out.activity.epoch);
+ normalizeActivityLinks(out);
  return out;
 }
 
@@ -1556,10 +1713,11 @@ function getWeek(key=weekStart){return state.weeks[key]||(state.weeks[key]={goal
 function getSelected(){const day=getDay();return day.blocks.find(b=>b.id===day.selectedId)||null;}
 function updateSaveStatus(){ThesisCloud.status();}
 function save(){
- if(ThesisCloud.locked)return;
+ if(ThesisCloud.locked){window.MetronActivity?.changed();return;}
  syncSessionAlarm();renderSoundControls();
- if(saveBlocked){updateSaveStatus();window.MetronGoals?.changed();window.MetronCompletionFeedback?.changed();window.MetronBreakControls?.changed();window.MetronFocusReturn?.changed();return;}
- ThesisCloud.queue(state);storageOK=ThesisCloud.cacheOK;updateSaveStatus();window.MetronGoals?.changed();window.Metron?.changed();window.MetronAI?.changed();window.MetronCompletionFeedback?.changed();window.MetronBreakControls?.changed();window.MetronFocusReturn?.changed();
+ if(saveBlocked){updateSaveStatus();window.MetronGoals?.changed();window.MetronCompletionFeedback?.changed();window.MetronBreakControls?.changed();window.MetronFocusReturn?.changed();window.MetronActivity?.changed();return;}
+ state.activity=MetronActivityCore.normalize(state.activity,Date.now(),state.activity?.epoch||uid());
+ ThesisCloud.queue(state);storageOK=ThesisCloud.cacheOK;updateSaveStatus();window.MetronGoals?.changed();window.Metron?.changed();window.MetronAI?.changed();window.MetronCompletionFeedback?.changed();window.MetronBreakControls?.changed();window.MetronFocusReturn?.changed();window.MetronActivity?.changed();
  if(storageOK&&!ThesisCloud.pending)window.MetronFriends?.changed();
 }
 function toast(message){$('toast').textContent=message;$('toast').classList.add('show');clearTimeout(toastTimeout);toastTimeout=setTimeout(()=>$('toast').classList.remove('show'),4200);}
@@ -1568,6 +1726,93 @@ function liveElapsed(t=state.timer,now=Date.now()){return t?Math.min(Math.max(0,
 function remaining(b,key=currentDate){return runningFor(b,key)?Math.max(0,state.timer.deadline-Date.now()):b.remainingMs;}
 function blockTime(b,key){return b.trackedMs+(runningFor(b,key)?liveElapsed():0);}
 function focusTime(d,key){return d.blocks.reduce((total,b)=>total+(FOCUS_TYPES.has(b.type)?blockTime(b,key):0),0)+manualFocusTime(d)+replannedFocusTime(d)+addedWorkMs(d);}
+/* Activity has its own prospective clock ledger. Neither observations nor
+   unavailable coverage participate in focus, goals, Friends or program time. */
+function normalizeActivityLinks(target){
+ const core=MetronActivityCore,timerBlock=target.days[target.timer?.date]?.blocks.find(b=>b.id===target.timer?.blockId),active=FOCUS_TYPES.has(timerBlock?.type)?core.forTimer(target.activity,target.timer):null;
+ // An orphaned open interval in an inconsistent backup has no verified end.
+ // Do not infer elapsed work from it, or create segments for legacy timers.
+ target.activity.segments=target.activity.segments.map(item=>item.endedAt===null&&item.id!==active?.id?{...item,endedAt:item.startedAt}:item);
+ target.activity=core.normalize(target.activity,Date.now(),target.activity.epoch);
+ const matches=(runId,date,blockId)=>core.idOK(runId)&&target.activity.segments.some(s=>s.runId===runId&&s.date===date&&s.blockId===blockId);
+ for(const [date,day]of Object.entries(target.days))for(const block of [...day.blocks,...(day.replannedBlocks||[])]){
+  if(!FOCUS_TYPES.has(block.type)||!matches(block.activityRunId,date,block.id))block.activityRunId=null;
+  if(block.completionFeedback?.activityRunId&&!matches(block.completionFeedback.activityRunId,date,block.id))delete block.completionFeedback.activityRunId;
+ }
+}
+function startActivitySegment(target=state,startedAt=Date.now(),newRun=false){
+ const timer=target.timer,block=target.days[timer?.date]?.blocks.find(b=>b.id===timer?.blockId);
+ if(!timer||!block||block.done||!FOCUS_TYPES.has(block.type)||timer.deadline<=startedAt)return;
+ const core=MetronActivityCore;
+ if(core.forTimer(target.activity,timer))return;
+ const prior=!newRun&&core.idOK(block.activityRunId)&&target.activity?.segments.some(item=>item.runId===block.activityRunId&&item.date===timer.date&&item.blockId===block.id);
+ const runId=prior?block.activityRunId:uid();
+ target.activity=core.startSegment(target.activity,{id:uid(),runId,date:timer.date,blockId:block.id,timerStartedAt:timer.startedAt,startedAt:Math.max(timer.startedAt,startedAt),deadline:timer.deadline},Date.now());
+ if(core.forTimer(target.activity,timer))block.activityRunId=runId;
+}
+function activitySavedWorkspace(){
+ try{return JSON.parse(localStorage.getItem('metron.local.record')||'null')?.data||null;}catch(_){return null;}
+}
+function activityContext(now=Date.now()){
+ const history=state.activity,saved=activitySavedWorkspace(),out={v:1,epoch:MetronActivityCore.idOK(saved?.activity?.epoch)?saved.activity.epoch:history.epoch,active:null};
+ if(!Number.isSafeInteger(now)||breakSaveBlocked())return out;
+ const timer=state.timer,block=state.days[timer?.date]?.blocks.find(b=>b.id===timer?.blockId),segment=MetronActivityCore.forTimer(history,timer);
+ if(!timer||!FOCUS_TYPES.has(block?.type)||block.done||!segment||now<segment.startedAt||now>=timer.deadline)return out;
+ // Checking the saved owner also closes the brief window before a storage
+ // event arrives from another tab. The extension separately elects one tab.
+ const stored=MetronActivityCore.forTimer(saved?.activity,saved?.timer);
+ if(saved?.activity?.epoch!==history.epoch||!stored||JSON.stringify(stored)!==JSON.stringify(segment))return out;
+ out.active={id:segment.id,runId:segment.runId,date:segment.date,blockId:segment.blockId,startedAt:segment.startedAt,deadline:segment.deadline};
+ return out;
+}
+function recordActivityBatch(epoch,records){
+ const rejected=Array.isArray(records)?records.length:1,fail=message=>({ok:false,accepted:0,rejected,message});
+ if(epoch!==state.activity.epoch)return fail('This activity history was cleared or replaced.');
+ if(breakSaveBlocked())return fail('Review local saving before recording activity.');
+ const saved=activitySavedWorkspace();
+ if(saved?.activity?.epoch!==epoch)return fail('The saved workspace changed. Wait for its current timer.');
+ const previous=state.activity,owner=state,result=MetronActivityCore.append(previous,records,Date.now());
+ if(JSON.stringify(MetronActivityCore.normalize(saved.activity,Date.now()))!==JSON.stringify(MetronActivityCore.normalize(previous,Date.now())))return fail('Another tab changed activity history. Wait for the saved workspace.');
+ if(!result.valid)return fail('The activity batch is invalid or too large.');
+ if(JSON.stringify(previous)===JSON.stringify(result.history))return {ok:true,accepted:result.accepted,rejected:result.rejected,message:''};
+ state.activity=result.history;
+ try{save();}catch(_){storageOK=false;}
+ if(owner!==state||!storageOK||breakSaveBlocked()){
+  if(owner===state){state.activity=previous;try{ThesisCloud.queue(state);}catch(_){}window.MetronActivity?.changed();}
+  return fail('Activity was not saved. Retry after reviewing local saving.');
+ }
+ return {ok:true,accepted:result.accepted,rejected:result.rejected,message:''};
+}
+function activityReport(options={}){
+ const query={...options};if(query.date===undefined&&query.runId===undefined)query.date=currentDate;
+ return MetronActivityCore.report(state.activity,query,Date.now());
+}
+function activityRunOptions(date=currentDate){
+ return MetronActivityCore.runs(state.activity,date,Date.now()).map(run=>{
+  const day=state.days[run.date],block=[...(day?.blocks||[]),...(day?.replannedBlocks||[])].find(item=>item.id===run.blockId);
+  return {id:run.id,title:block?.title||'Focus block',startedAt:run.startedAt,totalMs:run.totalMs};
+ });
+}
+function activityRunForCompletion(item){
+ const block=state.days[item?.date]?.blocks.find(b=>b.id===item?.block?.id),marker=block?.completionFeedback,runId=marker?.activityRunId;
+ return marker&&marker.token===(item?.token||item?.block?.completionFeedback?.token)&&MetronActivityCore.idOK(runId)&&state.activity.segments.some(s=>s.runId===runId&&s.date===item.date&&s.blockId===block.id)?runId:null;
+}
+function clearActivityHistory(){
+ if(breakSaveBlocked())return {ok:false,message:'Review local saving before clearing activity.'};
+ const owner=state,previous=state.activity,timer=state.timer,block=state.days[timer?.date]?.blocks.find(b=>b.id===timer?.blockId),oldRun=block?.activityRunId;
+ state.activity=MetronActivityCore.fresh(uid());startActivitySegment(state,Date.now(),true);
+ try{save();}catch(_){storageOK=false;}
+ if(owner!==state||!storageOK||breakSaveBlocked()){
+  if(owner===state){state.activity=previous;if(block)block.activityRunId=oldRun;try{ThesisCloud.queue(state);}catch(_){}window.MetronActivity?.changed();}
+  return {ok:false,message:'Activity was not cleared. Review local saving and try again.'};
+ }
+ return {ok:true,message:'Activity history cleared.'};
+}
+function exportActivityHistory(){
+ const now=Date.now(),history=MetronActivityCore.normalize(state.activity,now,state.activity.epoch);
+ history.segments=history.segments.map(item=>item.endedAt===null?{...item,endedAt:Math.max(item.startedAt,Math.min(item.deadline,now))}:item);
+ return {...MetronActivityCore.normalize(history,now,history.epoch),exportedAt:new Date(now).toISOString()};
+}
 function pendingBlockFeedback(target=state){
  let pending=null;
  for(const [date,day]of Object.entries(target?.days||{}))for(const block of day.blocks||[]){
@@ -1631,8 +1876,9 @@ function focusReturnResult(ok,message='',extra={}){return {...breakResult(ok,mes
    owner stable so an already-written completion-feedback draft is preserved. */
 function commitFocusReturn(next,message=''){
  if(breakSaveBlocked())return focusReturnResult(false,'Review local saving before recording this time.');
- const owner=state,previous={days:state.days,focusReturn:state.focusReturn,timer:state.timer,entryTimer:state.entryTimer};
+ const owner=state,previous={days:state.days,focusReturn:state.focusReturn,timer:state.timer,entryTimer:state.entryTimer,activity:state.activity};
  Object.assign(state,next);
+ if(next.timer)startActivitySegment(state,next.timer.startedAt);
  try{save();}catch(_){storageOK=false;}
  if(owner!==state||!storageOK||breakSaveBlocked()){
   if(owner===state){Object.assign(state,previous);try{ThesisCloud.queue(state);}catch(_){}syncSessionAlarm();refreshFocusReturn();}
@@ -1890,7 +2136,7 @@ function commitBreakTransition(nextFlow,resume=null,message='',habitUpdate=null,
  if(!guardFocusReturn())return breakResult(false,'Answer the return check before continuing.');
  if(breakSaveBlocked())return breakResult(false,'Review local saving before continuing your break.');
  if(state.timer||state.entryTimer)return breakResult(false,'Pause the current timer before continuing.');
- const owner=state,oldFlow=state.breakFlow,oldTimer=state.timer,oldEntry=state.entryTimer,oldDays=new Map(),now=Date.now();let scheduleConflict=false;
+ const owner=state,oldFlow=state.breakFlow,oldTimer=state.timer,oldEntry=state.entryTimer,oldActivity=state.activity,oldDays=new Map(),now=Date.now();let scheduleConflict=false;
  try{
   for(const date of [...new Set(timeRecords.map(r=>r.date))]){
    const oldDay=state.days[date];oldDays.set(date,oldDay);
@@ -1899,7 +2145,7 @@ function commitBreakTransition(nextFlow,resume=null,message='',habitUpdate=null,
   }
  }catch(error){for(const [date,day]of oldDays)if(day)state.days[date]=day;else delete state.days[date];return breakResult(false,error.message||'The break time could not be saved. Review your program and try again.');}
  const target=validBreakResume(resume);
- const previous=target?{selectedId:target.day.selectedId,goalRunStartMs:target.block?.goalRunStartMs,feedbackRun:target.block?.feedbackRun,actualStartedAt:target.block?.actualStartedAt,lockedSlot:target.block?.lockedSlot}:null;
+ const previous=target?{selectedId:target.day.selectedId,goalRunStartMs:target.block?.goalRunStartMs,feedbackRun:target.block?.feedbackRun,actualStartedAt:target.block?.actualStartedAt,lockedSlot:target.block?.lockedSlot,activityRunId:target.block?.activityRunId}:null;
  const habit=habitUpdate?state.days[habitUpdate.date]?.habit:null,oldHabit=habit?{confirmedAt:habit.confirmedAt,action:habit.action,evidence:habit.evidence}:null;
  if(habit)for(const key of ['confirmedAt','action','evidence'])if(Object.hasOwn(habitUpdate,key))habit[key]=habitUpdate[key];
  state.breakFlow=nextFlow;
@@ -1912,14 +2158,15 @@ function commitBreakTransition(nextFlow,resume=null,message='',habitUpdate=null,
    if(FOCUS_TYPES.has(target.block.type)&&target.block.remainingMs===target.block.minutes*60000)target.block.feedbackRun={startedAt:now,trackedAtStart:target.block.trackedMs};
   }else target.block.feedbackRun=null;
   state.timer={date:target.date,blockId:target.block.id,startedAt:now,deadline:now+target.block.remainingMs};
+  startActivitySegment(state,now);
  }else if(target?.kind==='entry')state.entryTimer={date:target.date,startedAt:now,deadline:now+target.habit.remainingMs};
  try{save();}catch(_){storageOK=false;}
  if(owner!==state||!storageOK||breakSaveBlocked()){
   if(owner===state){
-   state.breakFlow=oldFlow;state.timer=oldTimer;state.entryTimer=oldEntry;
+   state.breakFlow=oldFlow;state.timer=oldTimer;state.entryTimer=oldEntry;state.activity=oldActivity;
    for(const [date,day]of oldDays)if(day)state.days[date]=day;else delete state.days[date];
    if(habit)Object.assign(habit,oldHabit);
-   if(target){target.day.selectedId=previous.selectedId;if(target.block){target.block.goalRunStartMs=previous.goalRunStartMs;target.block.feedbackRun=previous.feedbackRun;target.block.actualStartedAt=previous.actualStartedAt;target.block.lockedSlot=previous.lockedSlot;}}
+   if(target){target.day.selectedId=previous.selectedId;if(target.block){target.block.goalRunStartMs=previous.goalRunStartMs;target.block.feedbackRun=previous.feedbackRun;target.block.actualStartedAt=previous.actualStartedAt;target.block.lockedSlot=previous.lockedSlot;target.block.activityRunId=previous.activityRunId;}}
    try{ThesisCloud.queue(state);}catch(_){}
    syncSessionAlarm();refreshBreakFlow();
   }
@@ -2070,6 +2317,7 @@ function commitQuickReplan({date,activity,settings,remember=true,startNow=false}
   beginGoalRun(first);
   if(next.assistant?.consent?.enabled){first.actualStartedAt=stamp;if(FOCUS_TYPES.has(first.type))first.feedbackRun={startedAt:stamp,trackedAtStart:0};}
   next.timer={date,blockId:first.id,startedAt:stamp,deadline:stamp+first.remainingMs};
+  startActivitySegment(next,stamp);
  }
  state=next;
  try{save();}catch(_){storageOK=false;}
@@ -2090,6 +2338,7 @@ function finishBlock(target,b,completedAt=Date.now(),date=null){
  b.done=true;b.remainingMs=0;b.completedAt=completedAt;
  if(FOCUS_TYPES.has(b.type)){
   const feedback={token:uid(),completedAt,rating:null,answeredAt:0,goalDurationMs};
+  if(MetronActivityCore.idOK(b.activityRunId)&&target.activity.segments.some(s=>s.runId===b.activityRunId&&s.blockId===b.id&&(!date||s.date===date)))feedback.activityRunId=b.activityRunId;
   if(target.assistant?.consent?.enabled&&run){
    const trackedMs=b.trackedMs-run.trackedAtStart;
    if(trackedMs>0&&completedAt>=run.startedAt&&trackedMs<=completedAt-run.startedAt+1)feedback.timing={startedAt:run.startedAt,stoppedAt:completedAt,trackedMs};
@@ -2101,10 +2350,10 @@ function finishBlock(target,b,completedAt=Date.now(),date=null){
 }
 /* Commit an active segment exactly once. Returns the completed block, if any. */
 function settleTimer({forcePause=false,target=state}={}){
- const t=target.timer;if(!t)return null;const b=target.days[t.date]?.blocks.find(x=>x.id===t.blockId);if(!b){target.timer=null;return null;}
+ const t=target.timer;if(!t)return null;const b=target.days[t.date]?.blocks.find(x=>x.id===t.blockId);if(!b){target.activity=MetronActivityCore.closeSegment(target.activity,t,Date.now());target.timer=null;return null;}
  if(!b.lockedSlot){const slot=scheduleSlots(target.days[t.date],t.date,target).find(s=>s.id===b.id);if(slot)b.lockedSlot={start:slot.start,end:slot.end};}
  const now=Date.now();if(!forcePause&&now<t.deadline)return null;
- const consumed=liveElapsed(t,now);if(target.assistant?.consent?.enabled)b.actualStoppedAt=Math.min(now,t.deadline);b.trackedMs+=consumed;b.remainingMs=Math.max(0,t.deadline-t.startedAt-consumed);target.timer=null;
+ const consumed=liveElapsed(t,now);if(target.assistant?.consent?.enabled)b.actualStoppedAt=Math.min(now,t.deadline);b.trackedMs+=consumed;b.remainingMs=Math.max(0,t.deadline-t.startedAt-consumed);target.activity=MetronActivityCore.closeSegment(target.activity,t,Math.min(now,t.deadline),now);target.timer=null;
  if(b.remainingMs<=0){if(finishBlock(target,b,Math.min(now,t.deadline),t.date))armFocusReturn(target,t.date,b);return b;}return null;
 }
 /* End-of-session sound is scheduled against the audio clock, not the UI tick.
@@ -2272,14 +2521,14 @@ function setView(view){
  if(view!=='daily'&&document.body.classList.contains('focus-mode'))toggleFocus();
  currentView=view;updateDesignNavigation(view);window.Metron?.refreshMode();
  for(const [key,tab,panel] of MINIMAL_VIEWS){const active=key===view;$(panel).hidden=!active;$(tab).setAttribute('aria-selected',String(active));$(tab).tabIndex=active?0:-1;}
- if(view==='weekly')renderWeekly();else if(view==='system')renderSystem();else renderDaily();
+ if(view==='weekly'){renderWeekly();window.MetronActivity?.render();}else if(view==='system')renderSystem();else renderDaily();
 }
 
 function renderDaily(){
  const d=getDay();$('dateHeading').textContent=prettyDate(currentDate,{weekday:'long',day:'numeric',month:'long',year:'numeric'});$('datePicker').value=currentDate;$('todayButton').disabled=currentDate===dateKey();
  for(const [id,key]of [['deliverable','deliverable'],['thesisSection','section'],['doneMeans','doneMeans'],['progressNote','progress'],['blockerNote','blocker'],['nextAction','nextAction']])$(id).value=d[key];
  updateDeliverableStatus();const previous=Object.keys(state.days).filter(k=>k<currentDate&&state.days[k].nextAction.trim()).sort().pop();carryAction=previous?state.days[previous].nextAction:'';$('carryNote').hidden=!carryAction||!!d.deliverable.trim();if(carryAction)$('carryText').textContent=`From ${prettyDate(previous,{day:'numeric',month:'short'})}: ${carryAction}`;
- renderBlocks();renderTimer();renderStats();renderParking();renderHabits();renderSageDashboard();renderMinimalHome();
+ renderBlocks();renderTimer();renderStats();renderParking();renderHabits();renderSageDashboard();renderMinimalHome();window.MetronActivity?.changed();
 }
 function updateDeliverableStatus(){const d=getDay();$('deliverableDone').checked=d.deliverableDone;$('deliverableCard').classList.toggle('completed-output',d.deliverableDone);$('deliverableBadge').textContent=d.deliverableDone?'FINISHED':'THE DAY’S PRIORITY';}
 function renderBlocks(){
@@ -2354,10 +2603,10 @@ function toggleTimer(){
   if(!b.actualStartedAt)b.actualStartedAt=now;
   if(FOCUS_TYPES.has(b.type)&&b.remainingMs===b.minutes*60000)b.feedbackRun={startedAt:now,trackedAtStart:b.trackedMs};
  }else b.feedbackRun=null;
- state.timer={date:currentDate,blockId:b.id,startedAt:now,deadline:now+b.remainingMs};armSessionAudio();save();renderBlocks();renderTimer();renderStats();
+ state.timer={date:currentDate,blockId:b.id,startedAt:now,deadline:now+b.remainingMs};startActivitySegment(state,now);armSessionAudio();save();renderBlocks();renderTimer();renderStats();
 }
-function completeBlock(id){const b=getDay().blocks.find(x=>x.id===id);if(!b||!guardBlockFeedback())return;freezeWorkedSchedule(getDay());freezeBlockSlot(b);const wasDone=b.done;if(runningFor(b))pauseTimer(true);if(wasDone){b.done=false;b.completedAt=null;b.completionFeedback=null;b.feedbackRun=null;b.goalRunStartMs=b.trackedMs;b.remainingMs=b.minutes*60000;toast('Block reopened. The countdown is reset; logged time is kept.');}else{finishBlock(state,b);toast(b.type==='break'?'Break completed.':`Completed: ${b.title}`);}save();renderBlocks();renderTimer();renderStats();}
-async function restartBlock(){const b=getSelected(),workspace=state,day=currentDate;if(!b||!guardBlockFeedback()||!guardBreakFlow())return;const ok=await confirmAction('Restart this block?',`The countdown will return to ${b.minutes} minutes. Previously logged time is kept. The block will be marked unfinished.`,'Restart');if(!ok||state!==workspace||day!==currentDate||!guardBlockFeedback()||!guardBreakFlow())return;if(runningFor(b))pauseTimer(true);if(!guardBlockFeedback()||!guardBreakFlow())return;b.done=false;b.completedAt=null;b.completionFeedback=null;b.feedbackRun=null;b.goalRunStartMs=b.trackedMs;b.remainingMs=b.minutes*60000;save();renderBlocks();renderTimer();renderStats();toast('Countdown restarted. Logged time retained.');}
+function completeBlock(id){const b=getDay().blocks.find(x=>x.id===id);if(!b||!guardBlockFeedback())return;freezeWorkedSchedule(getDay());freezeBlockSlot(b);const wasDone=b.done;if(runningFor(b))pauseTimer(true);if(wasDone){b.done=false;b.completedAt=null;b.completionFeedback=null;b.feedbackRun=null;b.activityRunId=null;b.goalRunStartMs=b.trackedMs;b.remainingMs=b.minutes*60000;toast('Block reopened. The countdown is reset; logged time is kept.');}else{finishBlock(state,b);toast(b.type==='break'?'Break completed.':`Completed: ${b.title}`);}save();renderBlocks();renderTimer();renderStats();}
+async function restartBlock(){const b=getSelected(),workspace=state,day=currentDate;if(!b||!guardBlockFeedback()||!guardBreakFlow())return;const ok=await confirmAction('Restart this block?',`The countdown will return to ${b.minutes} minutes. Previously logged time is kept. The block will be marked unfinished.`,'Restart');if(!ok||state!==workspace||day!==currentDate||!guardBlockFeedback()||!guardBreakFlow())return;if(runningFor(b))pauseTimer(true);if(!guardBlockFeedback()||!guardBreakFlow())return;b.done=false;b.completedAt=null;b.completionFeedback=null;b.feedbackRun=null;b.activityRunId=null;b.goalRunStartMs=b.trackedMs;b.remainingMs=b.minutes*60000;save();renderBlocks();renderTimer();renderStats();toast('Countdown restarted. Logged time retained.');}
 function openBlock(id=null){
  if(!guardBlockFeedback())return;
  const grouped=id&&getDay().blocks.find(b=>b.id===id);if(grouped?.activityId&&window.Metron){window.Metron.openActivity(grouped.activityId);return;}
@@ -2442,7 +2691,32 @@ function toggleFocus(){
  mountDesignTimer();dialog.showModal();$('timerToggle').focus();
 }
 function exportWorkspace(){const copy=JSON.parse(JSON.stringify(state));settleTimer({forcePause:true,target:copy});settleEntry({forcePause:true,target:copy});copy.exportedAt=new Date().toISOString();const blob=new Blob([JSON.stringify(copy,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`metron-backup-${dateKey()}.json`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('Backup exported. It contains your full workspace.');}
-async function importWorkspace(event){const input=event.target,file=input.files?.[0];if(!file)return;try{if(file.size>12*1024*1024)throw new Error('The backup is too large (maximum 12 MB).');const imported=normalizeState(JSON.parse(await file.text()));settleTimer({forcePause:true,target:imported});settleEntry({forcePause:true,target:imported});const ok=await confirmAction('Replace your workspace?','This replaces all current plans, notes, and recorded time with the backup. Export your current workspace first to keep a separate copy.','Restore backup');if(!ok)return;state=imported;saveBlocked=false;recoveryRaw='';systemDirty=false;editId=null;expandedBlockId=null;currentDate=dateKey();calendarMonth=currentDate.slice(0,7)+'-01';weekStart=monday(currentDate);getDay();save();$('dataDialog').close();setView('daily');renderWorkspaceNotice();toast('Workspace restored. All timers are paused.');}catch(e){toast(e instanceof SyntaxError?'The selected file is not valid JSON.':e.message||'The backup could not be read.');}finally{input.value='';}}
+async function importWorkspace(event){
+ const input=event.target,file=input.files?.[0];if(!file)return;
+ try{
+  if(file.size>12*1024*1024)throw new Error('The backup is too large (maximum 12 MB).');
+  const imported=normalizeState(JSON.parse(await file.text()));
+  settleTimer({forcePause:true,target:imported});settleEntry({forcePause:true,target:imported});
+  const ok=await confirmAction('Replace your workspace?','This replaces all current plans, notes, and recorded time with the backup. Export your current workspace first to keep a separate copy.','Restore backup');if(!ok)return;
+  const previous={state,saveBlocked,recoveryRaw,systemDirty,editId,expandedBlockId,currentDate,calendarMonth,weekStart};
+  // An explicit restore is a new collection history, even when it restores
+  // observations deleted earlier. Old queued batches remain retired. Reloads
+  // and cross-tab application continue to preserve their saved epoch.
+  imported.activity.epoch=uid();
+  state=imported;saveBlocked=false;recoveryRaw='';systemDirty=false;editId=null;expandedBlockId=null;currentDate=dateKey();calendarMonth=currentDate.slice(0,7)+'-01';weekStart=monday(currentDate);getDay();
+  try{save();}catch(_){storageOK=false;}
+  if(state!==imported||!storageOK||breakSaveBlocked()){
+   if(state===imported){
+    ({state,saveBlocked,recoveryRaw,systemDirty,editId,expandedBlockId,currentDate,calendarMonth,weekStart}=previous);
+    try{ThesisCloud.queue(state);}catch(_){}
+    syncSessionAlarm();renderSoundControls();window.MetronActivity?.changed();window.MetronCompletionFeedback?.changed();window.MetronBreakControls?.changed();window.MetronFocusReturn?.changed();
+   }
+   toast('Backup was not restored. Your previous workspace is kept. Review local saving and try again.');return;
+  }
+  $('dataDialog').close();setView('daily');renderWorkspaceNotice();toast('Workspace restored. All timers are paused.');
+ }catch(e){toast(e instanceof SyntaxError?'The selected file is not valid JSON.':e.message||'The backup could not be read.');}
+ finally{input.value='';}
+}
 async function clearWorkspace(){const ok=await confirmAction('Clear all saved work?','Every plan, note, and recorded timer in this local workspace will be removed. Export a backup first. If this is your sharing device, your Friends totals will also update.','Clear workspace');if(!ok)return;state=freshState();saveBlocked=false;recoveryRaw='';systemDirty=false;editId=null;expandedBlockId=null;currentDate=dateKey();calendarMonth=currentDate.slice(0,7)+'-01';weekStart=monday(currentDate);getDay();save();$('dataDialog').close();setView('daily');renderWorkspaceNotice();toast('Workspace cleared. The starter plan is ready.');}
 function tick(){
  window.MetronFriends?.clockChanged(dateKey());
@@ -3481,7 +3755,7 @@ bindHabits();bindUpgrades();bindDesignFive();bindSage();bindRefinements();getDay
 ThesisCloud.attach({
  notify:toast,
  canApply:()=>!systemDirty&&!window.MetronGoals?.hasDraft?.()&&!window.MetronCompletionFeedback?.hasDraft?.()&&!window.MetronBreakControls?.hasDraft?.()&&!window.MetronFocusReturn?.hasDraft?.()&&!document.querySelector('dialog[open]:not(#completionFeedbackDialog):not(#designFocusDialog):not(#readinessDialog):not(#breakReasonDialog):not(#focusReturnDialog)')&&!document.activeElement?.closest('input,textarea,select,[contenteditable="true"]'),
- lock:()=>{cancelScheduledEndSound();clearSessionNotice();window.Metron?.lock();window.MetronAI?.lock();window.MetronCompletionFeedback?.lock();window.MetronBreakControls?.lock();window.MetronFocusReturn?.lock();},
+ lock:()=>{cancelScheduledEndSound();clearSessionNotice();window.Metron?.lock();window.MetronAI?.lock();window.MetronCompletionFeedback?.lock();window.MetronBreakControls?.lock();window.MetronFocusReturn?.lock();window.MetronActivity?.changed();},
  apply:raw=>{
   const localAlarm=activeAlarmInfo();
   const updated=raw?normalizeState(raw):freshState();
@@ -3494,7 +3768,7 @@ ThesisCloud.attach({
   if(!newAlarm)clearSessionNotice();
   getDay();
   if(currentView==='weekly')renderWeekly();else if(currentView==='system')renderSystem();else renderDaily();
-  renderTimer();tickEntryUI();renderWorkspaceNotice();syncSessionAlarm();renderSoundControls();window.MetronGoals?.changed();window.Metron?.refresh();window.MetronFriends?.changed();window.MetronCompletionFeedback?.changed();window.MetronBreakControls?.changed();window.MetronFocusReturn?.changed();
+  renderTimer();tickEntryUI();renderWorkspaceNotice();syncSessionAlarm();renderSoundControls();window.MetronGoals?.changed();window.Metron?.refresh();window.MetronFriends?.changed();window.MetronCompletionFeedback?.changed();window.MetronBreakControls?.changed();window.MetronFocusReturn?.changed();window.MetronActivity?.changed();
   return state;
  }
 });
@@ -4496,6 +4770,195 @@ ThesisCloud.attach({
 
 </script>
 <script>
+/* Foreground activity describes focus time. Sensors live in the optional
+   extension/native companion; this page never enables capture on its own. */
+(() => {
+  'use strict';
+  if (window.MetronActivity || !document.getElementById('weeklyView')) return;
+  const PAGE = 'metron-activity-page', EXTENSION = 'metron-activity-extension';
+  const HOST = 'https://alkaiosx.github.io', BASE = HOST + '/metron/';
+  const supported = location.origin === HOST && location.pathname.startsWith('/metron/') && !window.MetronPortable;
+  const $a = id => document.getElementById(id), E = escapeHtml;
+  let reportDate = dateKey(), selectedRun = '', frame = 0, contextSignature = '', lastStatus = 0;
+  let status = { connected: false, enabled: false, mode: 'mac', state: 'off', message: '', pending: 0, owner: true };
+  const panel = document.createElement('section');
+  panel.id = 'activityPanel'; panel.className = 'card activity-panel';
+  panel.setAttribute('aria-labelledby', 'activityTitle');
+  panel.innerHTML = `<div class="activity-heading"><div><span class="eyebrow">DURING YOUR FOCUS BLOCKS</span><h2 id="activityTitle">Where your time went</h2><p>Foreground apps and websites, recorded on this device.</p></div><span id="activityStatus" class="activity-status" role="status">Tracking off</span></div>
+    <div class="activity-toolbar"><label for="activityDate">Day <input id="activityDate" type="date" min="1900-01-01" max="2200-12-31"></label><button type="button" class="text-btn" id="activityToday">Today</button><label class="activity-block-filter" for="activityRun">Report <select id="activityRun"><option value="">All focus blocks</option></select></label></div>
+    <p id="activityConnection" class="activity-connection"></p>
+    <div id="activityDayReport"></div>
+    <p class="activity-note">An active app is a clue about computer use. Reading and thinking can happen without mouse or keyboard input. This report does not change your focus minutes or mark goals complete. History stays for up to 30 days or 10,000 observations; export it to keep a copy.</p>
+    <div class="activity-actions"><button type="button" class="text-btn" id="activitySetupOpen">Set up activity tracking</button><button type="button" class="text-btn" id="activityRefresh">Refresh connection</button><button type="button" class="text-btn" id="activityExport">Export activity</button><button type="button" class="text-btn" id="activityClear">Delete activity history</button></div>
+    <p id="activityError" class="activity-error" role="alert" hidden></p>`;
+  const intro = $a('weeklyView').querySelector('.page-intro');
+  if (intro) intro.after(panel); else $a('weeklyView').prepend(panel);
+
+  const setup = document.createElement('dialog');
+  setup.id = 'activitySetupDialog'; setup.className = 'activity-setup';
+  setup.setAttribute('aria-labelledby', 'activitySetupTitle');
+  setup.innerHTML = `<div class="modal-head"><h2 id="activitySetupTitle">Connect your Mac</h2><button type="button" class="icon-btn" id="activitySetupClose" aria-label="Close activity setup">${icon('x')}</button></div><div class="modal-body">
+    <p>Activity tracking is optional and starts only when you enable it in Metron Mini and run a focus block.</p>
+    <ol class="activity-setup-steps"><li><a href="${BASE}downloads/metron-activity-mac.zip" download>Download the Mac setup package</a> and unzip it.</li><li>Open <strong>chrome://extensions</strong>, enable <strong>Developer mode</strong>, choose <strong>Load unpacked</strong>, and select the package’s <strong>chrome-extension</strong> folder.</li><li>Copy the extension’s ID. Open <strong>macos-companion/install.command</strong> and follow its instructions to install the local helper.</li><li>Reload Metron. Open <strong>Metron Mini</strong>, select <strong>Mac + Chrome</strong>, and enable activity tracking. Then start a focus block.</li></ol>
+    <p>The helper is built on your Mac using Apple’s command-line developer tools. The installer explains how to add them if they are missing. You can also explicitly choose <strong>Chrome only</strong>; time outside Chrome is then shown as unavailable.</p>
+    <p>Use Metron Mini to pause collection, change exclusions, or turn tracking off. Application names and website domains stay on this device. Page text, full URLs, window titles, screenshots and typed keys are not recorded.</p>
+    <p>The portable HTML can display saved reports. Live capture connects to the hosted Metron page in Chrome.</p>
+    <p><a href="https://github.com/AlkaiosX/metron/blob/main/docs/ACTIVITY-TRACKING.md" target="_blank" rel="noopener noreferrer">Full setup and troubleshooting guide</a></p>
+  </div>`;
+  document.body.append(setup);
+
+  function time(ms) {
+    if (!(ms > 0)) return '0m';
+    if (ms < 1000) return '<1s';
+    const seconds = Math.round(ms / 1000), hours = Math.floor(seconds / 3600);
+    return [hours ? hours + 'h' : '', Math.floor(seconds % 3600 / 60) ? Math.floor(seconds % 3600 / 60) + 'm' : '', seconds % 60 ? seconds % 60 + 's' : ''].filter(Boolean).join(' ');
+  }
+  function error(message = '') { $a('activityError').textContent = message; $a('activityError').hidden = !message; }
+  function context() {
+    return typeof activityContext === 'function' ? activityContext() : { v: 1, epoch: '', active: null };
+  }
+  function post(type, data = {}) {
+    if (!supported) return;
+    window.postMessage({ epoch: context().epoch, ...data, source: PAGE, v: 1, type }, location.origin);
+  }
+  function sendContext(force = false) {
+    let value;
+    try { value = context(); } catch (_) { return; }
+    if (!value?.epoch) return;
+    const key = JSON.stringify(value);
+    if (force || key !== contextSignature) { contextSignature = key; post('context', value); }
+  }
+  function emptyReport() { return { totalMs: 0, observedMs: 0, unavailableMs: 0, rows: [] }; }
+  function report(filter) {
+    try { return typeof activityReport === 'function' ? activityReport(filter) : emptyReport(); }
+    catch (_) { return emptyReport(); }
+  }
+  function chart(value) {
+    const total = Math.max(0, Number(value.totalMs) || 0);
+    if (!total) return '<p class="activity-empty">Reports begin with new focus blocks. Earlier blocks have no recorded activity timeline.</p>';
+    let rows = (Array.isArray(value.rows) ? value.rows : []).filter(row => Number.isFinite(row.ms) && row.ms > 0).sort((a, b) => b.ms - a.ms);
+    const apps = rows.filter(row => row.kind === 'app' || row.kind === 'site');
+    if (apps.length > 10) rows = [...apps.slice(0, 10), { key: 'other', kind: 'app', label: 'Other apps and websites', ms: apps.slice(10).reduce((sum, row) => sum + row.ms, 0) }, ...rows.filter(row => row.kind !== 'app' && row.kind !== 'site')].sort((a, b) => b.ms - a.ms);
+    const covered = Math.max(0, total - Math.max(0, Number(value.unavailableMs) || 0));
+    const names = { idle: 'No mouse or keyboard input', locked: 'Screen locked', unavailable: 'Activity unavailable', excluded: 'Private or excluded' };
+    return `<div class="activity-report-summary"><strong>${E(time(total))} on focus timers</strong><span>${E(time(covered))} with observations</span></div><ul class="activity-bars" aria-label="Time by foreground application or website">${rows.map(row => {
+      const percent = Math.max(0, Math.min(100, row.ms / total * 100));
+      const kind = ['app', 'site', 'idle', 'locked', 'unavailable', 'excluded'].includes(row.kind) ? row.kind : 'unavailable';
+      const label = names[kind] || String(row.label || (kind === 'site' ? row.domain : '') || 'Application');
+      return `<li class="activity-bar-row activity-kind-${kind}"><div class="activity-bar-label"><span>${E(label)}</span><strong>${E(time(row.ms))} <small>(${Math.round(percent)}%)</small></strong></div><div class="activity-bar-track" aria-hidden="true"><span style="width:${percent.toFixed(3)}%"></span></div></li>`;
+    }).join('')}</ul>${covered < total ? '<p class="activity-coverage">Unavailable time includes tracking being off, disconnected, or outside this collector’s coverage.</p>' : ''}`;
+  }
+  function renderStatus() {
+    if (status.connected && Date.now() - lastStatus > 45000) status = { ...status, connected: false };
+    const labels = { off: 'Tracking off', waiting: 'Ready for focus', recording: 'Recording activity', paused: 'Tracking paused', 'setup-needed': 'Mac setup needed', unavailable: 'Tracking unavailable', 'other-tab': 'Another Metron tab' };
+    $a('activityStatus').textContent = status.connected ? labels[status.state] || 'Tracking unavailable' : 'Not connected';
+    $a('activityStatus').dataset.state = status.connected ? status.state : 'unavailable';
+    let message = !supported
+      ? 'Saved reports work here. Live capture uses Metron Mini with the hosted Metron page in Chrome.'
+      : !status.connected ? 'Connect Metron Mini to record apps and websites during focus blocks.'
+      : status.message || (status.enabled ? 'Collection is limited to your running focus blocks.' : 'Enable activity tracking in the Metron Mini extension popup.');
+    if (status.connected && status.mode === 'chrome') message += ' Chrome-only mode: other Mac applications are unavailable.';
+    if (status.connected && status.pending > 0) message += ` ${status.pending} observation${status.pending === 1 ? '' : 's'} waiting to save.`;
+    $a('activityConnection').textContent = message;
+  }
+  function renderCompletion(item = null) {
+    const box = $a('completionActivity'), body = $a('completionActivityReport');
+    if (!box || !body) return;
+    item = item || (typeof pendingBlockFeedback === 'function' ? pendingBlockFeedback() : null);
+    const runId = item && typeof activityRunForCompletion === 'function' ? activityRunForCompletion(item) : null;
+    const value = runId ? report({ runId }) : emptyReport();
+    const hasObservation = value.totalMs > Math.max(0, Number(value.unavailableMs) || 0);
+    box.hidden = !runId || (!hasObservation && !status.enabled);
+    if (box.hidden) return;
+    if (box.dataset.runId !== runId) { box.dataset.runId = runId; box.open = hasObservation; }
+    body.innerHTML = chart(value) + '<p class="activity-note">This covers running focus timers. Work confirmed after the bell is outside the activity timeline. Your timer totals and selected goals keep their recorded time.</p>';
+  }
+  function render() {
+    renderStatus();
+    if (document.activeElement !== $a('activityDate')) $a('activityDate').value = reportDate;
+    let runs = [];
+    try { if (typeof activityRunOptions === 'function') runs = activityRunOptions(reportDate); } catch (_) {}
+    if (!Array.isArray(runs)) runs = [];
+    if (selectedRun && !runs.some(run => run.id === selectedRun)) selectedRun = '';
+    const options = '<option value="">All focus blocks</option>' + runs.map(run => {
+      const start = Number.isFinite(run.startedAt) ? new Date(run.startedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
+      return `<option value="${E(String(run.id))}">${E([start, run.title || 'Focus block', time(run.totalMs)].filter(Boolean).join(' · '))}</option>`;
+    }).join('');
+    if ($a('activityRun').innerHTML !== options) $a('activityRun').innerHTML = options;
+    $a('activityRun').value = selectedRun;
+    $a('activityRun').disabled = !runs.length;
+    $a('activityDayReport').innerHTML = chart(report(selectedRun ? { runId: selectedRun } : { date: reportDate }));
+    renderCompletion();
+  }
+  function changed() {
+    // Send stop/pause changes synchronously, including while the tab is hidden.
+    sendContext();
+    if (frame) return;
+    frame = requestAnimationFrame(() => { frame = 0; render(); });
+  }
+  function validPacket(event) {
+    if (!supported || event.source !== window || event.origin !== location.origin) return false;
+    const packet = event.data;
+    if (!packet || typeof packet !== 'object' || Array.isArray(packet) || packet.source !== EXTENSION || packet.v !== 1) return false;
+    try { return JSON.stringify(packet).length <= 128000; } catch (_) { return false; }
+  }
+  window.addEventListener('message', event => {
+    if (!validPacket(event)) return;
+    const packet = event.data;
+    if (packet.type === 'request-context') { sendContext(true); return; }
+    if (packet.type === 'status') {
+      const states = ['off', 'waiting', 'recording', 'paused', 'setup-needed', 'unavailable', 'other-tab'];
+      if (!states.includes(packet.state) || !['mac', 'chrome'].includes(packet.mode) || typeof packet.enabled !== 'boolean') return;
+      status = { connected: true, enabled: packet.enabled, mode: packet.mode, state: packet.state,
+        message: typeof packet.message === 'string' ? packet.message.slice(0, 400) : '',
+        pending: Number.isSafeInteger(packet.pending) ? Math.max(0, Math.min(10000, packet.pending)) : 0,
+        owner: packet.owner === true };
+      lastStatus = Date.now(); renderStatus(); renderCompletion(); return;
+    }
+    if (packet.type !== 'batch' || typeof packet.requestId !== 'string' || packet.requestId.length > 100 || typeof packet.epoch !== 'string' || !Array.isArray(packet.records) || packet.records.length > 500) return;
+    if (packet.epoch !== context().epoch || typeof recordActivityBatch !== 'function') { sendContext(true); return; }
+    let result;
+    try { result = recordActivityBatch(packet.epoch, packet.records); }
+    catch (_) { result = { ok: false, message: 'Activity could not be saved. Review local saving and try again.' }; }
+    if (result?.ok) { post('ack', { requestId: packet.requestId, epoch: packet.epoch, ok: true }); error(); changed(); }
+    else error(result?.message || 'Activity is waiting to save. Review local saving and refresh the connection.');
+  });
+  $a('activityDate').addEventListener('change', event => {
+    if (!validDate(event.target.value)) { event.target.value = reportDate; return; }
+    reportDate = event.target.value; selectedRun = ''; render();
+  });
+  $a('activityToday').addEventListener('click', () => { reportDate = dateKey(); selectedRun = ''; render(); });
+  $a('activityRun').addEventListener('change', event => { selectedRun = event.target.value; render(); });
+  $a('activityRefresh').addEventListener('click', () => { error(); sendContext(true); post('request'); render(); });
+  $a('activitySetupOpen').addEventListener('click', () => { if (!setup.open) setup.showModal(); });
+  $a('activitySetupClose').addEventListener('click', () => setup.close());
+  $a('activityExport').addEventListener('click', () => {
+    try {
+      if (typeof exportActivityHistory !== 'function') return;
+      const data = exportActivityHistory(), url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+      const link = document.createElement('a'); link.href = url; link.download = 'metron-activity-' + dateKey() + '.json'; link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000); error();
+    } catch (_) { error('The activity export could not be created. Try the full workspace backup.'); }
+  });
+  $a('activityClear').addEventListener('click', async () => {
+    if (typeof clearActivityHistory !== 'function') return;
+    const owner = state;
+    const ok = await confirmAction('Delete activity history?', 'Recorded app and website observations will be removed. Your timer totals, goals and feedback stay saved. If tracking is enabled, new observations can begin with the current focus block.', 'Delete activity');
+    if (!ok || owner !== state) return;
+    const result = clearActivityHistory();
+    if (!result?.ok) { error(result?.message || 'Activity could not be deleted. Review local saving.'); return; }
+    post('clear', { epoch: context().epoch }); selectedRun = ''; error(); changed();
+  });
+  window.addEventListener('pageshow', () => { sendContext(true); post('request'); });
+  window.addEventListener('pagehide', () => { const value = context(); post('context', { ...value, active: null }); });
+  document.addEventListener('visibilitychange', () => { sendContext(true); if (!document.hidden) { post('request'); render(); } });
+  setInterval(() => { sendContext(true); if (!document.hidden) { post('request'); render(); } }, 10000);
+  window.MetronActivity = { changed, render, renderCompletion, get status() { return { ...status }; } };
+  render(); sendContext(true); post('request');
+})();
+
+</script>
+<script>
 /* A required, local check-in for each newly completed focus interval.
    The workspace owns completion markers and start guards. This view never
    starts a timer, invents tracked time, or enables optional learning. */
@@ -4592,6 +5055,7 @@ ThesisCloud.attach({
         <p id="completionFeedbackGoalSummary" class="completion-feedback-goal-summary" aria-live="polite" aria-atomic="true"></p>
         <p id="completionFeedbackGoalHint" class="completion-feedback-goal-hint" ${goals.length && goalInfo.totalMs > 0 ? '' : 'hidden'}>Time is shared equally between selected goals. Tick goals off in Plan when they are finished.</p>
       </fieldset>
+      <details id="completionActivity" class="activity-completion" hidden><summary>Activity during this block</summary><div id="completionActivityReport"></div></details>
       <div id="completionFeedbackNotePanel" class="completion-feedback-note-panel" hidden>
         <label for="completionFeedbackNote">Other — optional</label>
         <textarea id="completionFeedbackNote" maxlength="${FEEDBACK_NOTE_LIMIT}" rows="3" aria-describedby="completionFeedbackNoteHint" placeholder="Anything else you would like to remember."></textarea>
@@ -4607,6 +5071,7 @@ ThesisCloud.attach({
     </div>`;
     $('completionFeedbackNote').value = note;
     goalSummary();
+    window.MetronActivity?.renderCompletion(item);
   }
 
   function openNote() {

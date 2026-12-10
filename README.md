@@ -68,6 +68,8 @@ The planner stores its workspace in your browser. The deterministic planner runs
 
 Optional **Friends** uses Firebase Authentication and Firestore. Google sign-in creates a Firebase identity. The cloud stores your chosen display name, invitations, accepted connections, and—when you enable sharing—daily and weekly time totals and the current timer segment's timestamps. Friends never receives your task titles, notes, habit details, feedback, or learning history.
 
+Optional **Focus activity** stays on this device. The Mac helper and Chrome extension collect only while you have enabled recording and a focus timer is running. Reports contain app names/IDs, website domains and interval timestamps, with separate idle, locked, excluded and unavailable time. Full URLs, titles, typed keys, screenshots, document contents and mouse coordinates are not recorded. Activity is included in local backups, retained for up to 30 days within bounded storage, and never sent to Friends. [Activity controls, storage limits and deletion](docs/ACTIVITY-TRACKING.md#storage-export-and-deletion).
+
 The Firebase project owner can access cloud records; this is **not end-to-end encryption**. Metron does not include an Analytics SDK. GitHub, Google, and Firebase may process ordinary connection and service metadata under their own practices. Read the [privacy notice](privacy.html) and [Friends guide](docs/FRIENDS.md) for sharing, deletion, and setup details.
 
 ## Friends
@@ -104,6 +106,37 @@ To install it locally in Chrome:
 4. Choose **Load unpacked** and select the `chrome-extension` folder.
 5. Pin **Metron Mini** from Chrome's Extensions menu.
 6. Keep [Metron](https://alkaiosx.github.io/metron/) open in a tab while using the toolbar widget.
+
+## Optional Mac activity reports
+
+**Progress → Where your time went** shows a bar chart for a day or one focus
+block. The block's observations also appear in its completion feedback. These
+reports describe foreground use without changing timer totals or choosing goals
+for you. Two minutes without mouse/keyboard input is shown separately; it never
+becomes an automatic break.
+
+Download the complete [Mac setup package](downloads/metron-activity-mac.zip),
+load its `chrome-extension` folder, and run `macos-companion/install.command`
+with your extension's ID. In the **Metron Mini popup**, select **Mac + Chrome**
+and turn **Enable** on. Setup needs macOS 12+, Google Chrome 116+, and Apple's
+Command Line Tools. Collection is off by default. **Chrome only** is an explicit
+limited mode without the helper; other applications appear as unavailable.
+
+[Setup, report meanings and troubleshooting](docs/ACTIVITY-TRACKING.md) ·
+[Ελληνικές οδηγίες](docs/ACTIVITY-SETUP-el.md) ·
+[Protocol](docs/ACTIVITY-PROTOCOL.md).
+
+Rebuild the source-and-installer package after changing the companion:
+
+```bash
+python3 scripts/build_activity_bundle.py
+```
+
+The portable HTML displays saved reports; live capture connects to the hosted
+Metron page in Chrome. Native compilation/protocol/install checks run in the
+scoped macOS workflow. App behavior is exercised with jsdom and mocked Chrome
+APIs; foreground switching and browser layout still require a test on the
+intended Mac.
 
 ## Offline use
 
