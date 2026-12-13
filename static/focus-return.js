@@ -11,7 +11,7 @@
   dialog.setAttribute('closedby', 'none');
   dialog.innerHTML = `<div class="break-flow-shell">
     <span class="break-flow-eyebrow">${icon('clock')} BACK TO YOUR DAY</span>
-    <h2 id="focusReturnTitle"></h2>
+    <h2 id="focusReturnTitle" tabindex="-1"></h2>
     <p id="focusReturnHint" class="break-flow-hint"></p>
     <div class="focus-return-timing" aria-label="Elapsed and planned break time">
       <div><span>Since the focus bell</span><strong id="focusReturnElapsed"></strong></div>
@@ -28,6 +28,8 @@
     <button type="button" id="focusReturnRecovery" class="break-recovery" hidden>Review local saving</button>
   </div>`;
   document.body.append(dialog);
+  const panel = dialog.firstElementChild;
+  const feedback = window.MetronCompletionFeedback;
   const byId = id => document.getElementById(id);
   let view = null, frame = 0, busy = false, resumeAttempt = null, swallowedKey = null;
   const storageTrouble = () => !!(ThesisCloud.locked || ThesisCloud.pending || saveBlocked || !storageOK);
@@ -40,13 +42,24 @@
     byId(id).querySelector('strong').textContent = title;
     byId(id).querySelector('span').textContent = hint;
   }
-  function hide() { if (dialog.open) dialog.close(); }
+  // Keep one set of controls and listeners. An already-answered or unrelated
+  // completion still needs the standalone recovery dialog.
+  function mount(slot) {
+    const host = slot || dialog;
+    if (panel.parentElement === host) return;
+    if (panel.parentElement !== dialog) panel.parentElement.hidden = true;
+    if (slot) slot.hidden = false;
+    host.append(panel);
+  }
+  function hide() { if (dialog.open) dialog.close(); mount(null); }
   function setError(message = '') {
     byId('focusReturnError').textContent = message;
     byId('focusReturnError').hidden = !message;
     byId('focusReturnRecovery').hidden = !storageTrouble();
   }
-  function paint(info, resuming = false) {
+  function paint(info, resuming = false, slot = null) {
+    if (slot && dialog.open) dialog.close();
+    mount(slot);
     const sameView = view?.owner === state && view.token === info.token && view.phase === info.phase;
     if (!sameView) { view = {owner: state, token: info.token, phase: info.phase}; setError(); }
     const hasRest = !!info.breakId && info.plannedMs > 0;
@@ -74,18 +87,24 @@
     byId('focusReturnWork').disabled = info.stale;
     byId('focusReturnNote').textContent = resuming ? 'The elapsed time has already been recorded once.'
       : !sameDay ? 'This belongs to an earlier day. Your current day’s timer will stay stopped.'
-      : pendingBlockFeedback() ? 'Your usual work check-in comes next. Time spent answering is not counted. Choosing work keeps the next timer stopped.'
+      : slot ? 'Count this time once. Only a break choice can start the next timer after feedback.'
       : 'Time spent answering is not counted. Choosing work keeps the next timer stopped.';
     if (info.stale && !resuming) setError('Your plan changed. Choose “Don’t count this time” and review the current plan.');
-    if (!dialog.open) { dialog.showModal(); (info.stale && !resuming ? byId('focusReturnIgnore') : byId('focusReturnCredit')).focus(); }
+    if (!slot && !dialog.open) { dialog.showModal(); (info.stale && !resuming ? byId('focusReturnIgnore') : byId('focusReturnCredit')).focus(); }
   }
 
   function openPending() {
     if (ThesisCloud.locked || byId('cloudDialog')?.open) { hide(); return false; }
     const info = focusReturnInfo();
+    // Let the user see the late-time options before interacting. This is
+    // display only; the first click or key still freezes the actual interval.
+    const preview = info?.phase === 'awaiting' && !info.returnedAt && info.elapsedMs > 60000;
+    if (info?.needsPrompt || preview) {
+      const slot = feedback?.returnSlot(info);
+      if (slot) { paint(info, false, slot); return true; }
+    }
     if (info?.needsPrompt) {
-      // Suspension preserves any existing completion note rather than discarding it.
-      window.MetronCompletionFeedback?.openPending();
+      feedback?.openPending();
       paint(info);
       return true;
     }
@@ -123,6 +142,7 @@
     if (!result.ok) { setError(result.message || 'This change could not be saved. Please try again.'); return; }
     hide(); view = null; resumeAttempt = null;
     if (result.message) toast(result.message);
+    if (info.needsPrompt) feedback?.returnResolved(info);
     openPending();
   }
 
@@ -136,13 +156,18 @@
     if (state.timer && state.timer.deadline <= Date.now()) tick();
     const pending = focusReturnInfo();
     if (!pending || pending.phase === 'resume') return;
-    if (pending.needsPrompt && dialog.open && dialog.contains(event.target)) return;
+    const inFeedback = () => byId('completionFeedbackDialog')?.open &&
+      byId('completionFeedbackDialog').contains(event.target) && panel.parentElement === byId('completionReturn');
+    if (pending.needsPrompt && ((dialog.open && dialog.contains(event.target)) || inFeedback())) return;
     const result = captureFocusReturn();
     if (result.needsPrompt) {
-      stop(event);
-      if (event.type === 'keydown') swallowedKey = event.code || event.key;
       openPending();
       if (!result.ok) setError(result.message);
+      // The gesture belongs to the existing check-in. Let checkbox activation,
+      // keyboard navigation and a first rating reach their original controls.
+      if (inFeedback()) return;
+      stop(event);
+      if (event.type === 'keydown') swallowedKey = event.code || event.key;
     } else if (!result.ok) {
       stop(event);
       toast(result.message || 'Review local saving before continuing.');

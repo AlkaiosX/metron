@@ -70,6 +70,7 @@ const actualRest = (f,date=DAY) => f.eval(`actualBreakTimeMs(state.days[${JSON.s
 const ledger = (f,date=DAY) => f.state().days[date]?.breakLog || [];
 const slot = (f,id,date=DAY) => plain(f.eval(`scheduleSlots(state.days[${JSON.stringify(date)}],${JSON.stringify(date)}).find(s=>s.id===${JSON.stringify(id)})`));
 const feedback = '[data-completion-rating="0"]';
+const inlineReturn = f => !!f.q('#completionFeedbackDialog[open] #completionReturn:not([hidden]) #focusReturnCredit') && !f.q('#focusReturnDialog').open;
 async function finish(f, minutes=20) {
   f.click('#minimalToggle');
   assert.equal(f.state().timer.blockId, 'focus');
@@ -84,7 +85,7 @@ async function capture(f, elapsed) {
   f.advance(elapsed);
   const result = plain(f.eval('captureFocusReturn()'));
   assert.equal(result.ok, true);
-  if(result.needsPrompt)await until(()=>f.q('#focusReturnDialog')?.open,'the captured absence is presented');
+  if(result.needsPrompt)await until(()=>inlineReturn(f),'the captured absence is presented in the same check-in');
   return info(f);
 }
 function resolve(f, choice, token=info(f)?.token) {
@@ -118,7 +119,7 @@ async function readDownload(f, index=f.downloads.length-1) {
   return JSON.parse(text);
 }
 
-test('the strict one-minute threshold consumes the first interaction only once', async t => {
+test('the strict one-minute threshold retains the first rating until the time choice is known', async t => {
   for(const elapsed of [60000,60001])await t.test(String(elapsed),async t=>{
     const f=await fixture(t);seed(f);await finish(f);
     f.advance(elapsed);
@@ -129,9 +130,15 @@ test('the strict one-minute threshold consumes the first interaction only once',
       f.advance(10*MINUTE);f.click('#minimalToggle');
       assert.equal(f.q('#focusReturnDialog').open,false,'a later interaction cannot resurrect the resolved check');
     }else{
-      await until(()=>f.q('#focusReturnDialog').open,'one minute plus one millisecond triggers the return prompt');
-      assert.ok(f.pendingFeedback(),'the return gesture must not also rate the focus block');
+      await until(()=>inlineReturn(f),'one minute plus one millisecond triggers the inline choices');
+      assert.ok(f.pendingFeedback(),'the rating waits for the extra time decision');
+      assert.equal(f.q(feedback).getAttribute('aria-pressed'),'true');
+      assert.equal(f.w.MetronCompletionFeedback.hasDraft(),true);
       assert.equal(info(f).elapsedMs,elapsed);
+      assert.equal(f.state().timer,null);assert.equal(actualRest(f),0);
+      f.click('#focusReturnIgnore');
+      assert.equal(f.pendingFeedback(),null);assert.equal(f.block('focus').completionFeedback.rating,0);
+      assert.equal(f.state().days[DAY].goalSessions.length,1);
       assert.equal(f.state().timer,null);assert.equal(actualRest(f),0);
     }
   });
@@ -208,7 +215,7 @@ test('ignoring the absence neither changes the schedule nor starts a timer',asyn
 test('time freezes at the first click and stays frozen while the user reads the prompt and check-in',async t=>{
   const f=await fixture(t);seed(f);const initial=await finish(f);
   f.advance(3*MINUTE);f.click(feedback);
-  await until(()=>f.q('#focusReturnDialog').open,'first rating click opens the return prompt');
+  await until(()=>inlineReturn(f),'first rating click keeps the check-in open');
   const captured=info(f);assert.equal(captured.completedAt,initial.completedAt);assert.equal(captured.elapsedMs,3*MINUTE);
   f.advance(7*MINUTE);
   assert.equal(info(f).elapsedMs,3*MINUTE);
@@ -216,7 +223,8 @@ test('time freezes at the first click and stays frozen while the user reads the 
   assert.equal(again.ok,true);assert.equal(info(f).returnedAt,captured.returnedAt);
   f.click('#focusReturnCredit');
   assert.equal(f.block('rest').trackedMs,3*MINUTE);assert.equal(f.block('rest').remainingMs,2*MINUTE);
-  f.advance(2*MINUTE);await rate(f);await started(f,'rest');
+  await started(f,'rest');
+  assert.equal(f.pendingFeedback(),null);assert.equal(f.block('focus').completionFeedback.rating,0);
   assert.equal(f.state().timer.deadline-f.clock.now,2*MINUTE);assert.equal(actualRest(f),3*MINUTE);
 });
 
@@ -225,19 +233,26 @@ test('visibility, focus and mouse movement do not claim the user has returned; a
   f.document.dispatchEvent(new f.w.Event('visibilitychange'));
   f.w.dispatchEvent(new f.w.Event('focus'));
   f.document.dispatchEvent(new f.w.MouseEvent('mousemove',{bubbles:true}));
-  await turn();assert.equal(info(f).returnedAt,0);assert.equal(f.q('#focusReturnDialog').open,false);
+  await until(()=>inlineReturn(f),'passive return previews the choices in place');
+  assert.equal(info(f).returnedAt,0);assert.equal(f.q('#focusReturnDialog').open,false);
   const target=f.q(feedback);
   const event=new f.w.KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true});
   target.dispatchEvent(event);
-  await until(()=>f.q('#focusReturnDialog').open,'first keyboard interaction opens the prompt');
-  assert.equal(event.defaultPrevented,true);assert.equal(info(f).elapsedMs,3*MINUTE);
+  assert.equal(event.defaultPrevented,false,'native button activation can still produce its click');
+  assert.equal(info(f).elapsedMs,3*MINUTE);
   assert.ok(f.pendingFeedback());assert.equal(f.state().timer,null);
+  target.click();
+  assert.equal(f.q(feedback).getAttribute('aria-pressed'),'true');
+  assert.equal(f.document.activeElement.id,'focusReturnTitle');
+  f.click('#focusReturnFull');await started(f,'rest');
+  assert.equal(f.block('focus').completionFeedback.rating,0);
+  assert.equal(f.state().timer.deadline-f.clock.now,5*MINUTE);
 });
 
 test('a captured return survives reload with its original elapsed time and credits only once',async t=>{
   const f=await fixture(t);seed(f);await finish(f);const captured=await capture(f,3*MINUTE);
   const reloaded=await fixture(t,{record:f.w.localStorage.getItem('metron.local.record'),now:f.clock.now+8*MINUTE});
-  await until(()=>reloaded.q('#focusReturnDialog').open,'the unanswered captured return survives reopening');
+  await until(()=>inlineReturn(reloaded),'the unanswered captured return survives reopening');
   assert.equal(info(reloaded).token,captured.token);assert.equal(info(reloaded).elapsedMs,3*MINUTE);
   assert.equal(resolve(reloaded,'credit').ok,true);await rate(reloaded);await started(reloaded,'rest');
   assert.equal(reloaded.block('rest').trackedMs,3*MINUTE);assert.equal(reloaded.state().timer.deadline-reloaded.clock.now,2*MINUTE);
@@ -252,7 +267,7 @@ test('the first interaction settles a throttled expired timer using its saved de
   const deadline=f.state().timer.deadline;
   f.clock.now=deadline+3*MINUTE;
   f.click('#minimalToggle');
-  await until(()=>f.q('#focusReturnDialog').open,'the return click settles a stale countdown and detects absence');
+  await until(()=>inlineReturn(f),'the return click settles a stale countdown and detects absence');
   assert.equal(info(f).completedAt,deadline);assert.equal(info(f).elapsedMs,3*MINUTE);
   assert.equal(f.block('focus').trackedMs,20*MINUTE);assert.equal(f.state().timer,null);
   assert.equal(f.block('rest').trackedMs,0);assert.ok(f.pendingFeedback());
@@ -369,13 +384,13 @@ test('absence overflow splits at midnight without resuming yesterday or moving t
   assert.equal(f.block('focus',DAY).trackedMs,20*MINUTE);
 });
 
-test('a return resolved in another tab closes the stale modal and cannot be credited again',async t=>{
+test('a return resolved in another tab removes the stale choices and cannot be credited again',async t=>{
   const first=await fixture(t);seed(first);await finish(first);const pending=await capture(first,10*MINUTE);
   const other=await fixture(t,{record:first.w.localStorage.getItem('metron.local.record'),now:first.clock.now});
-  await until(()=>other.q('#focusReturnDialog').open,'second tab restores the same pending token');
+  await until(()=>inlineReturn(other),'second tab restores the same pending token');
   assert.equal(resolve(other,'credit').ok,true);
   storageEvent(first,other.w.localStorage.getItem('metron.local.record'));
-  await until(()=>!first.q('#focusReturnDialog').open,'incoming resolution closes the stale prompt');
+  await until(()=>!inlineReturn(first),'incoming resolution removes the stale choices');
   assert.equal(first.w.ThesisCloud.pending,false);
   assert.equal(resolve(first,'credit',pending.token).ok,false);
   assert.equal(actualRest(first),10*MINUTE);assert.equal(program(first),50*MINUTE);

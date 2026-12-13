@@ -433,6 +433,18 @@ body.minimal-home{--sidebar:90px;--bg:#f9faf8;background:#f9faf8;color:#253c31}
 .completion-feedback-note-panel{margin:0 0 19px;text-align:left}.completion-feedback-note-panel[hidden]{display:none!important}.completion-feedback-note-panel label{display:block;margin-bottom:7px;font-size:13px;font-weight:650;color:#3d5442}.completion-feedback-note-panel textarea{display:block;box-sizing:border-box;width:100%;min-height:88px;max-height:200px;padding:11px 12px;border:1px solid #c5d4c2;border-radius:11px;background:#fff;color:#29382f;font:inherit;font-size:14px;line-height:1.5;resize:vertical}.completion-feedback-note-panel textarea:focus{outline:2px solid #6a8960;outline-offset:2px}.completion-feedback-note-panel p{margin:8px 0 0;color:#69736c;font-size:12px;line-height:1.5}
 @media(max-width:480px){.completion-feedback-shell{padding:29px 20px}.completion-feedback-choices{gap:8px}.completion-feedback-choice{min-height:112px;font-size:14px}.completion-feedback-dialog{border-radius:21px}.completion-feedback-date{margin-bottom:20px}}
 @media(prefers-reduced-motion:reduce){.completion-feedback-choice{transition:none}.completion-feedback-choice:hover{transform:none}}
+#completionFeedbackPlanned{margin:-10px 0 14px;color:#466044;font-size:13px;line-height:1.45;overflow-wrap:anywhere}
+#completionFeedbackPlanned strong{margin-right:5px;font-weight:700}
+#completionRatingStatus{margin:0 0 13px;color:#3d5442;font-size:13px;font-weight:600;line-height:1.45}
+.completion-feedback-choice[aria-pressed=true]{border-color:currentColor;box-shadow:inset 0 0 0 2px currentColor}
+.completion-rating-heading{font-size:16px;font-weight:650;line-height:1.35;color:#304735;margin:0 0 11px}
+.completion-feedback-shell:has(.completion-rating-heading,#completionReturn:not([hidden])){padding:24px}
+.completion-feedback-shell:has(.completion-rating-heading,#completionReturn:not([hidden])) #completionFeedbackTitle{margin:11px 0;font-size:clamp(22px,5vw,29px);text-wrap:balance}
+.completion-feedback-shell:has(.completion-rating-heading,#completionReturn:not([hidden])) .completion-feedback-date{margin-bottom:16px}
+.completion-feedback-shell:has(.completion-rating-heading,#completionReturn:not([hidden])) .completion-feedback-goals{margin-bottom:14px}
+.completion-feedback-shell:has(.completion-rating-heading,#completionReturn:not([hidden])) .completion-feedback-choice{min-height:76px;padding:10px 5px;font-size:14px;gap:7px}
+.completion-feedback-shell:has(.completion-rating-heading,#completionReturn:not([hidden])) .completion-feedback-choice svg{width:26px;height:26px}
+@media(max-width:480px){.completion-feedback-shell:has(.completion-rating-heading,#completionReturn:not([hidden])){padding:18px 14px}}
 
 </style>
 <style>
@@ -452,6 +464,41 @@ body.minimal-home{--sidebar:90px;--bg:#f9faf8;background:#f9faf8;color:#253c31}
 @media(min-width:1200px){.ux-refined #planView{max-width:1040px}}
 @media(max-width:700px){.goal-plan-panel{padding:22px 18px;border-radius:17px}.goal-plan-heading{gap:16px}.goal-plan-heading h2{font-size:24px}.goal-date-controls{width:100%;justify-content:space-between}.goal-date-label input{width:140px}.goal-plan-intro{margin-top:18px}.goal-checklist .goal-item{gap:8px;padding:13px 0}.goal-checklist label{font-size:13px;gap:10px}.goal-checklist .goal-tracked-time{font-size:11px;max-width:75px}.goal-row-actions{gap:0}.goal-checklist .goal-row-actions .icon-btn{width:29px;height:36px}.goal-edit-form{flex-wrap:wrap}.goal-edit-form>input{min-width:180px}.goal-schedule>summary{padding:16px;flex-wrap:wrap;gap:8px}.goal-schedule-date{flex-basis:calc(100% - 25px);order:3}.goal-schedule-toggle{font-size:10px}.goal-schedule-body{padding:0 10px 12px}.goal-schedule .ux-calendar-head{padding-left:12px;padding-right:12px}}
 @media(max-width:400px){.goal-add-form{gap:7px}.goal-add-form .btn{padding:10px;font-size:12px}.goal-add-form .btn svg{display:none}.goal-plan-panel{padding:20px 14px}.goal-checklist .goal-item{display:grid;grid-template-columns:30px minmax(0,1fr) auto;column-gap:8px;row-gap:4px}.goal-checklist .goal-reorder-handle{grid-column:1;grid-row:1}.goal-checklist .goal-item>label{grid-column:2;grid-row:1}.goal-checklist .goal-row-actions{grid-column:3;grid-row:1}.goal-checklist .goal-tracked-time{grid-column:2/4;grid-row:2;padding-left:29px;margin-top:-2px;max-width:none;text-align:left}.goal-checklist .goal-edit-form{grid-column:1/-1}.goal-date-controls{gap:7px}.goal-day-tabs button{padding:8px 10px}.goal-date-label input{width:133px}}
+
+/* The first goals sit with the timer. The picker keeps full titles and order. */
+#minimalDirection[hidden],.direction-quick[hidden],#minimalGoalDialog [hidden]{display:none!important}
+#minimalDirection{margin-bottom:20px}
+#minimalDirection .quiet-label{color:#60755c;margin-bottom:7px}
+#minimalGoal.empty{font-size:clamp(17px,1.7vw,22px);color:#51654e;letter-spacing:-.4px}
+#minimalGoal:not(.empty) .direction-edit{opacity:1;color:#628054}
+.direction-quick{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;margin:12px auto 0}
+.direction-option{display:inline-flex;align-items:center;justify-content:center;min-width:0;gap:6px;padding:8px 12px;border:1px solid #d5e0d2;border-radius:10px;background:#f2f6ef;color:#385334;font:inherit;font-size:13px;font-weight:550;line-height:1.35;min-height:38px;cursor:pointer}
+.direction-option svg{width:15px;height:15px;flex:none}
+.direction-option small{font-size:10px;font-weight:500;color:#63765c}
+.direction-quick [data-direction-goal]{max-width:48%}
+.direction-quick [data-direction-goal] span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.direction-option.direction-other,.direction-option.direction-more{background:transparent;color:#4e6747;font-weight:500}
+.direction-option.direction-other{border-style:dashed;border-color:#aabfa3}
+.direction-option:hover,.direction-option[aria-pressed=true]{border-color:#749268;background:#e8f1e2;color:#304e29}
+#minimalDirection button:focus-visible,#minimalGoalDialog :is(button,input):focus-visible{outline:2px solid #537248;outline-offset:2px}
+#minimalGoalDialog{width:min(490px,calc(100vw - 28px));max-height:calc(100dvh - 28px);overflow-y:auto}
+#minimalGoalDialog .modal-head{align-items:flex-start}
+#minimalGoalDialog .modal-head h2{line-height:1.25;text-wrap:balance}
+#minimalGoalBlock{margin:0 0 15px;color:#53634e;font-size:14px;overflow-wrap:anywhere}
+#minimalGoalChoices{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;max-height:min(38dvh,340px);overflow-y:auto;padding:4px;margin:-4px;overscroll-behavior:contain}
+#minimalGoalChoices:empty{display:none}
+#minimalGoalDialog .direction-option{width:100%;min-height:46px;justify-content:flex-start;padding:11px 14px;text-align:left;font-size:14px}
+#minimalGoalChoices [data-direction-goal] span{flex:1;min-width:0;overflow-wrap:anywhere}
+#minimalGoalOther{margin-top:10px}
+#minimalGoalForm{display:grid;gap:8px;margin-top:16px}
+#minimalGoalForm label{font-size:13px;font-weight:600;color:#405b38}
+#minimalGoalInput{width:100%;min-width:0;border:1px solid #bbcbb3;border-radius:10px;background:#fff;color:#2d4233;font:inherit;font-size:16px;padding:11px 12px}
+#minimalGoalForm button{justify-self:end}
+#minimalGoalError{font-size:13px;color:#993f31}
+.direction-actions{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:18px}
+#minimalGoalCancel{margin-left:auto}
+@media(max-width:700px){.direction-option{min-height:42px;padding:8px 10px;font-size:12px}#minimalDirection{margin-bottom:16px}}
+@media(min-width:701px) and (max-height:770px){#minimalDirection{margin-bottom:12px}.direction-quick{margin-top:8px}.direction-quick .direction-option{min-height:34px;padding:6px 9px;font-size:12px}}
 
 </style><style>
 .activity-panel{margin:0 0 24px;padding:24px;border:1px solid #dfe6d9;border-radius:18px;background:#fff}.activity-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:20px}.activity-heading h2{margin:5px 0 7px;font-size:23px;font-weight:600;color:#3e5535}.activity-heading p{margin:0;color:#7a8772;font-size:13px;line-height:1.6}.activity-status{flex:none;padding:7px 10px;border-radius:99px;background:#f0f3ed;color:#6b7b62;font-size:11px;font-weight:600;white-space:nowrap}.activity-status[data-state=recording]{background:#e8f2df;color:#4f713b}.activity-status[data-state=setup-needed],.activity-status[data-state=unavailable]{background:#f6f1e8;color:#8a724a}.activity-toolbar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:23px 0 10px}.activity-toolbar label{display:flex;align-items:center;gap:9px;font-size:12px;color:#6b7a61}.activity-toolbar input,.activity-toolbar select{max-width:100%;padding:8px 10px;border:1px solid #d7e1cf;border-radius:9px;background:#fbfcf9;color:#3c5132;font:inherit;min-height:38px}.activity-toolbar select{max-width:330px}.activity-block-filter{margin-left:auto;min-width:0}.activity-toolbar .text-btn{font-size:12px}.activity-connection{font-size:12px;line-height:1.6;color:#78866e;margin:12px 0 20px}.activity-report-summary{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:12px;padding:12px 0;border-top:1px solid #edf0e9}.activity-report-summary strong{font-weight:600;color:#4d6342}.activity-report-summary span{color:#819074}.activity-bars{list-style:none;padding:0!important;margin:7px 0 15px!important;display:grid;gap:14px}.activity-bar-label{display:flex;justify-content:space-between;gap:14px;font-size:13px;line-height:1.5;margin-bottom:6px;color:#4c6043}.activity-bar-label>span{min-width:0;overflow-wrap:anywhere}.activity-bar-label strong{flex:none;font-size:12px;font-weight:500;white-space:nowrap;font-variant-numeric:tabular-nums}.activity-bar-label small{font-weight:400;color:#8c9783;font-size:11px}.activity-bar-track{height:9px;border-radius:99px;background:#edf1e8;overflow:hidden}.activity-bar-track>span{display:block;height:100%;border-radius:inherit;background:#86a572;max-width:100%}.activity-kind-site .activity-bar-track>span{background:#789b8c}.activity-kind-idle .activity-bar-track>span,.activity-kind-locked .activity-bar-track>span{background:#b4ad96}.activity-kind-unavailable .activity-bar-track>span,.activity-kind-excluded .activity-bar-track>span{background:repeating-linear-gradient(45deg,#c7cdbf,#c7cdbf 5px,#e1e6da 5px,#e1e6da 10px)}.activity-coverage,.activity-note{font-size:11px;line-height:1.65;color:#7d8973;margin:10px 0}.activity-empty{padding:24px 18px;background:#f7f9f3;border:1px dashed #dce5d2;border-radius:12px;font-size:13px;line-height:1.7;color:#809173}.activity-actions{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-top:18px;padding-top:14px;border-top:1px solid #edf0e9}.activity-actions .text-btn{font-size:12px}.activity-error{font-size:12px;line-height:1.6;color:#994f3d;margin:12px 0 0}.activity-completion{margin:18px 0;border:1px solid #dbe5d2;border-radius:12px;background:#fafcf7;padding:12px 15px;text-align:left}.activity-completion>summary{cursor:pointer;color:#668156;font-size:12px;font-weight:600}.activity-completion .activity-report-summary{margin-top:12px}.activity-completion .activity-bar-label{font-size:12px}.activity-completion .activity-bars{gap:11px}.activity-completion .activity-empty{padding:12px;font-size:12px}.activity-setup{max-width:630px;width:calc(100% - 32px);max-height:85vh;border:1px solid #dbe5d1;border-radius:18px;color:#536647}.activity-setup .modal-body{font-size:13px;line-height:1.8}.activity-setup-steps{padding-left:22px;display:grid;gap:13px}.activity-setup a{color:#4d7847;text-underline-offset:3px}.activity-panel [hidden],.activity-completion[hidden]{display:none!important}.activity-panel :is(button,input,select):focus-visible,.activity-setup :is(button,a):focus-visible{outline:2px solid #6f8a5d;outline-offset:3px}@media(max-width:600px){.activity-panel{padding:20px 16px}.activity-heading{flex-direction:column;gap:12px}.activity-heading h2{font-size:22px}.activity-toolbar{gap:12px}.activity-block-filter{margin-left:0;flex-basis:100%}.activity-toolbar select{flex:1;min-width:0;max-width:100%}.activity-actions{gap:12px 17px}.activity-bar-label{font-size:12px}.activity-bar-label strong{font-size:11px}.activity-report-summary{font-size:11px}.activity-completion{padding:12px}.activity-setup{max-height:90vh}}
@@ -481,6 +528,21 @@ body.minimal-home{--sidebar:90px;--bg:#f9faf8;background:#f9faf8;color:#253c31}
 .focus-return-choices:has(>[hidden]){grid-template-columns:1fr}.focus-return-choices .break-flow-choice{min-height:115px}.focus-return-dialog .break-flow-note{margin-top:11px}.focus-return-dialog button:disabled{opacity:.55;cursor:default}
 .focus-return-choices .focus-return-work{grid-column:1/-1;min-height:88px;background:#edf3f3;border-color:#c9dcda;color:#365d57}.focus-return-choices .focus-return-work:hover{background:#e5efee;border-color:#91b5aa}.focus-return-choices .focus-return-work>span{color:#607e76}
 @media(max-width:480px){.focus-return-timing{padding:14px 10px;gap:9px;margin-bottom:18px}.focus-return-timing strong{font-size:18px}.focus-return-choices .break-flow-choice strong{font-size:15px}.focus-return-choices .break-flow-choice>span{font-size:11px}.focus-return-choices .break-flow-choice{padding:15px 9px;min-height:120px}}
+/* A matching late return shares the check-in and keeps the checklist in place. */
+#completionReturn[hidden],#completionReturn [hidden]{display:none!important}
+#completionReturn .break-flow-shell{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:0 0 16px;padding:12px;border:1px solid #d5e0d2;border-radius:14px;background:#f7faf4}
+#completionReturn .break-flow-eyebrow,#completionReturn .focus-return-timing,#completionReturn .break-flow-hint{display:none}
+#completionReturn h2,#completionReturn .break-flow-note,#completionReturn .break-flow-error,#completionReturn .break-recovery{grid-column:1/-1;margin:0}
+#completionReturn h2{padding:1px 0 3px;color:#3d5442;font-size:14px;letter-spacing:normal;line-height:1.35;font-variant-numeric:tabular-nums}
+#completionReturn .focus-return-choices{display:contents}
+#completionReturn .break-flow-choice,#completionReturn .focus-return-ignore{grid-column:auto;min-height:48px;min-width:0;margin:0;padding:7px 5px;gap:2px;border-radius:9px;overflow-wrap:anywhere;line-height:1.35}
+#completionReturn .focus-return-choices:has(#focusReturnFull[hidden]) #focusReturnCredit{grid-column:1/-1}
+#completionReturn .break-flow-choice strong{font-size:13px}
+#completionReturn .break-flow-choice>span,#completionReturn .break-flow-note{font-size:11px;line-height:1.4;color:#566852}
+#completionReturn .focus-return-ignore{border:1px solid #d7dfd1;background:white;text-decoration:none;font-size:12px;font-weight:600}
+#completionReturn .focus-return-ignore:hover{background:#edf3e8}
+#completionReturn button:focus-visible{outline:3px solid #64865a;outline-offset:2px}
+#completionReturn button:disabled{opacity:.55;cursor:default}
 
 </style><style>
 /* Scoped redesign; no global reset or changes to the focus timer. */
@@ -543,9 +605,10 @@ body.minimal-home{--sidebar:90px;--bg:#f9faf8;background:#f9faf8;color:#253c31}
 <button aria-label="Open the full plan" class="plan-detail-link" id="minimalPlanDetails" title="Full plan"><span data-icon="layers"></span><span id="minimalPlanTotal">3h</span><span data-icon="chevron-right"></span></button>
 </aside>
 <section aria-label="Focus timer" class="focus-stage">
-<div class="direction-area">
-<span class="quiet-label">TODAY’S DIRECTION</span>
-<button aria-label="Edit today's goal" class="direction-button" id="minimalGoal"><span id="minimalGoalText">What are you working towards?</span><span class="direction-edit" data-icon="edit"></span></button>
+<div class="direction-area" id="minimalDirection" hidden>
+<span class="quiet-label" id="minimalDirectionLabel">TODAY’S DIRECTION</span>
+<button type="button" class="direction-button" id="minimalGoal" aria-haspopup="dialog" aria-controls="minimalGoalDialog"><span id="minimalGoalText">What are you working towards?</span><span class="direction-edit" data-icon="edit"></span></button>
+<div class="direction-quick" id="minimalGoalQuick" role="group" aria-label="Choose one main goal"></div>
 </div>
 <div class="minimal-timer" id="minimalTimer">
 <div class="minimal-block-head">
@@ -587,7 +650,7 @@ body.minimal-home{--sidebar:90px;--bg:#f9faf8;background:#f9faf8;color:#253c31}
   <ul class="priority-list goal-checklist" id="priorityList" aria-label="Daily goals"></ul>
   <p id="goalReorderStatus" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></p>
   <div class="goal-empty" id="goalPlanEmpty"><span data-icon="check-badge"></span><h3>Give the day a direction.</h3><p>Start with one small, specific goal. You can add more as you go.</p></div>
-  <p class="goal-plan-hint">After each focus block, choose the goals you worked on in feedback. Its recorded focus time is shared equally between your selections.</p>
+  <p class="goal-plan-hint">Choose one main goal above the timer. At the end, confirm what you worked on. Recorded time is shared equally between the goals you confirm.</p>
   <details class="goal-logged-history" id="goalRemovedHistory" hidden><summary>Previously logged goals</summary><p>These goals were removed from the checklist. Their recorded time is kept.</p><ul id="goalRemovedList"></ul></details>
 </section><div class="tool-view-intro"><div><h1>Make a little room for progress.</h1><p>Choose your goals for today or tomorrow.</p></div></div>
 <div class="sr-only" id="dateHeading"></div>
@@ -681,7 +744,30 @@ body.minimal-home{--sidebar:90px;--bg:#f9faf8;background:#f9faf8;color:#253c31}
 <p class="sound-feedback" id="endSoundFeedback" role="status">Choose a sound and test it at a comfortable volume. No automatic next session.</p>
 <p class="form-note">Applies to focus, break and entry timers. A visual cue remains when muted. Test plays a preview even when the checkbox is off; Save settings applies your choices.</p>
 <p class="form-note">Keep this page open and your device awake. Browser or device sleep can delay or silence alerts. After reloading a running timer, click once in the page to enable audio again.</p>
-</section><section id="dmReminderSettings"></section><button class="btn settings-backup" id="dmOfflineSettings" type="button">Install &amp; offline access</button><button class="btn settings-backup" id="settingsBackup" type="button"><span data-icon="database"></span>Data &amp; backup</button><p class="form-note">Changing the look does not alter your plans or recorded time.</p><a class="btn settings-backup" data-cloud-leave="" href="/account">Account &amp; security</a><button class="btn settings-backup" id="cloudOpen" type="button">Cloud saving &amp; recovery</button></div><div class="dialog-footer"><button class="btn" data-close-sage="workspaceSettings" type="button">Cancel</button><button class="btn primary" type="submit">Save settings</button></div></form></dialog><dialog aria-labelledby="quickHabitTitle" id="quickHabitDialog"><form id="quickHabitForm"><div class="dialog-header"><div><span class="eyebrow">LESS FRICTION</span><h2 id="quickHabitTitle">Add a daily habit.</h2></div><button aria-label="Close habit editor" class="icon-btn" data-close-sage="quickHabitDialog" type="button"><span data-icon="x"></span></button></div><div class="dialog-body"><label class="field-label" for="quickHabitChoice">Choose a ready-made option</label><select id="quickHabitChoice"><option>Silence notifications</option><option>Clear desk</option><option>Drink water</option><option>Plan today’s focus</option><option>No social media</option><option>Open the project file</option><option>Phone in another room</option><option value="other">Other / write your own…</option></select><div hidden="" id="quickHabitCustom"><label class="field-label" for="quickHabitText">Your own habit</label><input id="quickHabitText" maxlength="120" placeholder="One small, practical action" type="text"/></div><p class="form-note">These are preparation checks. They do not add time or record your tiny-action check-in.</p><div class="manage-habit-list" id="manageHabitList"></div></div><div class="dialog-footer"><button class="btn" data-close-sage="quickHabitDialog" type="button">Cancel</button><button class="btn primary" type="submit">Add habit</button></div></form></dialog><dialog aria-labelledby="searchTitle" class="workspace-search-dialog" id="workspaceSearch"><div class="dialog-header"><h2 id="searchTitle">Find something in your workspace.</h2><button aria-label="Close search" class="icon-btn" data-close-sage="workspaceSearch" type="button"><span data-icon="x"></span></button></div><div class="dialog-body"><label class="search-field"><span data-icon="search"></span><input aria-label="Search plans, notes, and captured ideas" id="workspaceSearchInput" maxlength="200" placeholder="Search plans, notes, captured ideas…" type="search"/></label><div aria-live="polite" class="search-results" id="workspaceSearchResults"></div></div></dialog><dialog aria-labelledby="minimalGoalTitle" id="minimalGoalDialog"><div class="modal-head"><h2 id="minimalGoalTitle">What are you working towards?</h2><button aria-label="Close goal editor" class="icon-btn" id="minimalGoalClose"><span data-icon="x"></span></button></div><form class="modal-body" id="minimalGoalForm"><label for="minimalGoalInput">Today’s direction <span class="subtle">(optional)</span></label><textarea id="minimalGoalInput" maxlength="600" placeholder="e.g. Move the next release forward" rows="3"></textarea><p class="form-note">A direction for your sessions, not a condition for a successful day. Your daily percentage measures time recorded.</p><div class="modal-actions"><div class="right"><button class="btn" id="minimalGoalCancel" type="button">Cancel</button><button class="btn primary" type="submit">Save direction</button></div></div></form></dialog><dialog aria-labelledby="minimalInfoTitle" id="minimalInfoDialog"><div class="modal-head"><h2 id="minimalInfoTitle">Time is the measure.</h2><button aria-label="Close time explanation" class="icon-btn" id="minimalInfoClose"><span data-icon="x"></span></button></div><div class="modal-body"><dl class="time-definition"><dt>Show-up time</dt><dd>Recorded focused work + tiny-action timer time. Manually logged focus is included. Breaks and admin are excluded.</dd><dt>Focus hours</dt><dd>Writing, analysis, reading, and planning time, expressed in hours. Tiny-action time is excluded here so it is not counted twice.</dd><dt>Time completed</dt><dd>Show-up time ÷ your day’s time guide. The guide follows planned focus time unless you choose a fixed duration. Adding focus blocks increases a plan-linked guide.</dd><dt>Today’s direction</dt><dd>A goal to work towards. Finishing it does not change the time percentage. Marking a block complete never invents minutes.</dd></dl><div class="minimal-dialog-actions"><button class="btn" id="minimalInfoLog">Log time</button><button class="btn primary" id="minimalInfoGuide">Edit time guide</button></div></div></dialog><div aria-atomic="true" aria-live="polite" class="sound-sr-only" id="sessionEndLive" role="status"></div>
+</section><section id="dmReminderSettings"></section><button class="btn settings-backup" id="dmOfflineSettings" type="button">Install &amp; offline access</button><button class="btn settings-backup" id="settingsBackup" type="button"><span data-icon="database"></span>Data &amp; backup</button><p class="form-note">Changing the look does not alter your plans or recorded time.</p><a class="btn settings-backup" data-cloud-leave="" href="/account">Account &amp; security</a><button class="btn settings-backup" id="cloudOpen" type="button">Cloud saving &amp; recovery</button></div><div class="dialog-footer"><button class="btn" data-close-sage="workspaceSettings" type="button">Cancel</button><button class="btn primary" type="submit">Save settings</button></div></form></dialog><dialog aria-labelledby="quickHabitTitle" id="quickHabitDialog"><form id="quickHabitForm"><div class="dialog-header"><div><span class="eyebrow">LESS FRICTION</span><h2 id="quickHabitTitle">Add a daily habit.</h2></div><button aria-label="Close habit editor" class="icon-btn" data-close-sage="quickHabitDialog" type="button"><span data-icon="x"></span></button></div><div class="dialog-body"><label class="field-label" for="quickHabitChoice">Choose a ready-made option</label><select id="quickHabitChoice"><option>Silence notifications</option><option>Clear desk</option><option>Drink water</option><option>Plan today’s focus</option><option>No social media</option><option>Open the project file</option><option>Phone in another room</option><option value="other">Other / write your own…</option></select><div hidden="" id="quickHabitCustom"><label class="field-label" for="quickHabitText">Your own habit</label><input id="quickHabitText" maxlength="120" placeholder="One small, practical action" type="text"/></div><p class="form-note">These are preparation checks. They do not add time or record your tiny-action check-in.</p><div class="manage-habit-list" id="manageHabitList"></div></div><div class="dialog-footer"><button class="btn" data-close-sage="quickHabitDialog" type="button">Cancel</button><button class="btn primary" type="submit">Add habit</button></div></form></dialog><dialog aria-labelledby="searchTitle" class="workspace-search-dialog" id="workspaceSearch"><div class="dialog-header"><h2 id="searchTitle">Find something in your workspace.</h2><button aria-label="Close search" class="icon-btn" data-close-sage="workspaceSearch" type="button"><span data-icon="x"></span></button></div><div class="dialog-body"><label class="search-field"><span data-icon="search"></span><input aria-label="Search plans, notes, and captured ideas" id="workspaceSearchInput" maxlength="200" placeholder="Search plans, notes, captured ideas…" type="search"/></label><div aria-live="polite" class="search-results" id="workspaceSearchResults"></div></div></dialog>
+<dialog aria-labelledby="minimalGoalTitle" aria-describedby="minimalGoalBlock" id="minimalGoalDialog">
+  <div class="modal-head">
+    <h2 id="minimalGoalTitle">What are you working towards?</h2>
+    <button aria-label="Close goal picker" type="button" class="icon-btn" id="minimalGoalClose"><span data-icon="x"></span></button>
+  </div>
+  <div class="modal-body">
+    <p id="minimalGoalBlock"></p>
+    <div id="minimalGoalChoices" role="group" aria-label="Choose one main goal"></div>
+    <button type="button" class="direction-option direction-other" id="minimalGoalOther" aria-controls="minimalGoalForm" aria-expanded="false"><span data-icon="plus"></span>Something else</button>
+    <form id="minimalGoalForm" hidden>
+      <label for="minimalGoalInput">New goal</label>
+      <input id="minimalGoalInput" type="text" maxlength="300" required autocomplete="off" placeholder="e.g. Draft the introduction"/>
+      <button class="btn primary" type="submit">Add to goals &amp; select</button>
+    </form>
+    <p id="minimalGoalError" role="alert" hidden></p>
+    <button class="btn" type="button" id="minimalGoalRecovery" hidden>Review local saving</button>
+    <div class="direction-actions">
+      <button type="button" class="text-btn" id="minimalGoalClear" hidden>Clear selection</button>
+      <button class="btn" id="minimalGoalCancel" type="button">Cancel</button>
+    </div>
+  </div>
+</dialog>
+<dialog aria-labelledby="minimalInfoTitle" id="minimalInfoDialog"><div class="modal-head"><h2 id="minimalInfoTitle">Time is the measure.</h2><button aria-label="Close time explanation" class="icon-btn" id="minimalInfoClose"><span data-icon="x"></span></button></div><div class="modal-body"><dl class="time-definition"><dt>Show-up time</dt><dd>Recorded focused work + tiny-action timer time. Manually logged focus is included. Breaks and admin are excluded.</dd><dt>Focus hours</dt><dd>Writing, analysis, reading, and planning time, expressed in hours. Tiny-action time is excluded here so it is not counted twice.</dd><dt>Time completed</dt><dd>Show-up time ÷ your day’s time guide. The guide follows planned focus time unless you choose a fixed duration. Adding focus blocks increases a plan-linked guide.</dd><dt>Today’s direction</dt><dd>Choose the main goal for this focus block. Confirm what you worked on when it ends. Marking a block complete never invents minutes.</dd></dl><div class="minimal-dialog-actions"><button class="btn" id="minimalInfoLog">Log time</button><button class="btn primary" id="minimalInfoGuide">Edit time guide</button></div></div></dialog><div aria-atomic="true" aria-live="polite" class="sound-sr-only" id="sessionEndLive" role="status"></div>
 <dialog aria-labelledby="cloudTitle" id="cloudDialog"><div class="modal-head"><h2 id="cloudTitle">Local saving &amp; recovery</h2><button aria-label="Close cloud status" class="icon-btn" id="cloudClose">×</button></div><div class="modal-body"><p id="cloudDetails" role="status"></p><div class="cloud-dialog-actions"><button class="btn" id="cloudRetry">Review / save locally</button><button class="btn" id="cloudDownload">Export this device’s copy</button><button class="btn" hidden="" id="cloudRecovery">Export other-tab copy</button></div><div hidden="" id="cloudConflictActions"><p class="form-note">Download a copy before replacing either version. Local saving is paused until you choose.</p><button class="btn primary" id="cloudUseServer">Export this tab &amp; use saved version</button><button class="btn" id="cloudUseLocal">Replace saved version with this tab</button></div><p class="form-note">A timer measures elapsed time, not verified attention. Pause before leaving. Your workspace is stored locally. Export backups regularly; clearing browser/site data can remove it.</p></div></dialog><script id="thesisday-bootstrap" type="application/json">{"local": true, "user": {"id": "local", "name": "", "email": ""}, "workspace": {"data": null, "revision": 0}, "csrf": ""}</script><script>
 /* Local-only adapter: no auth calls, cookies, analytics, or external requests. */
 (function(){
@@ -1527,6 +1613,11 @@ function normalizeCompletionFeedback(raw,b){
  return out;
 }
 function goalId(value){return typeof value==='string'&&/^[-\w]{1,100}$/.test(value);}
+// A direction is a snapshot for this countdown. Only a confirmed allocation earns time.
+function goalSnapshot(goal){
+ const text=cleanText(goal?.text,300).trim();
+ return goalId(goal?.id)&&text?{id:goal.id,text}:null;
+}
 function goalShares(goals,totalMs){
  const share=goals.length?totalMs/goals.length:0;let allocated=0;
  return goals.map((goal,index)=>{const ms=index===goals.length-1?Math.max(0,totalMs-allocated):share;allocated+=ms;return {id:goal.id,text:goal.text,ms};});
@@ -1544,7 +1635,10 @@ function normalizeGoalSessions(raw,now=Date.now()){
    if(ids.has(goal.id))continue;ids.add(goal.id);goals.push({id:goal.id,text});
   }
   if(!valid)continue;
-  seen.add(row.token);out.push({token:row.token,blockId:row.blockId,completedAt:row.completedAt,totalMs:row.totalMs,goals:goalShares(goals,row.totalMs)});
+  const session={token:row.token,blockId:row.blockId,completedAt:row.completedAt,totalMs:row.totalMs,goals:goalShares(goals,row.totalMs)};
+  const intended=goalSnapshot(row.intendedGoal);
+  if(intended)session.intendedGoal=intended;
+  seen.add(row.token);out.push(session);
  }
  return out;
 }
@@ -1571,7 +1665,10 @@ function goalFeedbackInfo(item){
  if(!marker||marker.token!==item.token||!day?.blocks.includes(item.block)||!FOCUS_TYPES.has(item.block.type))return {totalMs:0,selectedIds:[]};
  const saved=(day.goalSessions||[]).find(row=>row.token===item.token);
  const totalMs=typeof marker.goalDurationMs==='number'&&Number.isFinite(marker.goalDurationMs)&&marker.goalDurationMs>=0&&marker.goalDurationMs<=item.block.trackedMs?marker.goalDurationMs:0;
- return {totalMs:saved?.totalMs??(totalMs+confirmedWorkMs(item)),selectedIds:saved?saved.goals.map(goal=>goal.id):[]};
+ if(saved)return {totalMs:saved.totalMs,selectedIds:saved.goals.map(goal=>goal.id)};
+ const duration=totalMs+confirmedWorkMs(item),planned=item.block.intendedGoal?.id;
+ const suggest=duration>0&&planned&&day.priorities.some(g=>g.id===planned);
+ return {totalMs:duration,selectedIds:suggest?[planned]:[]};
 }
 function buildGoalSession(item,goalIds){
  const day=state.days[item?.date],block=day?.blocks.find(b=>b.id===item?.block?.id),marker=block?.completionFeedback;
@@ -1587,10 +1684,36 @@ function buildGoalSession(item,goalIds){
  if(goals.some(goal=>!goal))throw Error('A selected goal is no longer on this day’s list. Review your selection.');
  const {totalMs}=goalFeedbackInfo(item);
  if(totalMs>1e12)throw Error('This work block has too much recorded time to allocate.');
- return {token:item.token,blockId:block.id,completedAt:marker.completedAt,totalMs,goals:goalShares(goals,totalMs)};
+ const session={token:item.token,blockId:block.id,completedAt:marker.completedAt,totalMs,goals:goalShares(goals,totalMs)};
+ const intended=goalSnapshot(block.intendedGoal);
+ if(intended)session.intendedGoal=intended;
+ return session;
 }
-function commitGoalList(date,priorities,message,id){
+function commitGoalList(date,priorities,message,id,directionBlock=null){
  const owner=state,oldDay=state.days[date],nextDay={...(oldDay||freshDay(state,[])),priorities};
+ // A custom goal and the block that references it must survive or roll back together.
+ if(directionBlock){
+  const goal=priorities.find(g=>g.id===id);
+  if(!oldDay?.blocks.includes(directionBlock)||!FOCUS_TYPES.has(directionBlock.type)||directionBlock.done||
+     (runningFor(directionBlock,date)&&remaining(directionBlock,date)<=0)||(id!==null&&!goal)){
+   return {ok:false,message:'This block or goal has changed. Choose a goal again.'};
+  }
+  const nextBlock={...directionBlock};
+  if(goal)nextBlock.intendedGoal=goalSnapshot(goal);
+  else delete nextBlock.intendedGoal;
+  nextDay.blocks=oldDay.blocks.map(block=>block===directionBlock?nextBlock:block);
+ }else if(oldDay&&id){
+  // Follow Plan edits until work begins. Retain the original title once work has started.
+  const goal=priorities.find(g=>g.id===id);
+  nextDay.blocks=oldDay.blocks.map(block=>{
+   if(block.intendedGoal?.id!==id||block.done||runningFor(block,date)||
+      block.remainingMs!==block.minutes*60000||goal?.text===block.intendedGoal.text)return block;
+   const updated={...block};
+   if(goal)updated.intendedGoal=goalSnapshot(goal);
+   else delete updated.intendedGoal;
+   return updated;
+  });
+ }
  state.days[date]=nextDay;
  try{
   save();
@@ -1603,7 +1726,7 @@ function commitGoalList(date,priorities,message,id){
  }
  return {ok:false,message:'Your goal change was not saved. Review local saving, then try again.'};
 }
-function saveGoal(date,change){
+function saveGoal(date,change,directionBlock=null){
  const fail=message=>({ok:false,message});
  if(!validDate(date)||!change||typeof change!=='object'||Array.isArray(change))return fail('Choose a valid day and enter a goal.');
  if(ThesisCloud.locked||ThesisCloud.pending||saveBlocked)return fail('Review local saving before changing goals.');
@@ -1616,7 +1739,21 @@ function saveGoal(date,change){
  if(!editing&&goals.length>=50)return fail('This day already has 50 goals. Remove one before adding another.');
  const goal={id:old?.id||uid(),text,done:Object.hasOwn(change,'done')?change.done:old?.done||false};
  if(old&&old.text===goal.text&&old.done===goal.done)return {ok:true,message:'Goal is already saved.',id:goal.id};
- return commitGoalList(date,editing?goals.map(item=>item.id===goal.id?goal:item):[...goals,goal],editing?'Goal updated.':'Goal added.',goal.id);
+ return commitGoalList(date,editing?goals.map(item=>item.id===goal.id?goal:item):[...goals,goal],editing?'Goal updated.':'Goal added.',goal.id,directionBlock);
+}
+function chooseBlockGoal(date,block,{id,text}){
+ if(!block||!validDate(date)||!state.days[date]?.blocks.includes(block))return {ok:false,message:'Choose an available focus block.'};
+ if(ThesisCloud.locked||ThesisCloud.pending||saveBlocked)return {ok:false,message:'Review local saving before changing goals.'};
+ const goals=state.days[date]?.priorities||[];
+ if(text!==undefined){
+  const name=cleanText(text,300).trim();
+  if(!name)return {ok:false,message:'Enter a goal first.'};
+  const key=name.normalize().toLowerCase();
+  const match=goals.find(g=>g.text.trim().normalize().toLowerCase()===key);
+  if(!match)return saveGoal(date,{text:name},block);
+  id=match.id;
+ }
+ return commitGoalList(date,goals,'Direction saved.',id,block);
 }
 function removeGoal(date,id){
  if(!validDate(date)||!goalId(id))return {ok:false,message:'Choose a valid goal.'};
@@ -1668,7 +1805,10 @@ function normalizeState(raw){
  for(const key of dayKeys){
   if(!validDate(key))continue;const d=raw.days[key];if(!d||typeof d!=='object'||!Array.isArray(d.blocks)||d.blocks.length>MetronCore.MAX_BLOCKS)throw new Error('Invalid daily plan in backup.');
   const ids=new Set();
-  function normalizeBlock(b){const s=spec(b);let id=cleanText(b.id,100);if(!/^[\w-]+$/.test(id)||ids.has(id))id=uid();ids.add(id);const done=b.done===true,block={...s,id,activityId:typeof b.activityId==='string'&&/^[\w-]{1,100}$/.test(b.activityId)?b.activityId:null,startMinute:normalizedMinute(b.startMinute),lockedSlot:normalizeLockedSlot(b.lockedSlot),remainingMs:done?0:finiteNumber(b.remainingMs,0,s.minutes*60000,s.minutes*60000),workExtraMs:Math.round(finiteNumber(b.workExtraMs,0,2000*86400000,0)),breakExtraMs:Math.round(finiteNumber(b.breakExtraMs,0,2000*86400000,0)),breakBeforeMs:Math.round(finiteNumber(b.breakBeforeMs,0,2000*86400000,0)),trackedMs:finiteNumber(b.trackedMs,0,1e12,0),actualStartedAt:finiteNumber(b.actualStartedAt,0,1e15,0),actualStoppedAt:finiteNumber(b.actualStoppedAt,0,1e15,0),done,completedAt:typeof b.completedAt==='number'&&Number.isFinite(b.completedAt)?b.completedAt:null};block.activityRunId=MetronActivityCore.idOK(b.activityRunId)?b.activityRunId:null;block.goalRunStartMs=normalizeGoalRunStart(b.goalRunStartMs,block);block.completionFeedback=normalizeCompletionFeedback(b.completionFeedback,block);block.feedbackRun=normalizeFeedbackRun(b.feedbackRun,block);return block;}
+  function normalizeBlock(b){const s=spec(b);let id=cleanText(b.id,100);if(!/^[\w-]+$/.test(id)||ids.has(id))id=uid();ids.add(id);const done=b.done===true,block={...s,id,activityId:typeof b.activityId==='string'&&/^[\w-]{1,100}$/.test(b.activityId)?b.activityId:null,startMinute:normalizedMinute(b.startMinute),lockedSlot:normalizeLockedSlot(b.lockedSlot),remainingMs:done?0:finiteNumber(b.remainingMs,0,s.minutes*60000,s.minutes*60000),workExtraMs:Math.round(finiteNumber(b.workExtraMs,0,2000*86400000,0)),breakExtraMs:Math.round(finiteNumber(b.breakExtraMs,0,2000*86400000,0)),breakBeforeMs:Math.round(finiteNumber(b.breakBeforeMs,0,2000*86400000,0)),trackedMs:finiteNumber(b.trackedMs,0,1e12,0),actualStartedAt:finiteNumber(b.actualStartedAt,0,1e15,0),actualStoppedAt:finiteNumber(b.actualStoppedAt,0,1e15,0),done,completedAt:typeof b.completedAt==='number'&&Number.isFinite(b.completedAt)?b.completedAt:null};block.activityRunId=MetronActivityCore.idOK(b.activityRunId)?b.activityRunId:null;block.goalRunStartMs=normalizeGoalRunStart(b.goalRunStartMs,block);
+   const intended=goalSnapshot(b.intendedGoal);
+   if(intended&&FOCUS_TYPES.has(block.type))block.intendedGoal=intended;
+   block.completionFeedback=normalizeCompletionFeedback(b.completionFeedback,block);block.feedbackRun=normalizeFeedbackRun(b.feedbackRun,block);return block;}
   const blocks=d.blocks.map(normalizeBlock);
   const replannedBlocks=[];
   if(Array.isArray(d.replannedBlocks)){
@@ -2605,8 +2745,8 @@ function toggleTimer(){
  }else b.feedbackRun=null;
  state.timer={date:currentDate,blockId:b.id,startedAt:now,deadline:now+b.remainingMs};startActivitySegment(state,now);armSessionAudio();save();renderBlocks();renderTimer();renderStats();
 }
-function completeBlock(id){const b=getDay().blocks.find(x=>x.id===id);if(!b||!guardBlockFeedback())return;freezeWorkedSchedule(getDay());freezeBlockSlot(b);const wasDone=b.done;if(runningFor(b))pauseTimer(true);if(wasDone){b.done=false;b.completedAt=null;b.completionFeedback=null;b.feedbackRun=null;b.activityRunId=null;b.goalRunStartMs=b.trackedMs;b.remainingMs=b.minutes*60000;toast('Block reopened. The countdown is reset; logged time is kept.');}else{finishBlock(state,b);toast(b.type==='break'?'Break completed.':`Completed: ${b.title}`);}save();renderBlocks();renderTimer();renderStats();}
-async function restartBlock(){const b=getSelected(),workspace=state,day=currentDate;if(!b||!guardBlockFeedback()||!guardBreakFlow())return;const ok=await confirmAction('Restart this block?',`The countdown will return to ${b.minutes} minutes. Previously logged time is kept. The block will be marked unfinished.`,'Restart');if(!ok||state!==workspace||day!==currentDate||!guardBlockFeedback()||!guardBreakFlow())return;if(runningFor(b))pauseTimer(true);if(!guardBlockFeedback()||!guardBreakFlow())return;b.done=false;b.completedAt=null;b.completionFeedback=null;b.feedbackRun=null;b.activityRunId=null;b.goalRunStartMs=b.trackedMs;b.remainingMs=b.minutes*60000;save();renderBlocks();renderTimer();renderStats();toast('Countdown restarted. Logged time retained.');}
+function completeBlock(id){const b=getDay().blocks.find(x=>x.id===id);if(!b||!guardBlockFeedback())return;freezeWorkedSchedule(getDay());freezeBlockSlot(b);const wasDone=b.done;if(runningFor(b))pauseTimer(true);if(wasDone){b.done=false;b.completedAt=null;b.completionFeedback=null;b.feedbackRun=null;b.activityRunId=null;delete b.intendedGoal;b.goalRunStartMs=b.trackedMs;b.remainingMs=b.minutes*60000;toast('Block reopened. The countdown is reset; logged time is kept.');}else{finishBlock(state,b);toast(b.type==='break'?'Break completed.':`Completed: ${b.title}`);}save();renderBlocks();renderTimer();renderStats();}
+async function restartBlock(){const b=getSelected(),workspace=state,day=currentDate;if(!b||!guardBlockFeedback()||!guardBreakFlow())return;const ok=await confirmAction('Restart this block?',`The countdown will return to ${b.minutes} minutes. Previously logged time is kept. The block will be marked unfinished.`,'Restart');if(!ok||state!==workspace||day!==currentDate||!guardBlockFeedback()||!guardBreakFlow())return;if(runningFor(b))pauseTimer(true);if(!guardBlockFeedback()||!guardBreakFlow())return;b.done=false;b.completedAt=null;b.completionFeedback=null;b.feedbackRun=null;b.activityRunId=null;delete b.intendedGoal;b.goalRunStartMs=b.trackedMs;b.remainingMs=b.minutes*60000;save();renderBlocks();renderTimer();renderStats();toast('Countdown restarted. Logged time retained.');}
 function openBlock(id=null){
  if(!guardBlockFeedback())return;
  const grouped=id&&getDay().blocks.find(b=>b.id===id);if(grouped?.activityId&&window.Metron){window.Metron.openActivity(grouped.activityId);return;}
@@ -2655,6 +2795,7 @@ function saveBlock(event){
    if(used>0&&b.remainingMs===0){finishBlock(state,b);if(b.lockedSlot)b.lockedSlot.end=b.lockedSlot.start+minutes;}
   }
   Object.assign(b,{title,minutes:b.done&&$('blockMinutes').disabled?b.minutes:minutes,type:worked?b.type:type,output,entryAction});
+  if(!FOCUS_TYPES.has(b.type))delete b.intendedGoal;
   if(pendingMove&&canReorderBlock(index,index+pendingMove))reorderWithAnchors(d,index,index+pendingMove);
   if(!worked)b.startMinute=choice.anchor;
  }else{
@@ -3585,15 +3726,9 @@ const MINIMAL_VIEWS=[
  ['weekly','weeklyTab','weeklyView','Progress'],
  ['notes','handoverShortcut','notesView','Notes']
 ];
-let minimalPlanSignature='',minimalGoalContext=null;
+let minimalPlanSignature='';
 function minimalGlyph(type){return ({writing:'edit',analysis:'code',reading:'book',planning:'compass',admin:'note',break:'coffee'})[type]||'clock';}
 function minimalSetText(id,value){const node=$(id);if(node&&node.textContent!==String(value))node.textContent=String(value);}
-function renderMinimalGoal(){
- const text=getDay().deliverable.trim();
- minimalSetText('minimalGoalText',text||'What are you working towards?');
- $('minimalGoal').classList.toggle('empty',!text);
- $('minimalGoal').title=text||'An optional direction. Start working without setting a goal.';
-}
 function renderMinimalPlan(){
  if(!$('minimalPlan'))return;
  const d=getDay(),h=getHabit(),slots=scheduleSlots(d),checked=hasCheckIn(currentDate);
@@ -3623,6 +3758,7 @@ function renderMinimalPlan(){
 }
 function renderMinimalTimerState(){
  if(!$('minimalToggle'))return;
+ window.MetronGoals?.renderDirection();
  const b=getSelected(),running=runningFor(b),next=b?.done?nextUnfinished():null,past=currentDate!==dateKey();
  const label=!b?'Add a block':b.done?(next?(past?'Select next':next.type==='break'?'Next break':'Next focus'):'Add time'):running?'Pause':b.remainingMs<b.minutes*60000?'Resume':b.type==='break'?'Start break':b.type==='admin'?'Start block':'Start focus';
  const glyph=!b||b.done&&!next?'plus':running?'pause':b?.done?'chevron-right':'play';
@@ -3670,12 +3806,7 @@ function updateMinimalTime(){
  // Editing dates at midnight must also disable an unstarted/paused timer immediately.
  if(b&&!b.done)$('minimalToggle').disabled=currentDate!==dateKey()&&!runningFor(b);
 }
-function renderMinimalHome(){renderMinimalGoal();renderMinimalPlan();renderMinimalTimerState();window.Metron?.refresh();window.MetronAI?.changed();}
-function openMinimalGoal(){
- minimalGoalContext={state,date:currentDate};
- $('minimalGoalInput').value=getDay().deliverable;
- $('minimalGoalDialog').showModal();$('minimalGoalInput').focus();
-}
+function renderMinimalHome(){renderMinimalPlan();renderMinimalTimerState();window.Metron?.refresh();window.MetronAI?.changed();}
 function bindMinimalHome(){
  $('minimalAdd').addEventListener('click',()=>openBlock());
  $('minimalLibrary').addEventListener('click',openLibrary);
@@ -3695,21 +3826,11 @@ function bindMinimalHome(){
  $('minimalTimeInfo').addEventListener('click',()=>$('minimalInfoDialog').showModal());
  $('minimalInfoLog').addEventListener('click',()=>{$('minimalInfoDialog').close();openTimeLog();});
  $('minimalInfoGuide').addEventListener('click',()=>{$('minimalInfoDialog').close();openTimeGuide();});
- $('minimalGoal').addEventListener('click',openMinimalGoal);
- $('minimalGoalForm').addEventListener('submit',event=>{
-  event.preventDefault();
-  if(!minimalGoalContext||minimalGoalContext.state!==state||minimalGoalContext.date!==currentDate){$('minimalGoalDialog').close();toast('The workspace changed. Open the goal again.');return;}
-  const d=getDay(),text=$('minimalGoalInput').value.trim().slice(0,600);
-  if(text!==d.deliverable)d.deliverableDone=false;
-  d.deliverable=text;save();$('minimalGoalDialog').close();renderDaily();
- });
- for(const id of ['minimalGoalCancel','minimalGoalClose'])$(id).addEventListener('click',()=>$('minimalGoalDialog').close());
  $('minimalInfoClose').addEventListener('click',()=>$('minimalInfoDialog').close());
  for(const id of ['minimalGoalDialog','minimalInfoDialog'])$(id).addEventListener('click',event=>{
   const dialog=$(id);if(event.target!==dialog)return;const r=dialog.getBoundingClientRect();
   if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)dialog.close();
  });
- $('deliverable').addEventListener('input',renderMinimalGoal);
  document.addEventListener('keydown',event=>{
   if(currentView!=='daily'||document.querySelector('dialog[open]')||document.body.classList.contains('sidebar-open'))return;
   if(event.code==='Space'&&!event.repeat&&!event.target.closest('button,input,textarea,select,summary,a,[contenteditable="true"]')){event.preventDefault();if(!$('minimalToggle').disabled)$('minimalToggle').click();}
@@ -4369,6 +4490,127 @@ ThesisCloud.attach({
     return drafts.get(date);
   };
 
+  // Plan can be showing a different date. Always follow the focus timer's day.
+  const goalDialog = $g('minimalGoalDialog'), quick = $g('minimalGoalQuick');
+  let picker = null, quickContext = null, quickKey = '';
+  function directionTarget() {
+    const block = getSelected();
+    if (block && !block.done && FOCUS_TYPES.has(block.type)) return block;
+    // During a break the user can already set up the next focus block.
+    const next = block && nextUnfinished();
+    return next && FOCUS_TYPES.has(next.type) ? next : null;
+  }
+
+  function directionButton(goal, selectedId) {
+    const chosen = goal.id === selectedId;
+    const mark = chosen ? icon('check') : '';
+    return `<button type="button" class="direction-option" data-direction-goal="${E(goal.id)}"
+      aria-pressed="${chosen}" title="${E(goal.text)}"><span>${E(goal.text)}</span>${goal.done ? '<small>Done</small>' : ''}${mark}</button>`;
+  }
+
+  function renderDirection() {
+    const block = directionTarget();
+    if (goalDialog.open && (picker?.owner !== state || picker.date !== currentDate || picker.block !== block)) goalDialog.close();
+    quickContext = block ? { owner: state, date: currentDate, block } : null;
+    $g('minimalDirection').hidden = !block;
+    if (!block) { quickKey = ''; return; }
+    const selected = block.intendedGoal;
+    const goals = getDay().priorities;
+    const next = block !== getSelected();
+    const label = next ? 'NEXT FOCUS' : currentDate === dateKey() ? 'TODAY’S DIRECTION' : 'BLOCK DIRECTION';
+    minimalSetText('minimalDirectionLabel', label);
+    const title = selected?.text || (next ? 'What will you work on next?' : 'What are you working towards?');
+    minimalSetText('minimalGoalText', title);
+    const button = $g('minimalGoal');
+    button.classList.toggle('empty', !selected);
+    button.title = (selected ? 'Change goal for ' : 'Choose a goal for ') + block.title;
+    button.setAttribute('aria-label', selected ? `Change main goal for ${block.title}. ${title}` : `Choose a main goal for ${block.title}`);
+    const key = JSON.stringify([currentDate, block.id, selected?.id, goals]);
+    if (key === quickKey) return;
+    quickKey = key;
+    quick.hidden = !!selected;
+    if (selected) { quick.replaceChildren(); return; }
+    // Keep the timer close even with a long checklist. All goals stay available in order.
+    const limit = 3;
+    quick.innerHTML = goals.slice(0, limit).map(goal => directionButton(goal)).join('')
+      + (goals.length > limit ? `<button type="button" class="direction-option direction-more" id="minimalGoalAll">All ${goals.length} goals</button>` : '')
+      + `<button type="button" class="direction-option direction-other" id="minimalGoalQuickOther">${icon('plus')}Something else</button>`;
+  }
+
+  function directionError(message = '') {
+    $g('minimalGoalError').textContent = message;
+    $g('minimalGoalError').hidden = !message;
+    $g('minimalGoalRecovery').hidden = !message || !(ThesisCloud.pending || saveBlocked || !storageOK);
+  }
+
+  function showCustomGoal() {
+    $g('minimalGoalForm').hidden = false;
+    $g('minimalGoalOther').hidden = true;
+    $g('minimalGoalOther').setAttribute('aria-expanded', 'true');
+    $g('minimalGoalInput').focus();
+  }
+
+  function openDirection(custom = false) {
+    const block = directionTarget();
+    if (!block || goalDialog.open) return;
+    picker = { owner: state, date: currentDate, block };
+    const goals = getDay().priorities;
+    $g('minimalGoalBlock').textContent = `Choose one main goal for “${block.title}”.`;
+    $g('minimalGoalChoices').innerHTML = goals.map(goal => directionButton(goal, block.intendedGoal?.id)).join('');
+    $g('minimalGoalClear').hidden = !block.intendedGoal;
+    $g('minimalGoalInput').value = '';
+    $g('minimalGoalForm').hidden = true;
+    $g('minimalGoalOther').hidden = false;
+    $g('minimalGoalOther').setAttribute('aria-expanded', 'false');
+    directionError();
+    goalDialog.showModal();
+    if (custom || !goals.length) showCustomGoal();
+    else ($g('minimalGoalChoices').querySelector('[aria-pressed=true]') || $g('minimalGoalChoices').firstElementChild).focus();
+  }
+
+  function setDirection(choice, context) {
+    const block = directionTarget();
+    if (!block || !context || context.owner !== state || context.date !== currentDate ||
+        context.block !== block || pendingBlockFeedback()) {
+      if (goalDialog.open) goalDialog.close();
+      renderDirection();
+      toast('This block changed. Choose the goal again.');
+      return;
+    }
+    const result = chooseBlockGoal(currentDate, block, choice);
+    if (!result.ok) {
+      if (!goalDialog.open) openDirection();
+      directionError(result.message);
+      return;
+    }
+    if (goalDialog.open) goalDialog.close();
+    renderDirection();
+    $g('minimalGoal').focus({ preventScroll: true });
+  }
+  $g('minimalGoal').addEventListener('click', () => openDirection());
+  quick.addEventListener('click', event => {
+    const button = event.target.closest('button');
+    if (!button) return;
+    if (button.dataset.directionGoal) {
+      setDirection({ id: button.dataset.directionGoal }, quickContext);
+    } else openDirection(button.id === 'minimalGoalQuickOther');
+  });
+  $g('minimalGoalChoices').addEventListener('click', event => {
+    const button = event.target.closest('[data-direction-goal]');
+    if (button) setDirection({ id: button.dataset.directionGoal }, picker);
+  });
+  $g('minimalGoalOther').addEventListener('click', showCustomGoal);
+  $g('minimalGoalClear').addEventListener('click', () => setDirection({ id: null }, picker));
+  $g('minimalGoalForm').addEventListener('submit', event => {
+    event.preventDefault();
+    setDirection({ text: $g('minimalGoalInput').value }, picker);
+  });
+  $g('minimalGoalRecovery').addEventListener('click', () => $g('cloudOpen')?.click());
+  for (const id of ['minimalGoalCancel', 'minimalGoalClose']) $g(id).addEventListener('click', () => goalDialog.close());
+  goalDialog.addEventListener('close', () => {
+    if (!goalDialog.open) { picker = null; $g('minimalGoalInput').value = ''; }
+  });
+
   function timeLabel(ms) {
     if (!(ms > 0)) return '0m';
     if (ms < 1000) return '<1s';
@@ -4526,6 +4768,7 @@ ThesisCloud.attach({
   }
 
   function render(force = false) {
+    renderDirection();
     const choices = goalChoices(selectedDate), draft = draftFor(selectedDate), removed = removedGoals(choices);
     if (reorder && !reorderCurrent(reorder, choices)) {
       const text = reorderFailure();
@@ -4764,7 +5007,7 @@ ThesisCloud.attach({
     if (document.hidden) cancelReorder();
     else changed();
   });
-  window.MetronGoals = { render, changed, hasDraft, selectDate, get selectedDate() { return selectedDate; } };
+  window.MetronGoals = { render, renderDirection, changed, hasDraft, selectDate, get selectedDate() { return selectedDate; } };
   render(true);
 })();
 
@@ -4981,6 +5224,8 @@ ThesisCloud.attach({
   let view = null, frame = 0, saving = false;
   const pending = () => pendingBlockFeedback();
   const same = (a, b) => !!a && !!b && a.date === b.date && a.block.id === b.block.id && a.token === b.token;
+  const matchesReturn = (item, info) => !!item && !!info && item.date === info.date &&
+    item.block.id === info.blockId && item.token === info.completionToken;
 
   function existingNote(item) {
     const old = state.assistant?.feedback?.find(r => r.date === item.date && r.scope === 'interval' && r.targetId === item.block.id);
@@ -5026,7 +5271,7 @@ ThesisCloud.attach({
     if (!view || view.owner !== state) return false;
     captureNote();
     captureGoals();
-    return (view.noteOpen && view.noteDraft !== view.noteBaseline) || !sameGoals(view.goalDraft, view.goalBaseline);
+    return !!view.ratingDraft || (view.noteOpen && view.noteDraft !== view.noteBaseline) || !sameGoals(view.goalDraft, view.goalBaseline);
   }
 
   function close() {
@@ -5039,21 +5284,23 @@ ThesisCloud.attach({
     const note = existingNote(item);
     const goals = goalChoices(item.date), goalInfo = goalFeedbackInfo(item);
     const selected = goalInfo.selectedIds.filter(id => goals.some(goal => goal.id === id));
+    const withGoals = goals.length > 0 && goalInfo.totalMs > 0;
     view = { owner: state, ...item, noteOpen: false, noteBaseline: note, noteDraft: note,
       goals, goalTotalMs: goalInfo.totalMs, goalBaseline: [...selected], goalDraft: [...selected] };
     dialog.innerHTML = `<div class="completion-feedback-shell">
       <span class="completion-feedback-eyebrow">${icon('check-badge')} BLOCK COMPLETE</span>
-      <h2 id="completionFeedbackTitle" tabindex="-1">How did it feel?</h2>
+      <h2 id="completionFeedbackTitle" tabindex="-1">${withGoals ? 'What did you work on?' : 'How did it feel?'}</h2>
       <p class="completion-feedback-block">${escapeHtml(item.block.title)}</p>
       <p class="completion-feedback-date">${escapeHtml(prettyDate(item.date, { weekday: 'short', day: 'numeric', month: 'short' }))}</p>
-      <p id="completionFeedbackHint">${goals.length && goalInfo.totalMs > 0 ? 'Select what you worked on, then choose how it felt to save.' : 'Choose one answer to continue.'}</p>
+      ${item.block.intendedGoal ? `<p id="completionFeedbackPlanned"><strong>Planned</strong> ${escapeHtml(item.block.intendedGoal.text)}${goals.some(goal => goal.id === item.block.intendedGoal.id) ? '' : ' · Removed from Goals'}</p>` : ''}
+      <p id="completionFeedbackHint">${withGoals ? 'Check your goals, then rate the block to save.' : 'Choose one answer to continue.'}</p>
       <fieldset id="completionFeedbackGoals" class="completion-feedback-goals" aria-describedby="completionFeedbackGoalSummary completionFeedbackGoalHint">
-        <legend>What did you work on? <span>Optional</span></legend>
+        <legend>Goals <span>Optional</span></legend>
         <div id="completionFeedbackGoalList" class="completion-feedback-goal-list">
           ${goals.map(goal => `<label class="completion-feedback-goal"><input type="checkbox" data-completion-goal="${escapeHtml(goal.id)}" ${selected.includes(goal.id) ? 'checked' : ''} ${goalInfo.totalMs > 0 ? '' : 'disabled'}/><span class="completion-feedback-goal-text">${escapeHtml(goal.text)}${goal.done ? '<small>Completed</small>' : ''}</span></label>`).join('')}
         </div>
         <p id="completionFeedbackGoalSummary" class="completion-feedback-goal-summary" aria-live="polite" aria-atomic="true"></p>
-        <p id="completionFeedbackGoalHint" class="completion-feedback-goal-hint" ${goals.length && goalInfo.totalMs > 0 ? '' : 'hidden'}>Time is shared equally between selected goals. Tick goals off in Plan when they are finished.</p>
+        <p id="completionFeedbackGoalHint" class="completion-feedback-goal-hint" ${goals.length && goalInfo.totalMs > 0 ? '' : 'hidden'}>Only the goals you select here receive time. Mark them complete in Plan.</p>
       </fieldset>
       <details id="completionActivity" class="activity-completion" hidden><summary>Activity during this block</summary><div id="completionActivityReport"></div></details>
       <div id="completionFeedbackNotePanel" class="completion-feedback-note-panel" hidden>
@@ -5061,7 +5308,10 @@ ThesisCloud.attach({
         <textarea id="completionFeedbackNote" maxlength="${FEEDBACK_NOTE_LIMIT}" rows="3" aria-describedby="completionFeedbackNoteHint" placeholder="Anything else you would like to remember."></textarea>
         <p id="completionFeedbackNoteHint">Saved on this device; not analysed yet. Choose an answer below to save your note.</p>
       </div>
-      <div class="completion-feedback-choices" aria-label="How this work block felt">
+      <section id="completionReturn" aria-labelledby="focusReturnTitle" hidden></section>
+      <p id="completionRatingStatus" role="status" hidden></p>
+      ${withGoals ? '<h3 class="completion-rating-heading">How did it feel?</h3>' : ''}
+      <div class="completion-feedback-choices" role="group" aria-label="How this work block felt">
         ${[[1, 'Great'], [0, 'OK'], [-1, 'Not good']].map(([value, label]) => `<button type="button" data-completion-rating="${value}" class="completion-feedback-choice"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/>${faces[value]}</svg><span>${label}</span></button>`).join('')}
       </div>
       <button type="button" id="completionFeedbackOther" class="completion-feedback-other" aria-expanded="false" aria-controls="completionFeedbackNotePanel">Other / add a note…</button>
@@ -5086,20 +5336,20 @@ ThesisCloud.attach({
 
   function openPending() {
     if (ThesisCloud.locked) { close(); return false; }
-    // A missed-break choice comes before this rating. Keep both drafts and
-    // their owner so suspending the dialog does not discard the user's work.
-    if (focusReturnInfo()?.needsPrompt) {
+    const item = pending(), info = focusReturnInfo();
+    // A recovered return may belong to another block. Never combine those
+    // answers, or let a stale return overwrite this check-in's drafts.
+    if (info?.needsPrompt && !matchesReturn(item, info)) {
       captureNote();
       captureGoals();
       if (dialog.open) dialog.close();
       return false;
     }
-    const item = pending();
     if (!item) { close(); return false; }
     if (!view || view.owner !== state || !same(view, item)) render(item);
     else {
-      // Confirmed work after the bell can extend this same completion while
-      // its dialog is suspended. Refresh the allocation, preserving both drafts.
+      // Confirmed work after the bell extends this same completion.
+      // Refresh the allocation without resetting user choices.
       const info = goalFeedbackInfo(item);
       if (view.goalTotalMs !== info.totalMs) {
         captureNote(); captureGoals();
@@ -5107,7 +5357,7 @@ ThesisCloud.attach({
         view.goalTotalMs = info.totalMs;
         dialog.querySelectorAll('[data-completion-goal]').forEach(input => { input.disabled = !(info.totalMs > 0); });
         $('completionFeedbackHint').textContent = view.goals.length && info.totalMs > 0
-          ? 'Select what you worked on, then choose how it felt to save.' : 'Choose one answer to continue.';
+          ? 'Check your goals, then rate the block to save.' : 'Choose one answer to continue.';
         $('completionFeedbackGoalHint').hidden = !(view.goals.length && info.totalMs > 0);
         goalSummary();
       }
@@ -5118,9 +5368,33 @@ ThesisCloud.attach({
       // Start before the optional checklist. A focused rating could submit on
       // Enter before keyboard users have reached their goals, or scroll past it.
       $('completionFeedbackTitle')?.focus({ preventScroll: true });
+      // Keep the intended goal in view even when it is far down the checklist.
+      const list = $('completionFeedbackGoalList');
+      const chosen = list.querySelector('[data-completion-goal]:checked')?.closest('label');
+      if (chosen && list.scrollHeight > list.clientHeight) {
+        const offset = chosen.getBoundingClientRect().top - list.getBoundingClientRect().top;
+        if (offset + chosen.offsetHeight > list.clientHeight) list.scrollTop += offset;
+      }
       dialog.scrollTop = 0;
     }
     return true;
+  }
+
+  function returnSlot(info) {
+    if (!matchesReturn(pending(), info) || !openPending() || !dialog.open) return null;
+    return $('completionReturn');
+  }
+
+  function returnResolved(info) {
+    if (!view || view.owner !== state || !same(view, pending()) || !matchesReturn(view, info)) return;
+    // The accounting step may replace the day and increase the total duration.
+    // Refresh it before building the session, keeping notes and goal choices.
+    openPending();
+    if (view.ratingDraft?.token === info.token) {
+      const { rating } = view.ratingDraft;
+      $('completionRatingStatus').hidden = true;
+      answer(rating);
+    } else $('completionFeedbackTitle').focus({ preventScroll: true });
   }
 
   function changed() {
@@ -5156,6 +5430,20 @@ ThesisCloud.attach({
     if (saving || ![-1, 0, 1].includes(rating)) return;
     const item = pending();
     if (!view || view.owner !== state || !same(view, item)) { openPending(); return; }
+    const info = focusReturnInfo();
+    if (info?.needsPrompt) {
+      if (!matchesReturn(view, info)) { openPending(); return; }
+      view.ratingDraft = { token: info.token, rating };
+      for (const button of dialog.querySelectorAll('[data-completion-rating]')) {
+        const selected = Number(button.dataset.completionRating) === rating;
+        button.setAttribute('aria-pressed', String(selected));
+        if (selected) $('completionRatingStatus').textContent =
+          `${button.textContent.trim()} selected. Choose how to count the extra time to save.`;
+      }
+      $('completionRatingStatus').hidden = false;
+      $('focusReturnTitle').focus();
+      return;
+    }
     if (ThesisCloud.locked || ThesisCloud.pending || saveBlocked) {
       error('Your answer could not be saved yet. Review local saving, then choose your answer again.');
       return;
@@ -5230,7 +5518,7 @@ ThesisCloud.attach({
   document.addEventListener('visibilitychange', () => { if (!document.hidden) openPending(); });
   window.addEventListener('focus', changed);
   $('cloudDialog')?.addEventListener('close', changed);
-  window.MetronCompletionFeedback = { openPending, changed, hasDraft, lock: close };
+  window.MetronCompletionFeedback = { openPending, changed, hasDraft, returnSlot, returnResolved, lock: close };
   openPending();
 })();
 
@@ -5528,7 +5816,7 @@ ThesisCloud.attach({
   dialog.setAttribute('closedby', 'none');
   dialog.innerHTML = `<div class="break-flow-shell">
     <span class="break-flow-eyebrow">${icon('clock')} BACK TO YOUR DAY</span>
-    <h2 id="focusReturnTitle"></h2>
+    <h2 id="focusReturnTitle" tabindex="-1"></h2>
     <p id="focusReturnHint" class="break-flow-hint"></p>
     <div class="focus-return-timing" aria-label="Elapsed and planned break time">
       <div><span>Since the focus bell</span><strong id="focusReturnElapsed"></strong></div>
@@ -5545,6 +5833,8 @@ ThesisCloud.attach({
     <button type="button" id="focusReturnRecovery" class="break-recovery" hidden>Review local saving</button>
   </div>`;
   document.body.append(dialog);
+  const panel = dialog.firstElementChild;
+  const feedback = window.MetronCompletionFeedback;
   const byId = id => document.getElementById(id);
   let view = null, frame = 0, busy = false, resumeAttempt = null, swallowedKey = null;
   const storageTrouble = () => !!(ThesisCloud.locked || ThesisCloud.pending || saveBlocked || !storageOK);
@@ -5557,13 +5847,24 @@ ThesisCloud.attach({
     byId(id).querySelector('strong').textContent = title;
     byId(id).querySelector('span').textContent = hint;
   }
-  function hide() { if (dialog.open) dialog.close(); }
+  // Keep one set of controls and listeners. An already-answered or unrelated
+  // completion still needs the standalone recovery dialog.
+  function mount(slot) {
+    const host = slot || dialog;
+    if (panel.parentElement === host) return;
+    if (panel.parentElement !== dialog) panel.parentElement.hidden = true;
+    if (slot) slot.hidden = false;
+    host.append(panel);
+  }
+  function hide() { if (dialog.open) dialog.close(); mount(null); }
   function setError(message = '') {
     byId('focusReturnError').textContent = message;
     byId('focusReturnError').hidden = !message;
     byId('focusReturnRecovery').hidden = !storageTrouble();
   }
-  function paint(info, resuming = false) {
+  function paint(info, resuming = false, slot = null) {
+    if (slot && dialog.open) dialog.close();
+    mount(slot);
     const sameView = view?.owner === state && view.token === info.token && view.phase === info.phase;
     if (!sameView) { view = {owner: state, token: info.token, phase: info.phase}; setError(); }
     const hasRest = !!info.breakId && info.plannedMs > 0;
@@ -5591,18 +5892,24 @@ ThesisCloud.attach({
     byId('focusReturnWork').disabled = info.stale;
     byId('focusReturnNote').textContent = resuming ? 'The elapsed time has already been recorded once.'
       : !sameDay ? 'This belongs to an earlier day. Your current day’s timer will stay stopped.'
-      : pendingBlockFeedback() ? 'Your usual work check-in comes next. Time spent answering is not counted. Choosing work keeps the next timer stopped.'
+      : slot ? 'Count this time once. Only a break choice can start the next timer after feedback.'
       : 'Time spent answering is not counted. Choosing work keeps the next timer stopped.';
     if (info.stale && !resuming) setError('Your plan changed. Choose “Don’t count this time” and review the current plan.');
-    if (!dialog.open) { dialog.showModal(); (info.stale && !resuming ? byId('focusReturnIgnore') : byId('focusReturnCredit')).focus(); }
+    if (!slot && !dialog.open) { dialog.showModal(); (info.stale && !resuming ? byId('focusReturnIgnore') : byId('focusReturnCredit')).focus(); }
   }
 
   function openPending() {
     if (ThesisCloud.locked || byId('cloudDialog')?.open) { hide(); return false; }
     const info = focusReturnInfo();
+    // Let the user see the late-time options before interacting. This is
+    // display only; the first click or key still freezes the actual interval.
+    const preview = info?.phase === 'awaiting' && !info.returnedAt && info.elapsedMs > 60000;
+    if (info?.needsPrompt || preview) {
+      const slot = feedback?.returnSlot(info);
+      if (slot) { paint(info, false, slot); return true; }
+    }
     if (info?.needsPrompt) {
-      // Suspension preserves any existing completion note rather than discarding it.
-      window.MetronCompletionFeedback?.openPending();
+      feedback?.openPending();
       paint(info);
       return true;
     }
@@ -5640,6 +5947,7 @@ ThesisCloud.attach({
     if (!result.ok) { setError(result.message || 'This change could not be saved. Please try again.'); return; }
     hide(); view = null; resumeAttempt = null;
     if (result.message) toast(result.message);
+    if (info.needsPrompt) feedback?.returnResolved(info);
     openPending();
   }
 
@@ -5653,13 +5961,18 @@ ThesisCloud.attach({
     if (state.timer && state.timer.deadline <= Date.now()) tick();
     const pending = focusReturnInfo();
     if (!pending || pending.phase === 'resume') return;
-    if (pending.needsPrompt && dialog.open && dialog.contains(event.target)) return;
+    const inFeedback = () => byId('completionFeedbackDialog')?.open &&
+      byId('completionFeedbackDialog').contains(event.target) && panel.parentElement === byId('completionReturn');
+    if (pending.needsPrompt && ((dialog.open && dialog.contains(event.target)) || inFeedback())) return;
     const result = captureFocusReturn();
     if (result.needsPrompt) {
-      stop(event);
-      if (event.type === 'keydown') swallowedKey = event.code || event.key;
       openPending();
       if (!result.ok) setError(result.message);
+      // The gesture belongs to the existing check-in. Let checkbox activation,
+      // keyboard navigation and a first rating reach their original controls.
+      if (inFeedback()) return;
+      stop(event);
+      if (event.type === 'keydown') swallowedKey = event.code || event.key;
     } else if (!result.ok) {
       stop(event);
       toast(result.message || 'Review local saving before continuing.');

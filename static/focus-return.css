@@ -4,3 +4,18 @@
 .focus-return-choices:has(>[hidden]){grid-template-columns:1fr}.focus-return-choices .break-flow-choice{min-height:115px}.focus-return-dialog .break-flow-note{margin-top:11px}.focus-return-dialog button:disabled{opacity:.55;cursor:default}
 .focus-return-choices .focus-return-work{grid-column:1/-1;min-height:88px;background:#edf3f3;border-color:#c9dcda;color:#365d57}.focus-return-choices .focus-return-work:hover{background:#e5efee;border-color:#91b5aa}.focus-return-choices .focus-return-work>span{color:#607e76}
 @media(max-width:480px){.focus-return-timing{padding:14px 10px;gap:9px;margin-bottom:18px}.focus-return-timing strong{font-size:18px}.focus-return-choices .break-flow-choice strong{font-size:15px}.focus-return-choices .break-flow-choice>span{font-size:11px}.focus-return-choices .break-flow-choice{padding:15px 9px;min-height:120px}}
+/* A matching late return shares the check-in and keeps the checklist in place. */
+#completionReturn[hidden],#completionReturn [hidden]{display:none!important}
+#completionReturn .break-flow-shell{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:0 0 16px;padding:12px;border:1px solid #d5e0d2;border-radius:14px;background:#f7faf4}
+#completionReturn .break-flow-eyebrow,#completionReturn .focus-return-timing,#completionReturn .break-flow-hint{display:none}
+#completionReturn h2,#completionReturn .break-flow-note,#completionReturn .break-flow-error,#completionReturn .break-recovery{grid-column:1/-1;margin:0}
+#completionReturn h2{padding:1px 0 3px;color:#3d5442;font-size:14px;letter-spacing:normal;line-height:1.35;font-variant-numeric:tabular-nums}
+#completionReturn .focus-return-choices{display:contents}
+#completionReturn .break-flow-choice,#completionReturn .focus-return-ignore{grid-column:auto;min-height:48px;min-width:0;margin:0;padding:7px 5px;gap:2px;border-radius:9px;overflow-wrap:anywhere;line-height:1.35}
+#completionReturn .focus-return-choices:has(#focusReturnFull[hidden]) #focusReturnCredit{grid-column:1/-1}
+#completionReturn .break-flow-choice strong{font-size:13px}
+#completionReturn .break-flow-choice>span,#completionReturn .break-flow-note{font-size:11px;line-height:1.4;color:#566852}
+#completionReturn .focus-return-ignore{border:1px solid #d7dfd1;background:white;text-decoration:none;font-size:12px;font-weight:600}
+#completionReturn .focus-return-ignore:hover{background:#edf3e8}
+#completionReturn button:focus-visible{outline:3px solid #64865a;outline-offset:2px}
+#completionReturn button:disabled{opacity:.55;cursor:default}

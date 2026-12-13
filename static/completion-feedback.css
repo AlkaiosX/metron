@@ -31,3 +31,15 @@
 .completion-feedback-note-panel{margin:0 0 19px;text-align:left}.completion-feedback-note-panel[hidden]{display:none!important}.completion-feedback-note-panel label{display:block;margin-bottom:7px;font-size:13px;font-weight:650;color:#3d5442}.completion-feedback-note-panel textarea{display:block;box-sizing:border-box;width:100%;min-height:88px;max-height:200px;padding:11px 12px;border:1px solid #c5d4c2;border-radius:11px;background:#fff;color:#29382f;font:inherit;font-size:14px;line-height:1.5;resize:vertical}.completion-feedback-note-panel textarea:focus{outline:2px solid #6a8960;outline-offset:2px}.completion-feedback-note-panel p{margin:8px 0 0;color:#69736c;font-size:12px;line-height:1.5}
 @media(max-width:480px){.completion-feedback-shell{padding:29px 20px}.completion-feedback-choices{gap:8px}.completion-feedback-choice{min-height:112px;font-size:14px}.completion-feedback-dialog{border-radius:21px}.completion-feedback-date{margin-bottom:20px}}
 @media(prefers-reduced-motion:reduce){.completion-feedback-choice{transition:none}.completion-feedback-choice:hover{transform:none}}
+#completionFeedbackPlanned{margin:-10px 0 14px;color:#466044;font-size:13px;line-height:1.45;overflow-wrap:anywhere}
+#completionFeedbackPlanned strong{margin-right:5px;font-weight:700}
+#completionRatingStatus{margin:0 0 13px;color:#3d5442;font-size:13px;font-weight:600;line-height:1.45}
+.completion-feedback-choice[aria-pressed=true]{border-color:currentColor;box-shadow:inset 0 0 0 2px currentColor}
+.completion-rating-heading{font-size:16px;font-weight:650;line-height:1.35;color:#304735;margin:0 0 11px}
+.completion-feedback-shell:has(.completion-rating-heading,#completionReturn:not([hidden])){padding:24px}
+.completion-feedback-shell:has(.completion-rating-heading,#completionReturn:not([hidden])) #completionFeedbackTitle{margin:11px 0;font-size:clamp(22px,5vw,29px);text-wrap:balance}
+.completion-feedback-shell:has(.completion-rating-heading,#completionReturn:not([hidden])) .completion-feedback-date{margin-bottom:16px}
+.completion-feedback-shell:has(.completion-rating-heading,#completionReturn:not([hidden])) .completion-feedback-goals{margin-bottom:14px}
+.completion-feedback-shell:has(.completion-rating-heading,#completionReturn:not([hidden])) .completion-feedback-choice{min-height:76px;padding:10px 5px;font-size:14px;gap:7px}
+.completion-feedback-shell:has(.completion-rating-heading,#completionReturn:not([hidden])) .completion-feedback-choice svg{width:26px;height:26px}
+@media(max-width:480px){.completion-feedback-shell:has(.completion-rating-heading,#completionReturn:not([hidden])){padding:18px 14px}}

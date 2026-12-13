@@ -8,7 +8,11 @@
 
 **Plan** is your checklist for today or tomorrow. Write your own goals, edit them, and tick them off when finished. Planning tomorrow does not pause today's timer. Existing priorities are kept and now appear in this checklist. Work blocks and quick plans remain under **Focus schedule**.
 
-At the end of each focus block, select any goals you worked on before choosing **Great**, **OK**, or **Not good**. The block's recorded focus time is split equally between the selected goals: **25 minutes across two goals gives each 12 minutes 30 seconds**. Breaks and paused time are excluded; selecting a goal does not mark it complete. Leave the selection empty when the block was unrelated to your list. Each goal shows its accumulated recorded time.
+Before a focus block, pick one main goal under **Today’s direction**. Tap one of the first three goals, open the full list, or choose **Something else** to write a new goal. This also adds it to the day's checklist. Tap your selection to change or clear it. During a break you can choose a goal for the next focus block.
+
+At the end, confirm what you actually worked on. Your planned goal starts selected if it is still on the list and you recorded time. Change it, select several goals or clear the selection. **Great**, **OK** or **Not good** saves the check-in. If the bell rang over a minute ago, account for the extra time in this same form. Your first rating counts even if you choose how to record the extra time afterwards.
+
+Recorded focus is shared equally across your final selection. For example, 25 minutes across two goals gives each 12 minutes 30 seconds. Breaks and pauses are excluded. Completing goals remains a separate choice in Plan.
 
 Drag a goal by its handle to put the most important items first. The up/down arrow keys also move a focused handle. This order is saved separately for each day and used in the block feedback picker; completion checks and logged time remain attached to the same goals.
 
@@ -38,7 +42,7 @@ The redesign keeps the existing local workspace and time accounting. See [implem
 
 ## A quick check-in after work
 
-Every newly completed focus block opens **How did it feel?**, in Minimal and Full mode. Choose **Great**, **OK**, or **Not good** with one tap before starting another block. Countdown completion and manual **Done** both count. Breaks and the tiny-start timer do not ask for this check-in. An unanswered prompt survives closing and reopening the app; old completed history is not queued retroactively.
+Every newly completed focus block opens a single check-in in both Minimal and Full mode. Choose **Great**, **OK**, or **Not good** with one tap before starting another block. Countdown completion and manual **Done** both count. Breaks and the tiny-start timer do not ask for this check-in. An unanswered prompt survives closing and reopening the app; old completed history is not queued retroactively.
 
 Choose **Other / add a note…** if you want to add optional text, then tap your rating to save both. The usual one-tap path is unchanged. Notes stay on this device and are not interpreted by the current engine or sent to an AI provider.
 
@@ -56,7 +60,7 @@ The [adaptive-feedback design](docs/ADAPTIVE-FEEDBACK.md) describes proposed pat
 
 ## Forgot to start the break?
 
-After a focus countdown ends, Metron remembers the time until your first click or keypress in the app. If more than one minute has passed, it asks how to count that time. Three minutes away from a five-minute break leaves two minutes to rest; ten minutes away covers the five-minute break and adds only five extra minutes to the program. You can instead take a full break now, or choose **Don’t count this time**.
+After a focus countdown ends, Metron remembers the time until your first click or keypress in the app. If more than one minute has passed, the check-in asks how to count that time alongside your goals and rating. Three minutes away from a five-minute break leaves two minutes to rest; ten minutes away covers the five-minute break and adds only five extra minutes to the program. You can instead take a full break now, or choose **Don’t count this time**.
 
 If you kept working after the bell, choose **Count as work**. That elapsed time is added once to recorded focus and program time, while the full scheduled break stays available. A 25-minute block followed by 10 confirmed minutes of work gives **35 minutes** to allocate in its goal feedback; selecting two goals gives each 17 minutes 30 seconds. This choice keeps the next timer stopped.
 

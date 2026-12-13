@@ -72,6 +72,7 @@ const actualRest = (f,date=DAY) => f.eval(`actualBreakTimeMs(state.days[${JSON.s
 const ledger = (f,date=DAY) => f.state().days[date]?.breakLog || [];
 const slot = (f,id,date=DAY) => plain(f.eval(`scheduleSlots(state.days[${JSON.stringify(date)}],${JSON.stringify(date)}).find(s=>s.id===${JSON.stringify(id)})`));
 const feedback = '[data-completion-rating="0"]';
+const inlineReturn = f => !!f.q('#completionFeedbackDialog[open] #completionReturn:not([hidden]) #focusReturnWork') && !f.q('#focusReturnDialog').open;
 async function finish(f, minutes=25) {
   f.click('#minimalToggle');
   assert.equal(f.state().timer.blockId, 'focus');
@@ -86,7 +87,7 @@ async function capture(f, elapsed) {
   f.advance(elapsed);
   const result = plain(f.eval('captureFocusReturn()'));
   assert.equal(result.ok, true);
-  if(result.needsPrompt)await until(()=>f.q('#focusReturnDialog')?.open,'the captured absence is presented');
+  if(result.needsPrompt)await until(()=>inlineReturn(f),'the captured absence is presented in the same check-in');
   return info(f);
 }
 function resolve(f, choice, token=info(f)?.token) {
@@ -127,18 +128,21 @@ const focused = (f,date=DAY) => f.eval(`focusTime(state.days[${JSON.stringify(da
 const goalInfo = f => plain(f.eval('goalFeedbackInfo(pendingBlockFeedback())'));
 const goalSelector = id => `[data-completion-goal="${id}"]`;
 async function chooseWork(f) {
-  await until(()=>f.q('#focusReturnDialog')?.open,'the return prompt is open');
+  await until(()=>inlineReturn(f),'the time choices are visible');
   assert.equal(f.q('#focusReturnWork').disabled,false);
   f.click('#focusReturnWork');
-  await until(()=>!f.q('#focusReturnDialog').open&&f.q('#completionFeedbackDialog').open,'work choice returns to the required check-in');
+  await until(()=>!inlineReturn(f)&&f.q('#completionFeedbackDialog').open,'work choice keeps the required check-in open');
 }
 function selectGoals(f) { f.click(goalSelector('figure')); f.click(goalSelector('methods')); }
 
 test('work choice freezes the first return, leaves the full break and shares 35 focused minutes across two goals',async t=>{
   const f=await fixture(t);seed(f);const baseline=program(f);
   await finish(f);const rest=f.block('rest');
-  f.advance(10*MINUTE);f.click(feedback);
-  await until(()=>f.q('#focusReturnDialog').open,'the first rating click opens the return prompt without rating');
+  const checkin=f.q('#completionFeedbackDialog');let closed=0;
+  checkin.addEventListener('close',()=>closed++);
+  f.advance(10*MINUTE);f.click(goalSelector('figure'));
+  await until(()=>inlineReturn(f),'the first goal click keeps the same check-in open');
+  assert.equal(f.q(goalSelector('figure')).checked,true);
   const captured=info(f);assert.equal(captured.elapsedMs,10*MINUTE);
   assert.match(f.q('#focusReturnWork').textContent,/work/i);
   f.advance(4*MINUTE);
@@ -153,12 +157,61 @@ test('work choice freezes the first return, leaves the full break and shares 35 
   assert.equal(workLedger(f).length,1);assert.equal(workLedger(f)[0].startedAt,captured.completedAt);
   assert.equal(workLedger(f)[0].endedAt,captured.returnedAt);assert.equal(workLedger(f)[0].durationMs,10*MINUTE);
   assert.equal(goalInfo(f).totalMs,35*MINUTE);
-  selectGoals(f);assert.match(f.q('#completionFeedbackGoalSummary').textContent,/17\s*m\s*30\s*s/i);
+  assert.equal(closed,0);
+  f.click(goalSelector('methods'));assert.match(f.q('#completionFeedbackGoalSummary').textContent,/17\s*m\s*30\s*s/i);
   f.advance(2*MINUTE);await rate(f);await turn();
   assert.deepEqual(goalLedger(f)[0].goals.map(g=>g.ms),[17.5*MINUTE,17.5*MINUTE]);
   assert.equal(f.state().timer,null,'saving the classification and rating does not start another timer');
   assert.equal(focused(f),35*MINUTE,'reading and feedback time are not counted');
   assert.equal(f.state().days[DAY].priorities.some(g=>g.done),false);
+});
+
+test('a late rating saves once after choosing work, including any goal and note edits made in between',async t=>{
+  const f=await fixture(t);seed(f);await finish(f);
+  f.advance(3*MINUTE);f.click(feedback);
+  await until(()=>inlineReturn(f),'the same check-in also offers the work choice');
+  const captured=info(f);
+  assert.equal(f.q(feedback).getAttribute('aria-pressed'),'true');
+  assert.equal(f.block('focus').completionFeedback.rating,null);
+  assert.deepEqual(goalLedger(f),[]);
+  f.click(goalSelector('methods'));f.click('#completionFeedbackOther');
+  f.input('#completionFeedbackNote','Worked on the methods instead');
+  f.advance(2*MINUTE);f.click('#focusReturnWork');
+  await until(()=>!f.pendingFeedback(),'the time choice completes the original rating');
+  assert.equal(f.block('focus').completionFeedback.rating,0);
+  assert.equal(f.block('focus').completionFeedback.note,'Worked on the methods instead');
+  assert.equal(workLedger(f).length,1);assert.equal(goalLedger(f).length,1);
+  assert.deepEqual(goalLedger(f)[0].goals.map(goal=>[goal.id,goal.ms]),[['methods',28*MINUTE]]);
+  assert.equal(focused(f),28*MINUTE);assert.equal(f.state().timer,null);
+  assert.equal(resolve(f,'work',captured.token).ok,false);
+  assert.equal(workLedger(f).length,1);assert.equal(goalLedger(f).length,1);
+});
+
+test('a failed time decision keeps a drafted rating for one successful retry',async t=>{
+  const f=await fixture(t);seed(f);await finish(f);f.advance(3*MINUTE);
+  f.click(feedback);await until(()=>inlineReturn(f),'the first rating waits for the extra time choice');
+  f.storage.fail=true;f.click('#focusReturnWork');
+  assert.equal(f.q('#focusReturnError').hidden,false);
+  assert.equal(f.q(feedback).getAttribute('aria-pressed'),'true');
+  assert.equal(f.block('focus').completionFeedback.rating,null);
+  assert.equal(workLedger(f).length,0);assert.equal(goalLedger(f).length,0);
+  await recover(f);f.advance(4*MINUTE);
+  await until(()=>inlineReturn(f),'the unresolved time choice returns after recovery');
+  f.click('#focusReturnWork');
+  assert.equal(f.pendingFeedback(),null);assert.equal(f.block('focus').completionFeedback.rating,0);
+  assert.equal(workLedger(f).length,1);assert.equal(goalLedger(f).length,1);
+  assert.equal(focused(f),28*MINUTE);
+});
+
+test('a previewed time choice can be the first click and freezes at that click',async t=>{
+  const f=await fixture(t);seed(f);await finish(f);f.advance(3*MINUTE);
+  await until(()=>inlineReturn(f),'the timer tick previews late-time choices before interaction');
+  assert.equal(info(f).returnedAt,0);
+  f.advance(2*MINUTE);f.click('#focusReturnWork');
+  assert.equal(info(f),null);assert.equal(focused(f),30*MINUTE);
+  assert.ok(f.pendingFeedback());assert.equal(f.q('#completionFeedbackDialog').open,true);
+  f.click(goalSelector('figure'));await rate(f);
+  assert.equal(goalLedger(f)[0].goals[0].ms,30*MINUTE);
 });
 
 test('a short return keeps exact milliseconds as work instead of consuming any scheduled rest',async t=>{
@@ -187,11 +240,10 @@ test('the final focus block can record continued work without a scheduled break 
 test('work confirmation refreshes the same feedback draft without losing its note or selected goals',async t=>{
   const f=await fixture(t);seed(f);await finish(f);const returnRecord=f.state().focusReturn;
   selectGoals(f);f.click('#completionFeedbackOther');f.input('#completionFeedbackNote','Worked through the bell on both goals');
-  // A restored pending return can suspend a feedback view that already has
-  // user input. The original source token stays the same throughout.
+  // A restored pending return can appear alongside existing user input.
   f.advance(10*MINUTE);f.w.__workReturn={...returnRecord,phase:'captured',returnedAt:f.clock.now};
   f.eval('state.focusReturn=window.__workReturn;delete window.__workReturn;save()');
-  await until(()=>f.q('#focusReturnDialog').open,'a recovered return takes precedence');
+  await until(()=>inlineReturn(f),'the recovered return appears in the check-in');
   await chooseWork(f);
   assert.equal(f.q(goalSelector('figure')).checked,true);assert.equal(f.q(goalSelector('methods')).checked,true);
   assert.equal(f.q('#completionFeedbackNote').value,'Worked through the bell on both goals');
@@ -241,10 +293,10 @@ test('failed work saving rolls back the ledger, source schedule and prompt befor
 test('another tab’s work confirmation replaces the pending prompt without double credit',async t=>{
   const first=await fixture(t);seed(first);await finish(first);const captured=await capture(first,10*MINUTE);
   const other=await fixture(t,{record:first.w.localStorage.getItem('metron.local.record'),now:first.clock.now});
-  await until(()=>other.q('#focusReturnDialog').open,'another tab recovers the captured token');
+  await until(()=>inlineReturn(other),'another tab recovers the captured token');
   assert.equal(resolve(other,'work',captured.token).ok,true);
   storageEvent(first,other.w.localStorage.getItem('metron.local.record'));
-  await until(()=>!first.q('#focusReturnDialog').open,'remote work confirmation closes the stale return dialog');
+  await until(()=>!inlineReturn(first),'remote work confirmation removes the stale choices');
   assert.equal(first.w.ThesisCloud.pending,false);assert.equal(resolve(first,'work',captured.token).ok,false);
   assert.equal(focused(first),35*MINUTE);assert.equal(focused(other),35*MINUTE);
   assert.deepEqual(workLedger(first),workLedger(other));assert.equal(workLedger(first).length,1);

@@ -1,14 +1,18 @@
 # Required completion check-ins
 
-Release **20261207.2**; optional notes added in **20261207.5**.
+Required check-ins were introduced in **20261207.2** and optional notes in **20261207.5**.
 
 **Other / add a note…** now reveals an optional text field in the same check-in. The existing rating buttons save it; the ordinary one-tap answer remains unchanged. Notes are also visible with learning off. See [optional feedback notes](FEEDBACK-NOTES.md).
 
-When a focus interval finishes, **How did it feel?** appears above the current view.
-The user chooses **Great**, **OK**, or **Not good**. A choice saves immediately;
-there is no preselected answer, extra Save step, close button or skip action.
+When a focus interval finishes, a single check-in appears above the current view. With available goals and recorded time, it asks **What did you work on?** before **How did it feel?**.
+The user chooses **Great**, **OK**, or **Not good**. A single rating saves the
+check-in. If there is extra time to account for, choose how to count it in the
+same check-in. Either order works. When the rating comes first, it stays
+selected until the time choice completes the check-in. There is no preselected
+rating, extra Save step, close button or skip action.
 Escape and clicking the backdrop do not dismiss the requirement. Completing the
-check-in returns to the existing screen without starting the next timer.
+check-in returns to the existing screen. A previously approved break or next
+timer can start after the check-in.
 
 ## Completion and continuation
 
@@ -61,7 +65,7 @@ state and exposes **Local saving & recovery**. No answer is claimed as saved and
 no next timer is started. The normal recovery screen remains reachable. Export
 settlement changes the exported copy rather than opening a live prompt for it.
 
-## Validation
+## Historical validation of the original check-in
 
 `npm test` passed **125/125** tests: 103 existing Friends/planner/quick-plan checks
 and 22 completion-feedback checks, including nested race and stale-state cases.
@@ -83,8 +87,22 @@ whitespace checks also passed.
 
 ## Daily goal selection
 
-The check-in includes an optional **What did you work on?** checklist for the completed block's date, above the rating buttons. Select goals first, then choose a rating to save the answer, note and goal allocation together. The preview shows the equal share of the actual recorded focus duration, including seconds. Selecting no goals is valid; a manually completed block with no recorded focus time cannot allocate invented minutes.
+The check-in shows **Planned** with the main goal chosen for this run, even
+if it has since been removed from Goals. **What did you work on?** lists
+goals for the completed block's date. The planned goal starts selected when
+it is still available and the run has recorded focus. Confirm it, change
+it, select several goals or clear the selection. Only the final selection
+receives time. A rating saves the answer, note and goal allocation together.
+The preview shows the equal share of the actual recorded focus duration,
+including seconds. A manually completed block with no recorded focus time
+cannot allocate invented minutes.
 
-Goal completion checkboxes remain manual in **Plan**. Goal time is saved independently from optional learning, so disabling or erasing learning does not erase it. Note and goal-selection drafts both survive suspension for the missed-break prompt. See [daily goals](DAILY-GOALS.md) for run boundaries, history and recovery.
+Goal completion checkboxes remain manual in **Plan**. Goal time is saved independently from optional learning, so disabling or erasing learning does not erase it. See [daily goals](DAILY-GOALS.md) for run boundaries, history and recovery.
 
-When the return dialog's **Count as work** choice extends a pending completion, the goal allocation preview refreshes without discarding the drafted note or selected goals. It includes the confirmed post-bell work. The choice itself does not start a timer; a rating remains required before starting another block.
+If more than a minute has passed since the focus bell, the [time choices](FOCUS-RETURN.md)
+appear alongside the goals and rating. The first click on a goal, note or
+rating still works. **Count as work** includes confirmed post-bell work in
+the allocation and keeps the next timer stopped. The same check-in retains
+the draft note, goals and any rating while the decision is pending. These
+drafts belong to the current tab. An unresolved time interval and unanswered
+check-in survive a reload, while unsaved edits may need to be entered again.

@@ -11,6 +11,127 @@
     return drafts.get(date);
   };
 
+  // Plan can be showing a different date. Always follow the focus timer's day.
+  const goalDialog = $g('minimalGoalDialog'), quick = $g('minimalGoalQuick');
+  let picker = null, quickContext = null, quickKey = '';
+  function directionTarget() {
+    const block = getSelected();
+    if (block && !block.done && FOCUS_TYPES.has(block.type)) return block;
+    // During a break the user can already set up the next focus block.
+    const next = block && nextUnfinished();
+    return next && FOCUS_TYPES.has(next.type) ? next : null;
+  }
+
+  function directionButton(goal, selectedId) {
+    const chosen = goal.id === selectedId;
+    const mark = chosen ? icon('check') : '';
+    return `<button type="button" class="direction-option" data-direction-goal="${E(goal.id)}"
+      aria-pressed="${chosen}" title="${E(goal.text)}"><span>${E(goal.text)}</span>${goal.done ? '<small>Done</small>' : ''}${mark}</button>`;
+  }
+
+  function renderDirection() {
+    const block = directionTarget();
+    if (goalDialog.open && (picker?.owner !== state || picker.date !== currentDate || picker.block !== block)) goalDialog.close();
+    quickContext = block ? { owner: state, date: currentDate, block } : null;
+    $g('minimalDirection').hidden = !block;
+    if (!block) { quickKey = ''; return; }
+    const selected = block.intendedGoal;
+    const goals = getDay().priorities;
+    const next = block !== getSelected();
+    const label = next ? 'NEXT FOCUS' : currentDate === dateKey() ? 'TODAY’S DIRECTION' : 'BLOCK DIRECTION';
+    minimalSetText('minimalDirectionLabel', label);
+    const title = selected?.text || (next ? 'What will you work on next?' : 'What are you working towards?');
+    minimalSetText('minimalGoalText', title);
+    const button = $g('minimalGoal');
+    button.classList.toggle('empty', !selected);
+    button.title = (selected ? 'Change goal for ' : 'Choose a goal for ') + block.title;
+    button.setAttribute('aria-label', selected ? `Change main goal for ${block.title}. ${title}` : `Choose a main goal for ${block.title}`);
+    const key = JSON.stringify([currentDate, block.id, selected?.id, goals]);
+    if (key === quickKey) return;
+    quickKey = key;
+    quick.hidden = !!selected;
+    if (selected) { quick.replaceChildren(); return; }
+    // Keep the timer close even with a long checklist. All goals stay available in order.
+    const limit = 3;
+    quick.innerHTML = goals.slice(0, limit).map(goal => directionButton(goal)).join('')
+      + (goals.length > limit ? `<button type="button" class="direction-option direction-more" id="minimalGoalAll">All ${goals.length} goals</button>` : '')
+      + `<button type="button" class="direction-option direction-other" id="minimalGoalQuickOther">${icon('plus')}Something else</button>`;
+  }
+
+  function directionError(message = '') {
+    $g('minimalGoalError').textContent = message;
+    $g('minimalGoalError').hidden = !message;
+    $g('minimalGoalRecovery').hidden = !message || !(ThesisCloud.pending || saveBlocked || !storageOK);
+  }
+
+  function showCustomGoal() {
+    $g('minimalGoalForm').hidden = false;
+    $g('minimalGoalOther').hidden = true;
+    $g('minimalGoalOther').setAttribute('aria-expanded', 'true');
+    $g('minimalGoalInput').focus();
+  }
+
+  function openDirection(custom = false) {
+    const block = directionTarget();
+    if (!block || goalDialog.open) return;
+    picker = { owner: state, date: currentDate, block };
+    const goals = getDay().priorities;
+    $g('minimalGoalBlock').textContent = `Choose one main goal for “${block.title}”.`;
+    $g('minimalGoalChoices').innerHTML = goals.map(goal => directionButton(goal, block.intendedGoal?.id)).join('');
+    $g('minimalGoalClear').hidden = !block.intendedGoal;
+    $g('minimalGoalInput').value = '';
+    $g('minimalGoalForm').hidden = true;
+    $g('minimalGoalOther').hidden = false;
+    $g('minimalGoalOther').setAttribute('aria-expanded', 'false');
+    directionError();
+    goalDialog.showModal();
+    if (custom || !goals.length) showCustomGoal();
+    else ($g('minimalGoalChoices').querySelector('[aria-pressed=true]') || $g('minimalGoalChoices').firstElementChild).focus();
+  }
+
+  function setDirection(choice, context) {
+    const block = directionTarget();
+    if (!block || !context || context.owner !== state || context.date !== currentDate ||
+        context.block !== block || pendingBlockFeedback()) {
+      if (goalDialog.open) goalDialog.close();
+      renderDirection();
+      toast('This block changed. Choose the goal again.');
+      return;
+    }
+    const result = chooseBlockGoal(currentDate, block, choice);
+    if (!result.ok) {
+      if (!goalDialog.open) openDirection();
+      directionError(result.message);
+      return;
+    }
+    if (goalDialog.open) goalDialog.close();
+    renderDirection();
+    $g('minimalGoal').focus({ preventScroll: true });
+  }
+  $g('minimalGoal').addEventListener('click', () => openDirection());
+  quick.addEventListener('click', event => {
+    const button = event.target.closest('button');
+    if (!button) return;
+    if (button.dataset.directionGoal) {
+      setDirection({ id: button.dataset.directionGoal }, quickContext);
+    } else openDirection(button.id === 'minimalGoalQuickOther');
+  });
+  $g('minimalGoalChoices').addEventListener('click', event => {
+    const button = event.target.closest('[data-direction-goal]');
+    if (button) setDirection({ id: button.dataset.directionGoal }, picker);
+  });
+  $g('minimalGoalOther').addEventListener('click', showCustomGoal);
+  $g('minimalGoalClear').addEventListener('click', () => setDirection({ id: null }, picker));
+  $g('minimalGoalForm').addEventListener('submit', event => {
+    event.preventDefault();
+    setDirection({ text: $g('minimalGoalInput').value }, picker);
+  });
+  $g('minimalGoalRecovery').addEventListener('click', () => $g('cloudOpen')?.click());
+  for (const id of ['minimalGoalCancel', 'minimalGoalClose']) $g(id).addEventListener('click', () => goalDialog.close());
+  goalDialog.addEventListener('close', () => {
+    if (!goalDialog.open) { picker = null; $g('minimalGoalInput').value = ''; }
+  });
+
   function timeLabel(ms) {
     if (!(ms > 0)) return '0m';
     if (ms < 1000) return '<1s';
@@ -168,6 +289,7 @@
   }
 
   function render(force = false) {
+    renderDirection();
     const choices = goalChoices(selectedDate), draft = draftFor(selectedDate), removed = removedGoals(choices);
     if (reorder && !reorderCurrent(reorder, choices)) {
       const text = reorderFailure();
@@ -406,6 +528,6 @@
     if (document.hidden) cancelReorder();
     else changed();
   });
-  window.MetronGoals = { render, changed, hasDraft, selectDate, get selectedDate() { return selectedDate; } };
+  window.MetronGoals = { render, renderDirection, changed, hasDraft, selectDate, get selectedDate() { return selectedDate; } };
   render(true);
 })();

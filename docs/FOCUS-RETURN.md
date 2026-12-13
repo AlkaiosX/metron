@@ -1,16 +1,16 @@
 # Choosing break or work after the focus bell
 
-Release **20261210.3** includes explicit work credit in the original return flow.
+Post-bell time and work feedback share a single check-in.
 
 ## Interaction
 
 When a focus countdown reaches its deadline, the workspace remembers that
 completion. The first click or keypress inside Metron captures the elapsed time.
 At **60 seconds or less**, the existing action continues normally and the check
-is cleared. Above 60 seconds, that gesture opens a return dialog instead of
-activating the control behind it. Passive mouse movement, window focus and tab
-visibility do not claim the user has returned. The app does not monitor input
-in other applications.
+is cleared. Above 60 seconds, the check-in shows the extra-time choices
+alongside the goals and rating. The preview updates until the first click or
+keypress. Passive mouse movement, window focus and tab visibility do not
+claim the user has returned. The app does not monitor input in other applications.
 
 | Elapsed after focus | Choice | Result with a 5-minute scheduled break |
 | --- | --- | --- |
@@ -22,16 +22,19 @@ in other applications.
 | 10 minutes | Count as work | Add 10 minutes to focus; keep the complete 5-minute break available and all timers stopped |
 | Any prompted interval | Don't count this time | Add no time and leave the next timer stopped |
 
-The usual **How did it feel?** work check-in remains required. The return choice
-is shown first. For break choices, the approved break or next focus timer starts
-after that check-in. **Count as work** records the interval without approving a
-timer start: after feedback, the user chooses the next timer. Existing note and
-goal-selection drafts are preserved when the dialog is temporarily hidden.
-Neither opening a dialog nor returning to a tab starts a new timer without a
-previous explicit choice. Escape does not silently confirm or discard a choice.
+The first click on a goal, note or rating still takes effect. Select goals
+to reflect what actually happened. Choosing **Great**, **OK** or **Not good**
+saves the check-in. If the rating comes before the time decision, it remains
+selected and the time choice saves the check-in without a second rating.
+Edits remain possible until both decisions are made.
 
-The interval ends at the **first interaction**, not the eventual answer. Time
-spent reading either dialog is charged to neither work nor break. Natural expiry uses the
+For break choices, the approved break or next focus timer can start after the
+check-in. **Count as work** and **Don’t count this time** keep the next timer
+stopped. Opening the check-in or returning to a tab never approves a timer.
+Escape does not silently confirm or discard a choice.
+
+The interval ends at the **first interaction**. Time spent answering after
+that first interaction is excluded. Natural expiry uses the
 saved timer deadline, including when the page's visual update was delayed. The
 feature follows the timer even when its sound is muted; it cannot establish
 whether an audible bell was heard while the device was asleep.
@@ -100,10 +103,15 @@ timer starts as a side effect of this choice.
 ## Implementation and checks
 
 `static/workspace.js` owns the pending state, normalization, accounting and
-continuation. `static/focus-return.js` captures deliberate interaction and renders
-the choice. `static/completion-feedback.js` suspends its own dialog without
-discarding an existing note. The new assets are included in the service-worker
-cache and the portable build.
+continuation. `static/focus-return.js` captures deliberate interaction and mounts
+the time controls in `static/completion-feedback.js` when the date, block ID and
+completion token match. A separate recovery dialog remains available for an
+already-answered completion, a different pending completion or a failed
+timer continuation. An interaction aimed at the background behind a newly
+opened check-in cannot operate those controls. Draft ratings are scoped to
+the current workspace and return token. A failed time decision leaves the
+draft available for retry. Once time is accounted for, a failed feedback
+save can be retried without accounting for the interval again.
 
 The integration suite exercises the real local app scripts with a controlled
 clock and local resource loading. It covers threshold boundaries, short/full/

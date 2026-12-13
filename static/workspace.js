@@ -125,6 +125,11 @@ function normalizeCompletionFeedback(raw,b){
  return out;
 }
 function goalId(value){return typeof value==='string'&&/^[-\w]{1,100}$/.test(value);}
+// A direction is a snapshot for this countdown. Only a confirmed allocation earns time.
+function goalSnapshot(goal){
+ const text=cleanText(goal?.text,300).trim();
+ return goalId(goal?.id)&&text?{id:goal.id,text}:null;
+}
 function goalShares(goals,totalMs){
  const share=goals.length?totalMs/goals.length:0;let allocated=0;
  return goals.map((goal,index)=>{const ms=index===goals.length-1?Math.max(0,totalMs-allocated):share;allocated+=ms;return {id:goal.id,text:goal.text,ms};});
@@ -142,7 +147,10 @@ function normalizeGoalSessions(raw,now=Date.now()){
    if(ids.has(goal.id))continue;ids.add(goal.id);goals.push({id:goal.id,text});
   }
   if(!valid)continue;
-  seen.add(row.token);out.push({token:row.token,blockId:row.blockId,completedAt:row.completedAt,totalMs:row.totalMs,goals:goalShares(goals,row.totalMs)});
+  const session={token:row.token,blockId:row.blockId,completedAt:row.completedAt,totalMs:row.totalMs,goals:goalShares(goals,row.totalMs)};
+  const intended=goalSnapshot(row.intendedGoal);
+  if(intended)session.intendedGoal=intended;
+  seen.add(row.token);out.push(session);
  }
  return out;
 }
@@ -169,7 +177,10 @@ function goalFeedbackInfo(item){
  if(!marker||marker.token!==item.token||!day?.blocks.includes(item.block)||!FOCUS_TYPES.has(item.block.type))return {totalMs:0,selectedIds:[]};
  const saved=(day.goalSessions||[]).find(row=>row.token===item.token);
  const totalMs=typeof marker.goalDurationMs==='number'&&Number.isFinite(marker.goalDurationMs)&&marker.goalDurationMs>=0&&marker.goalDurationMs<=item.block.trackedMs?marker.goalDurationMs:0;
- return {totalMs:saved?.totalMs??(totalMs+confirmedWorkMs(item)),selectedIds:saved?saved.goals.map(goal=>goal.id):[]};
+ if(saved)return {totalMs:saved.totalMs,selectedIds:saved.goals.map(goal=>goal.id)};
+ const duration=totalMs+confirmedWorkMs(item),planned=item.block.intendedGoal?.id;
+ const suggest=duration>0&&planned&&day.priorities.some(g=>g.id===planned);
+ return {totalMs:duration,selectedIds:suggest?[planned]:[]};
 }
 function buildGoalSession(item,goalIds){
  const day=state.days[item?.date],block=day?.blocks.find(b=>b.id===item?.block?.id),marker=block?.completionFeedback;
@@ -185,10 +196,36 @@ function buildGoalSession(item,goalIds){
  if(goals.some(goal=>!goal))throw Error('A selected goal is no longer on this day’s list. Review your selection.');
  const {totalMs}=goalFeedbackInfo(item);
  if(totalMs>1e12)throw Error('This work block has too much recorded time to allocate.');
- return {token:item.token,blockId:block.id,completedAt:marker.completedAt,totalMs,goals:goalShares(goals,totalMs)};
+ const session={token:item.token,blockId:block.id,completedAt:marker.completedAt,totalMs,goals:goalShares(goals,totalMs)};
+ const intended=goalSnapshot(block.intendedGoal);
+ if(intended)session.intendedGoal=intended;
+ return session;
 }
-function commitGoalList(date,priorities,message,id){
+function commitGoalList(date,priorities,message,id,directionBlock=null){
  const owner=state,oldDay=state.days[date],nextDay={...(oldDay||freshDay(state,[])),priorities};
+ // A custom goal and the block that references it must survive or roll back together.
+ if(directionBlock){
+  const goal=priorities.find(g=>g.id===id);
+  if(!oldDay?.blocks.includes(directionBlock)||!FOCUS_TYPES.has(directionBlock.type)||directionBlock.done||
+     (runningFor(directionBlock,date)&&remaining(directionBlock,date)<=0)||(id!==null&&!goal)){
+   return {ok:false,message:'This block or goal has changed. Choose a goal again.'};
+  }
+  const nextBlock={...directionBlock};
+  if(goal)nextBlock.intendedGoal=goalSnapshot(goal);
+  else delete nextBlock.intendedGoal;
+  nextDay.blocks=oldDay.blocks.map(block=>block===directionBlock?nextBlock:block);
+ }else if(oldDay&&id){
+  // Follow Plan edits until work begins. Retain the original title once work has started.
+  const goal=priorities.find(g=>g.id===id);
+  nextDay.blocks=oldDay.blocks.map(block=>{
+   if(block.intendedGoal?.id!==id||block.done||runningFor(block,date)||
+      block.remainingMs!==block.minutes*60000||goal?.text===block.intendedGoal.text)return block;
+   const updated={...block};
+   if(goal)updated.intendedGoal=goalSnapshot(goal);
+   else delete updated.intendedGoal;
+   return updated;
+  });
+ }
  state.days[date]=nextDay;
  try{
   save();
@@ -201,7 +238,7 @@ function commitGoalList(date,priorities,message,id){
  }
  return {ok:false,message:'Your goal change was not saved. Review local saving, then try again.'};
 }
-function saveGoal(date,change){
+function saveGoal(date,change,directionBlock=null){
  const fail=message=>({ok:false,message});
  if(!validDate(date)||!change||typeof change!=='object'||Array.isArray(change))return fail('Choose a valid day and enter a goal.');
  if(ThesisCloud.locked||ThesisCloud.pending||saveBlocked)return fail('Review local saving before changing goals.');
@@ -214,7 +251,21 @@ function saveGoal(date,change){
  if(!editing&&goals.length>=50)return fail('This day already has 50 goals. Remove one before adding another.');
  const goal={id:old?.id||uid(),text,done:Object.hasOwn(change,'done')?change.done:old?.done||false};
  if(old&&old.text===goal.text&&old.done===goal.done)return {ok:true,message:'Goal is already saved.',id:goal.id};
- return commitGoalList(date,editing?goals.map(item=>item.id===goal.id?goal:item):[...goals,goal],editing?'Goal updated.':'Goal added.',goal.id);
+ return commitGoalList(date,editing?goals.map(item=>item.id===goal.id?goal:item):[...goals,goal],editing?'Goal updated.':'Goal added.',goal.id,directionBlock);
+}
+function chooseBlockGoal(date,block,{id,text}){
+ if(!block||!validDate(date)||!state.days[date]?.blocks.includes(block))return {ok:false,message:'Choose an available focus block.'};
+ if(ThesisCloud.locked||ThesisCloud.pending||saveBlocked)return {ok:false,message:'Review local saving before changing goals.'};
+ const goals=state.days[date]?.priorities||[];
+ if(text!==undefined){
+  const name=cleanText(text,300).trim();
+  if(!name)return {ok:false,message:'Enter a goal first.'};
+  const key=name.normalize().toLowerCase();
+  const match=goals.find(g=>g.text.trim().normalize().toLowerCase()===key);
+  if(!match)return saveGoal(date,{text:name},block);
+  id=match.id;
+ }
+ return commitGoalList(date,goals,'Direction saved.',id,block);
 }
 function removeGoal(date,id){
  if(!validDate(date)||!goalId(id))return {ok:false,message:'Choose a valid goal.'};
@@ -266,7 +317,10 @@ function normalizeState(raw){
  for(const key of dayKeys){
   if(!validDate(key))continue;const d=raw.days[key];if(!d||typeof d!=='object'||!Array.isArray(d.blocks)||d.blocks.length>MetronCore.MAX_BLOCKS)throw new Error('Invalid daily plan in backup.');
   const ids=new Set();
-  function normalizeBlock(b){const s=spec(b);let id=cleanText(b.id,100);if(!/^[\w-]+$/.test(id)||ids.has(id))id=uid();ids.add(id);const done=b.done===true,block={...s,id,activityId:typeof b.activityId==='string'&&/^[\w-]{1,100}$/.test(b.activityId)?b.activityId:null,startMinute:normalizedMinute(b.startMinute),lockedSlot:normalizeLockedSlot(b.lockedSlot),remainingMs:done?0:finiteNumber(b.remainingMs,0,s.minutes*60000,s.minutes*60000),workExtraMs:Math.round(finiteNumber(b.workExtraMs,0,2000*86400000,0)),breakExtraMs:Math.round(finiteNumber(b.breakExtraMs,0,2000*86400000,0)),breakBeforeMs:Math.round(finiteNumber(b.breakBeforeMs,0,2000*86400000,0)),trackedMs:finiteNumber(b.trackedMs,0,1e12,0),actualStartedAt:finiteNumber(b.actualStartedAt,0,1e15,0),actualStoppedAt:finiteNumber(b.actualStoppedAt,0,1e15,0),done,completedAt:typeof b.completedAt==='number'&&Number.isFinite(b.completedAt)?b.completedAt:null};block.activityRunId=MetronActivityCore.idOK(b.activityRunId)?b.activityRunId:null;block.goalRunStartMs=normalizeGoalRunStart(b.goalRunStartMs,block);block.completionFeedback=normalizeCompletionFeedback(b.completionFeedback,block);block.feedbackRun=normalizeFeedbackRun(b.feedbackRun,block);return block;}
+  function normalizeBlock(b){const s=spec(b);let id=cleanText(b.id,100);if(!/^[\w-]+$/.test(id)||ids.has(id))id=uid();ids.add(id);const done=b.done===true,block={...s,id,activityId:typeof b.activityId==='string'&&/^[\w-]{1,100}$/.test(b.activityId)?b.activityId:null,startMinute:normalizedMinute(b.startMinute),lockedSlot:normalizeLockedSlot(b.lockedSlot),remainingMs:done?0:finiteNumber(b.remainingMs,0,s.minutes*60000,s.minutes*60000),workExtraMs:Math.round(finiteNumber(b.workExtraMs,0,2000*86400000,0)),breakExtraMs:Math.round(finiteNumber(b.breakExtraMs,0,2000*86400000,0)),breakBeforeMs:Math.round(finiteNumber(b.breakBeforeMs,0,2000*86400000,0)),trackedMs:finiteNumber(b.trackedMs,0,1e12,0),actualStartedAt:finiteNumber(b.actualStartedAt,0,1e15,0),actualStoppedAt:finiteNumber(b.actualStoppedAt,0,1e15,0),done,completedAt:typeof b.completedAt==='number'&&Number.isFinite(b.completedAt)?b.completedAt:null};block.activityRunId=MetronActivityCore.idOK(b.activityRunId)?b.activityRunId:null;block.goalRunStartMs=normalizeGoalRunStart(b.goalRunStartMs,block);
+   const intended=goalSnapshot(b.intendedGoal);
+   if(intended&&FOCUS_TYPES.has(block.type))block.intendedGoal=intended;
+   block.completionFeedback=normalizeCompletionFeedback(b.completionFeedback,block);block.feedbackRun=normalizeFeedbackRun(b.feedbackRun,block);return block;}
   const blocks=d.blocks.map(normalizeBlock);
   const replannedBlocks=[];
   if(Array.isArray(d.replannedBlocks)){
@@ -1203,8 +1257,8 @@ function toggleTimer(){
  }else b.feedbackRun=null;
  state.timer={date:currentDate,blockId:b.id,startedAt:now,deadline:now+b.remainingMs};startActivitySegment(state,now);armSessionAudio();save();renderBlocks();renderTimer();renderStats();
 }
-function completeBlock(id){const b=getDay().blocks.find(x=>x.id===id);if(!b||!guardBlockFeedback())return;freezeWorkedSchedule(getDay());freezeBlockSlot(b);const wasDone=b.done;if(runningFor(b))pauseTimer(true);if(wasDone){b.done=false;b.completedAt=null;b.completionFeedback=null;b.feedbackRun=null;b.activityRunId=null;b.goalRunStartMs=b.trackedMs;b.remainingMs=b.minutes*60000;toast('Block reopened. The countdown is reset; logged time is kept.');}else{finishBlock(state,b);toast(b.type==='break'?'Break completed.':`Completed: ${b.title}`);}save();renderBlocks();renderTimer();renderStats();}
-async function restartBlock(){const b=getSelected(),workspace=state,day=currentDate;if(!b||!guardBlockFeedback()||!guardBreakFlow())return;const ok=await confirmAction('Restart this block?',`The countdown will return to ${b.minutes} minutes. Previously logged time is kept. The block will be marked unfinished.`,'Restart');if(!ok||state!==workspace||day!==currentDate||!guardBlockFeedback()||!guardBreakFlow())return;if(runningFor(b))pauseTimer(true);if(!guardBlockFeedback()||!guardBreakFlow())return;b.done=false;b.completedAt=null;b.completionFeedback=null;b.feedbackRun=null;b.activityRunId=null;b.goalRunStartMs=b.trackedMs;b.remainingMs=b.minutes*60000;save();renderBlocks();renderTimer();renderStats();toast('Countdown restarted. Logged time retained.');}
+function completeBlock(id){const b=getDay().blocks.find(x=>x.id===id);if(!b||!guardBlockFeedback())return;freezeWorkedSchedule(getDay());freezeBlockSlot(b);const wasDone=b.done;if(runningFor(b))pauseTimer(true);if(wasDone){b.done=false;b.completedAt=null;b.completionFeedback=null;b.feedbackRun=null;b.activityRunId=null;delete b.intendedGoal;b.goalRunStartMs=b.trackedMs;b.remainingMs=b.minutes*60000;toast('Block reopened. The countdown is reset; logged time is kept.');}else{finishBlock(state,b);toast(b.type==='break'?'Break completed.':`Completed: ${b.title}`);}save();renderBlocks();renderTimer();renderStats();}
+async function restartBlock(){const b=getSelected(),workspace=state,day=currentDate;if(!b||!guardBlockFeedback()||!guardBreakFlow())return;const ok=await confirmAction('Restart this block?',`The countdown will return to ${b.minutes} minutes. Previously logged time is kept. The block will be marked unfinished.`,'Restart');if(!ok||state!==workspace||day!==currentDate||!guardBlockFeedback()||!guardBreakFlow())return;if(runningFor(b))pauseTimer(true);if(!guardBlockFeedback()||!guardBreakFlow())return;b.done=false;b.completedAt=null;b.completionFeedback=null;b.feedbackRun=null;b.activityRunId=null;delete b.intendedGoal;b.goalRunStartMs=b.trackedMs;b.remainingMs=b.minutes*60000;save();renderBlocks();renderTimer();renderStats();toast('Countdown restarted. Logged time retained.');}
 function openBlock(id=null){
  if(!guardBlockFeedback())return;
  const grouped=id&&getDay().blocks.find(b=>b.id===id);if(grouped?.activityId&&window.Metron){window.Metron.openActivity(grouped.activityId);return;}
@@ -1253,6 +1307,7 @@ function saveBlock(event){
    if(used>0&&b.remainingMs===0){finishBlock(state,b);if(b.lockedSlot)b.lockedSlot.end=b.lockedSlot.start+minutes;}
   }
   Object.assign(b,{title,minutes:b.done&&$('blockMinutes').disabled?b.minutes:minutes,type:worked?b.type:type,output,entryAction});
+  if(!FOCUS_TYPES.has(b.type))delete b.intendedGoal;
   if(pendingMove&&canReorderBlock(index,index+pendingMove))reorderWithAnchors(d,index,index+pendingMove);
   if(!worked)b.startMinute=choice.anchor;
  }else{
@@ -2183,15 +2238,9 @@ const MINIMAL_VIEWS=[
  ['weekly','weeklyTab','weeklyView','Progress'],
  ['notes','handoverShortcut','notesView','Notes']
 ];
-let minimalPlanSignature='',minimalGoalContext=null;
+let minimalPlanSignature='';
 function minimalGlyph(type){return ({writing:'edit',analysis:'code',reading:'book',planning:'compass',admin:'note',break:'coffee'})[type]||'clock';}
 function minimalSetText(id,value){const node=$(id);if(node&&node.textContent!==String(value))node.textContent=String(value);}
-function renderMinimalGoal(){
- const text=getDay().deliverable.trim();
- minimalSetText('minimalGoalText',text||'What are you working towards?');
- $('minimalGoal').classList.toggle('empty',!text);
- $('minimalGoal').title=text||'An optional direction. Start working without setting a goal.';
-}
 function renderMinimalPlan(){
  if(!$('minimalPlan'))return;
  const d=getDay(),h=getHabit(),slots=scheduleSlots(d),checked=hasCheckIn(currentDate);
@@ -2221,6 +2270,7 @@ function renderMinimalPlan(){
 }
 function renderMinimalTimerState(){
  if(!$('minimalToggle'))return;
+ window.MetronGoals?.renderDirection();
  const b=getSelected(),running=runningFor(b),next=b?.done?nextUnfinished():null,past=currentDate!==dateKey();
  const label=!b?'Add a block':b.done?(next?(past?'Select next':next.type==='break'?'Next break':'Next focus'):'Add time'):running?'Pause':b.remainingMs<b.minutes*60000?'Resume':b.type==='break'?'Start break':b.type==='admin'?'Start block':'Start focus';
  const glyph=!b||b.done&&!next?'plus':running?'pause':b?.done?'chevron-right':'play';
@@ -2268,12 +2318,7 @@ function updateMinimalTime(){
  // Editing dates at midnight must also disable an unstarted/paused timer immediately.
  if(b&&!b.done)$('minimalToggle').disabled=currentDate!==dateKey()&&!runningFor(b);
 }
-function renderMinimalHome(){renderMinimalGoal();renderMinimalPlan();renderMinimalTimerState();window.Metron?.refresh();window.MetronAI?.changed();}
-function openMinimalGoal(){
- minimalGoalContext={state,date:currentDate};
- $('minimalGoalInput').value=getDay().deliverable;
- $('minimalGoalDialog').showModal();$('minimalGoalInput').focus();
-}
+function renderMinimalHome(){renderMinimalPlan();renderMinimalTimerState();window.Metron?.refresh();window.MetronAI?.changed();}
 function bindMinimalHome(){
  $('minimalAdd').addEventListener('click',()=>openBlock());
  $('minimalLibrary').addEventListener('click',openLibrary);
@@ -2293,21 +2338,11 @@ function bindMinimalHome(){
  $('minimalTimeInfo').addEventListener('click',()=>$('minimalInfoDialog').showModal());
  $('minimalInfoLog').addEventListener('click',()=>{$('minimalInfoDialog').close();openTimeLog();});
  $('minimalInfoGuide').addEventListener('click',()=>{$('minimalInfoDialog').close();openTimeGuide();});
- $('minimalGoal').addEventListener('click',openMinimalGoal);
- $('minimalGoalForm').addEventListener('submit',event=>{
-  event.preventDefault();
-  if(!minimalGoalContext||minimalGoalContext.state!==state||minimalGoalContext.date!==currentDate){$('minimalGoalDialog').close();toast('The workspace changed. Open the goal again.');return;}
-  const d=getDay(),text=$('minimalGoalInput').value.trim().slice(0,600);
-  if(text!==d.deliverable)d.deliverableDone=false;
-  d.deliverable=text;save();$('minimalGoalDialog').close();renderDaily();
- });
- for(const id of ['minimalGoalCancel','minimalGoalClose'])$(id).addEventListener('click',()=>$('minimalGoalDialog').close());
  $('minimalInfoClose').addEventListener('click',()=>$('minimalInfoDialog').close());
  for(const id of ['minimalGoalDialog','minimalInfoDialog'])$(id).addEventListener('click',event=>{
   const dialog=$(id);if(event.target!==dialog)return;const r=dialog.getBoundingClientRect();
   if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)dialog.close();
  });
- $('deliverable').addEventListener('input',renderMinimalGoal);
  document.addEventListener('keydown',event=>{
   if(currentView!=='daily'||document.querySelector('dialog[open]')||document.body.classList.contains('sidebar-open'))return;
   if(event.code==='Space'&&!event.repeat&&!event.target.closest('button,input,textarea,select,summary,a,[contenteditable="true"]')){event.preventDefault();if(!$('minimalToggle').disabled)$('minimalToggle').click();}

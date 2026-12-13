@@ -20,6 +20,8 @@
   let view = null, frame = 0, saving = false;
   const pending = () => pendingBlockFeedback();
   const same = (a, b) => !!a && !!b && a.date === b.date && a.block.id === b.block.id && a.token === b.token;
+  const matchesReturn = (item, info) => !!item && !!info && item.date === info.date &&
+    item.block.id === info.blockId && item.token === info.completionToken;
 
   function existingNote(item) {
     const old = state.assistant?.feedback?.find(r => r.date === item.date && r.scope === 'interval' && r.targetId === item.block.id);
@@ -65,7 +67,7 @@
     if (!view || view.owner !== state) return false;
     captureNote();
     captureGoals();
-    return (view.noteOpen && view.noteDraft !== view.noteBaseline) || !sameGoals(view.goalDraft, view.goalBaseline);
+    return !!view.ratingDraft || (view.noteOpen && view.noteDraft !== view.noteBaseline) || !sameGoals(view.goalDraft, view.goalBaseline);
   }
 
   function close() {
@@ -78,21 +80,23 @@
     const note = existingNote(item);
     const goals = goalChoices(item.date), goalInfo = goalFeedbackInfo(item);
     const selected = goalInfo.selectedIds.filter(id => goals.some(goal => goal.id === id));
+    const withGoals = goals.length > 0 && goalInfo.totalMs > 0;
     view = { owner: state, ...item, noteOpen: false, noteBaseline: note, noteDraft: note,
       goals, goalTotalMs: goalInfo.totalMs, goalBaseline: [...selected], goalDraft: [...selected] };
     dialog.innerHTML = `<div class="completion-feedback-shell">
       <span class="completion-feedback-eyebrow">${icon('check-badge')} BLOCK COMPLETE</span>
-      <h2 id="completionFeedbackTitle" tabindex="-1">How did it feel?</h2>
+      <h2 id="completionFeedbackTitle" tabindex="-1">${withGoals ? 'What did you work on?' : 'How did it feel?'}</h2>
       <p class="completion-feedback-block">${escapeHtml(item.block.title)}</p>
       <p class="completion-feedback-date">${escapeHtml(prettyDate(item.date, { weekday: 'short', day: 'numeric', month: 'short' }))}</p>
-      <p id="completionFeedbackHint">${goals.length && goalInfo.totalMs > 0 ? 'Select what you worked on, then choose how it felt to save.' : 'Choose one answer to continue.'}</p>
+      ${item.block.intendedGoal ? `<p id="completionFeedbackPlanned"><strong>Planned</strong> ${escapeHtml(item.block.intendedGoal.text)}${goals.some(goal => goal.id === item.block.intendedGoal.id) ? '' : ' · Removed from Goals'}</p>` : ''}
+      <p id="completionFeedbackHint">${withGoals ? 'Check your goals, then rate the block to save.' : 'Choose one answer to continue.'}</p>
       <fieldset id="completionFeedbackGoals" class="completion-feedback-goals" aria-describedby="completionFeedbackGoalSummary completionFeedbackGoalHint">
-        <legend>What did you work on? <span>Optional</span></legend>
+        <legend>Goals <span>Optional</span></legend>
         <div id="completionFeedbackGoalList" class="completion-feedback-goal-list">
           ${goals.map(goal => `<label class="completion-feedback-goal"><input type="checkbox" data-completion-goal="${escapeHtml(goal.id)}" ${selected.includes(goal.id) ? 'checked' : ''} ${goalInfo.totalMs > 0 ? '' : 'disabled'}/><span class="completion-feedback-goal-text">${escapeHtml(goal.text)}${goal.done ? '<small>Completed</small>' : ''}</span></label>`).join('')}
         </div>
         <p id="completionFeedbackGoalSummary" class="completion-feedback-goal-summary" aria-live="polite" aria-atomic="true"></p>
-        <p id="completionFeedbackGoalHint" class="completion-feedback-goal-hint" ${goals.length && goalInfo.totalMs > 0 ? '' : 'hidden'}>Time is shared equally between selected goals. Tick goals off in Plan when they are finished.</p>
+        <p id="completionFeedbackGoalHint" class="completion-feedback-goal-hint" ${goals.length && goalInfo.totalMs > 0 ? '' : 'hidden'}>Only the goals you select here receive time. Mark them complete in Plan.</p>
       </fieldset>
       <details id="completionActivity" class="activity-completion" hidden><summary>Activity during this block</summary><div id="completionActivityReport"></div></details>
       <div id="completionFeedbackNotePanel" class="completion-feedback-note-panel" hidden>
@@ -100,7 +104,10 @@
         <textarea id="completionFeedbackNote" maxlength="${FEEDBACK_NOTE_LIMIT}" rows="3" aria-describedby="completionFeedbackNoteHint" placeholder="Anything else you would like to remember."></textarea>
         <p id="completionFeedbackNoteHint">Saved on this device; not analysed yet. Choose an answer below to save your note.</p>
       </div>
-      <div class="completion-feedback-choices" aria-label="How this work block felt">
+      <section id="completionReturn" aria-labelledby="focusReturnTitle" hidden></section>
+      <p id="completionRatingStatus" role="status" hidden></p>
+      ${withGoals ? '<h3 class="completion-rating-heading">How did it feel?</h3>' : ''}
+      <div class="completion-feedback-choices" role="group" aria-label="How this work block felt">
         ${[[1, 'Great'], [0, 'OK'], [-1, 'Not good']].map(([value, label]) => `<button type="button" data-completion-rating="${value}" class="completion-feedback-choice"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/>${faces[value]}</svg><span>${label}</span></button>`).join('')}
       </div>
       <button type="button" id="completionFeedbackOther" class="completion-feedback-other" aria-expanded="false" aria-controls="completionFeedbackNotePanel">Other / add a note…</button>
@@ -125,20 +132,20 @@
 
   function openPending() {
     if (ThesisCloud.locked) { close(); return false; }
-    // A missed-break choice comes before this rating. Keep both drafts and
-    // their owner so suspending the dialog does not discard the user's work.
-    if (focusReturnInfo()?.needsPrompt) {
+    const item = pending(), info = focusReturnInfo();
+    // A recovered return may belong to another block. Never combine those
+    // answers, or let a stale return overwrite this check-in's drafts.
+    if (info?.needsPrompt && !matchesReturn(item, info)) {
       captureNote();
       captureGoals();
       if (dialog.open) dialog.close();
       return false;
     }
-    const item = pending();
     if (!item) { close(); return false; }
     if (!view || view.owner !== state || !same(view, item)) render(item);
     else {
-      // Confirmed work after the bell can extend this same completion while
-      // its dialog is suspended. Refresh the allocation, preserving both drafts.
+      // Confirmed work after the bell extends this same completion.
+      // Refresh the allocation without resetting user choices.
       const info = goalFeedbackInfo(item);
       if (view.goalTotalMs !== info.totalMs) {
         captureNote(); captureGoals();
@@ -146,7 +153,7 @@
         view.goalTotalMs = info.totalMs;
         dialog.querySelectorAll('[data-completion-goal]').forEach(input => { input.disabled = !(info.totalMs > 0); });
         $('completionFeedbackHint').textContent = view.goals.length && info.totalMs > 0
-          ? 'Select what you worked on, then choose how it felt to save.' : 'Choose one answer to continue.';
+          ? 'Check your goals, then rate the block to save.' : 'Choose one answer to continue.';
         $('completionFeedbackGoalHint').hidden = !(view.goals.length && info.totalMs > 0);
         goalSummary();
       }
@@ -157,9 +164,33 @@
       // Start before the optional checklist. A focused rating could submit on
       // Enter before keyboard users have reached their goals, or scroll past it.
       $('completionFeedbackTitle')?.focus({ preventScroll: true });
+      // Keep the intended goal in view even when it is far down the checklist.
+      const list = $('completionFeedbackGoalList');
+      const chosen = list.querySelector('[data-completion-goal]:checked')?.closest('label');
+      if (chosen && list.scrollHeight > list.clientHeight) {
+        const offset = chosen.getBoundingClientRect().top - list.getBoundingClientRect().top;
+        if (offset + chosen.offsetHeight > list.clientHeight) list.scrollTop += offset;
+      }
       dialog.scrollTop = 0;
     }
     return true;
+  }
+
+  function returnSlot(info) {
+    if (!matchesReturn(pending(), info) || !openPending() || !dialog.open) return null;
+    return $('completionReturn');
+  }
+
+  function returnResolved(info) {
+    if (!view || view.owner !== state || !same(view, pending()) || !matchesReturn(view, info)) return;
+    // The accounting step may replace the day and increase the total duration.
+    // Refresh it before building the session, keeping notes and goal choices.
+    openPending();
+    if (view.ratingDraft?.token === info.token) {
+      const { rating } = view.ratingDraft;
+      $('completionRatingStatus').hidden = true;
+      answer(rating);
+    } else $('completionFeedbackTitle').focus({ preventScroll: true });
   }
 
   function changed() {
@@ -195,6 +226,20 @@
     if (saving || ![-1, 0, 1].includes(rating)) return;
     const item = pending();
     if (!view || view.owner !== state || !same(view, item)) { openPending(); return; }
+    const info = focusReturnInfo();
+    if (info?.needsPrompt) {
+      if (!matchesReturn(view, info)) { openPending(); return; }
+      view.ratingDraft = { token: info.token, rating };
+      for (const button of dialog.querySelectorAll('[data-completion-rating]')) {
+        const selected = Number(button.dataset.completionRating) === rating;
+        button.setAttribute('aria-pressed', String(selected));
+        if (selected) $('completionRatingStatus').textContent =
+          `${button.textContent.trim()} selected. Choose how to count the extra time to save.`;
+      }
+      $('completionRatingStatus').hidden = false;
+      $('focusReturnTitle').focus();
+      return;
+    }
     if (ThesisCloud.locked || ThesisCloud.pending || saveBlocked) {
       error('Your answer could not be saved yet. Review local saving, then choose your answer again.');
       return;
@@ -269,6 +314,6 @@
   document.addEventListener('visibilitychange', () => { if (!document.hidden) openPending(); });
   window.addEventListener('focus', changed);
   $('cloudDialog')?.addEventListener('close', changed);
-  window.MetronCompletionFeedback = { openPending, changed, hasDraft, lock: close };
+  window.MetronCompletionFeedback = { openPending, changed, hasDraft, returnSlot, returnResolved, lock: close };
   openPending();
 })();

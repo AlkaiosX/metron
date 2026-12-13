@@ -53,6 +53,9 @@ const GOALS = [
 ];
 const rating = '[data-completion-rating="0"]';
 const goalSelector = id => `[data-completion-goal="${id}"]`;
+const quickDirection = id => `#minimalGoalQuick [data-direction-goal="${id}"]`;
+const dialogDirection = id => `#minimalGoalChoices [data-direction-goal="${id}"]`;
+const figurePlan = { id: 'figure', text: GOALS[0].text };
 const ledger = (f, day = DAY) => f.state().days[day]?.goalSessions || [];
 const choices = (f, day = DAY) => plain(f.eval(`goalChoices(${JSON.stringify(day)})`));
 const goalInfo = f => plain(f.eval('goalFeedbackInfo(pendingBlockFeedback())'));
@@ -163,6 +166,167 @@ test('today and tomorrow are independent checklists, and planning tomorrow does 
   assert.equal(reloaded.state().days[TOMORROW].priorities[0].done,true);
 });
 
+test('one click sets a single direction for the selected block without altering the daily note or recording time', async t => {
+  const f=await fixture(t);seed(f);
+  f.eval("getDay().deliverable='Keep this daily note';getDay().deliverableDone=true;save();renderDaily()");
+  const totals=f.totals();
+  assert.equal(f.q(quickDirection('figure')).type,'button');
+  f.click(quickDirection('figure'));
+  assert.deepEqual(f.block('focus').intendedGoal,figurePlan);
+  assert.equal(f.q('#minimalGoalDialog').open,false);
+  assert.equal(f.q('#minimalGoalText').textContent,figurePlan.text);
+  f.click('[data-mini-block="next"]');
+  assert.ok(!f.block('next').intendedGoal);
+  assert.notEqual(f.q('#minimalGoalText').textContent,figurePlan.text);
+  f.click('#minimalGoal');
+  assert.equal(f.q('#minimalGoalDialog').open,true);
+  assert.deepEqual([...f.document.querySelectorAll('#minimalGoalChoices [data-direction-goal]')].map(b=>b.dataset.directionGoal),goalOrder(f));
+  f.click(dialogDirection('methods'));
+  assert.equal(f.q('#minimalGoalDialog').open,false);
+  assert.deepEqual(f.block('next').intendedGoal,{id:'methods',text:GOALS[1].text});
+  f.click('[data-mini-block="focus"]');
+  assert.deepEqual(f.block('focus').intendedGoal,figurePlan);
+  assert.equal(f.q('#minimalGoalText').textContent,figurePlan.text);
+  assert.equal(f.state().days[DAY].deliverable,'Keep this daily note');
+  assert.equal(f.state().days[DAY].deliverableDone,true);
+  assert.deepEqual(f.state().days[DAY].priorities,GOALS);
+  assert.equal(f.state().timer,null);assert.deepEqual(ledger(f),[]);assert.deepEqual(f.totals(),totals);
+});
+
+test('Something else appends a checklist goal to the focus date and reuses an existing name on the next block', async t => {
+  const f=await fixture(t);seed(f,{goals:[]});
+  f.click('#libraryShortcut');f.click('#goalTomorrow');f.eval('setView("daily")');
+  assert.equal(f.w.MetronGoals.selectedDate,TOMORROW);
+  f.click('#minimalGoalQuickOther');
+  assert.equal(f.q('#minimalGoalDialog').open,true);
+  assert.equal(f.q('#minimalGoalInput').closest('[hidden]'),null);
+  f.input('#minimalGoalInput','  Check <em>draft</em>  ');f.submit('#minimalGoalForm');
+  assert.equal(f.q('#minimalGoalDialog').open,false);
+  const intended=f.block('focus').intendedGoal;
+  assert.ok(intended.id);assert.equal(intended.text,'Check <em>draft</em>');
+  assert.deepEqual(f.state().days[DAY].priorities,[{...intended,done:false}]);
+  assert.deepEqual(goalOrder(f,TOMORROW),[]);
+  assert.equal(f.q('#minimalGoalText em'),null,'a custom goal is plain text');
+  f.click('[data-mini-block="next"]');
+  assert.ok(f.q(quickDirection(intended.id)));
+  f.click('#minimalGoal');f.click('#minimalGoalOther');
+  f.input('#minimalGoalInput','  CHECK <em>DRAFT</em> ');f.submit('#minimalGoalForm');
+  assert.deepEqual(f.block('next').intendedGoal,intended);
+  assert.deepEqual(goalOrder(f),[intended.id]);
+  const loaded=await restore(t,f);
+  assert.deepEqual(loaded.block('focus').intendedGoal,intended);
+  assert.deepEqual(loaded.block('next').intendedGoal,intended);
+  assert.deepEqual(visibleGoalOrder(loaded),[intended.id]);
+  assert.equal(loaded.q('#priorityList em'),null);
+});
+
+test('a failed custom direction save leaves both the previous plan and the checklist intact', async t => {
+  const f=await fixture(t);seed(f);
+  f.click(quickDirection('figure'));
+  const record=f.w.localStorage.getItem('metron.local.record');
+  f.click('#minimalGoal');f.click('#minimalGoalOther');
+  f.input('#minimalGoalInput','Retry this goal');
+  f.storage.fail=true;f.submit('#minimalGoalForm');
+  assert.equal(f.w.ThesisCloud.pending,true);
+  assert.equal(f.w.localStorage.getItem('metron.local.record'),record);
+  assert.deepEqual(f.block('focus').intendedGoal,figurePlan);
+  assert.deepEqual(f.state().days[DAY].priorities,GOALS);
+  assert.equal(f.q('#minimalGoalDialog').open,true);
+  assert.equal(f.q('#minimalGoalInput').value,'Retry this goal');
+});
+
+test('a planned goal survives pause and reload, but only the work confirmed in the check-in receives time', async t => {
+  const f=await fixture(t);seed(f);
+  f.click(quickDirection('figure'));
+  f.click('#minimalToggle');f.advance(2*MINUTE);f.click('#minimalToggle');
+  const loaded=await restore(t,f);
+  assert.deepEqual(loaded.block('focus').intendedGoal,figurePlan);
+  loaded.advance(3*MINUTE);
+  loaded.click('#minimalToggle');loaded.advance(MINUTE);loaded.click('#minimalFinish');await shown(loaded);
+  assert.match(loaded.q('#completionFeedbackPlanned').textContent,/Finish the figure/);
+  assert.deepEqual(goalInfo(loaded).selectedIds,['figure']);
+  assert.equal(loaded.q(goalSelector('figure')).checked,true);
+  assert.equal(loaded.w.MetronCompletionFeedback.hasDraft(),false);
+  assert.deepEqual(ledger(loaded),[]);
+  loaded.click(goalSelector('figure'));loaded.click(goalSelector('methods'));
+  assert.equal(loaded.w.MetronCompletionFeedback.hasDraft(),true);
+  await answer(loaded);
+  const rows=ledger(loaded);
+  assert.equal(rows.length,1);assert.deepEqual(rows[0].intendedGoal,figurePlan);
+  assert.deepEqual(rows[0].goals,[{id:'methods',text:GOALS[1].text,ms:3*MINUTE}]);
+  assert.deepEqual(choices(loaded).map(g=>g.trackedMs),[0,3*MINUTE,0]);
+  assert.equal(loaded.totals().todayMs,3*MINUTE);
+  assert.deepEqual(ledger(await restore(t,loaded)),rows);
+});
+
+test('renaming or removing a goal during work preserves the intended title without crediting a missing goal', async t => {
+  for(const removed of [false,true])await t.test(removed?'removed':'renamed',async t=>{
+    const f=await fixture(t);seed(f);
+    f.click(quickDirection('figure'));f.click('#minimalToggle');f.advance(MINUTE);
+    const change=removed?"removeGoal(currentDate,'figure')":"saveGoal(currentDate,{id:'figure',text:'Revised figure'})";
+    assert.equal(f.eval(change).ok,true);
+    f.click('#minimalFinish');await shown(f);
+    assert.match(f.q('#completionFeedbackPlanned').textContent,/Finish the figure/);
+    assert.deepEqual(goalInfo(f).selectedIds,removed?[]:['figure']);
+    if(removed)assert.equal(f.q(goalSelector('figure')),null);
+    else assert.equal(f.q(goalSelector('figure')).checked,true);
+    await answer(f);
+    assert.deepEqual(ledger(f)[0].intendedGoal,figurePlan);
+    assert.deepEqual(ledger(f)[0].goals,removed?[]:[{id:'figure',text:'Revised figure',ms:MINUTE}]);
+    assert.equal(f.totals().todayMs,MINUTE);
+  });
+});
+
+test('a long list keeps three quick choices, and the full picker supports clearing and the daily limit', async t => {
+  const f=await fixture(t);
+  const goals=Array.from({length:50},(_,i)=>({id:'goal'+i,text:'Goal '+i,done:i===2}));
+  seed(f,{goals});
+  assert.equal(f.document.querySelectorAll('#minimalGoalQuick [data-direction-goal]').length,3);
+  f.click('#minimalGoalAll');
+  assert.equal(f.document.querySelectorAll('#minimalGoalChoices [data-direction-goal]').length,50);
+  f.click(dialogDirection('goal49'));
+  assert.equal(f.block('focus').intendedGoal.id,'goal49');
+  f.click('#minimalGoal');f.click('#minimalGoalClear');
+  assert.ok(!f.block('focus').intendedGoal);
+  f.click('#minimalGoalQuickOther');f.input('#minimalGoalInput','Extra');f.submit('#minimalGoalForm');
+  assert.ok(f.q('#minimalGoalDialog').open);assert.match(f.q('#minimalGoalError').textContent,/50/);
+  assert.ok(!f.block('focus').intendedGoal);
+  f.input('#minimalGoalInput',' goal 49 ');f.submit('#minimalGoalForm');
+  assert.equal(f.block('focus').intendedGoal.id,'goal49');
+  assert.deepEqual(f.state().days[DAY].priorities,goals);
+  await finish(f);
+  assert.equal(f.q('#completionFeedbackTitle').textContent,'What did you work on?');
+  assert.equal(f.q(goalSelector('goal49')).checked,true);
+  f.click(goalSelector('goal49'));await answer(f);
+  assert.deepEqual(ledger(f)[0].goals,[],'clearing an initial suggestion assigns no goal time');
+  assert.equal(ledger(f)[0].intendedGoal.id,'goal49');
+});
+
+test('a direction chosen during a break belongs only to the next focus block and follows edits before starting', async t => {
+  const f=await fixture(t);seed(f,{selectedId:'rest'});
+  f.click('#minimalToggle');f.advance(MINUTE);
+  const timer=f.state().timer;
+  f.click(quickDirection('figure'));
+  assert.equal(f.q('#minimalDirectionLabel').textContent,'NEXT FOCUS');
+  assert.ok(!f.block('rest').intendedGoal);assert.ok(!f.block('focus').intendedGoal);
+  assert.deepEqual(f.block('next').intendedGoal,figurePlan);
+  assert.equal(f.eval("saveGoal(currentDate,{id:'figure',text:'Revised figure'})").ok,true);
+  assert.equal(f.block('next').intendedGoal.text,'Revised figure');
+  assert.equal(f.eval("removeGoal(currentDate,'figure')").ok,true);
+  assert.ok(!f.block('next').intendedGoal);
+  assert.deepEqual(f.state().timer,timer);assert.deepEqual(ledger(f),[]);
+});
+
+test('a goal editor left open at expiry cannot put a draft on the following block', async t => {
+  const f=await fixture(t);seed(f);
+  f.click('#minimalToggle');f.click('#minimalGoalQuickOther');f.input('#minimalGoalInput','Stale draft');
+  f.advance(25*MINUTE);await shown(f);
+  assert.equal(f.q('#minimalGoalDialog').open,false);
+  await answer(f);
+  assert.deepEqual(f.state().days[DAY].priorities,GOALS);
+  assert.ok(!f.block('focus').intendedGoal);assert.ok(!f.block('next').intendedGoal);
+});
+
 test('twenty-five recorded minutes split exactly into twelve minutes thirty seconds for two goals with learning off', async t => {
   const f=await fixture(t);seed(f);
   await finish(f);
@@ -204,20 +368,46 @@ test('pauses and time away after the bell do not become goal focus time', async 
   f.click('#minimalToggle');f.advance(2*MINUTE);f.click('#minimalToggle');
   f.advance(7*MINUTE);f.click('#minimalToggle');f.advance(3*MINUTE);await shown(f);
   assert.equal(goalInfo(f).totalMs,5*MINUTE);
+  assert.equal(f.q('#completionReturn').hidden,true);
   f.advance(10*MINUTE);f.click(goalSelector('figure'));
-  await until(()=>f.q('#focusReturnDialog').open,'the first return gesture is consumed by missed-break prompt');
-  assert.equal(f.q(goalSelector('figure')).checked,false,'the intercepted first click must not silently select a goal');
-  f.click('#focusReturnCredit');await shown(f);
-  f.click(goalSelector('figure'));await answer(f);
+  await until(()=>f.q('#completionFeedbackDialog[open] #completionReturn:not([hidden])'),'the elapsed interval appears inside the work check-in');
+  assert.equal(f.q('#focusReturnDialog').open,false);
+  assert.equal(f.q(goalSelector('figure')).checked,true,'the first click selects the goal');
+  f.click('#completionReturn #focusReturnCredit');
+  await until(()=>f.q('#completionReturn').hidden,'the elapsed interval is resolved in place');
+  assert.equal(f.q(goalSelector('figure')).checked,true);
+  await answer(f);
   assert.equal(ledger(f)[0].totalMs,5*MINUTE);assert.equal(ledger(f)[0].goals[0].ms,5*MINUTE);
   assert.equal(f.eval(`actualBreakTimeMs(state.days[${JSON.stringify(DAY)}],${JSON.stringify(DAY)})`),10*MINUTE);
   assert.equal(f.totals().todayMs,5*MINUTE);
 });
 
+test('a late first rating waits for the inline work choice and saves the revised selection without a second rating', async t => {
+  const f=await fixture(t);seed(f);
+  f.click(quickDirection('figure'));await finish(f);
+  f.advance(3*MINUTE);f.click(rating);
+  assert.equal(f.q(rating).getAttribute('aria-pressed'),'true');
+  assert.equal(f.q('#focusReturnDialog').open,false);
+  assert.ok(f.q('#completionFeedbackDialog[open] #completionReturn:not([hidden]) #focusReturnWork'));
+  assert.deepEqual(ledger(f),[]);assert.ok(f.pending());
+  f.click(goalSelector('methods'));f.advance(MINUTE);
+  f.click('#completionReturn #focusReturnWork');
+  await until(()=>!f.pending()&&!f.q('#completionFeedbackDialog').open,'one rating saves the final selection');
+  const rows=ledger(f);
+  assert.equal(rows.length,1);assert.deepEqual(rows[0].intendedGoal,figurePlan);
+  assert.deepEqual(rows[0].goals.map(goal=>[goal.id,goal.ms]),[['figure',14*MINUTE],['methods',14*MINUTE]]);
+  assert.equal(f.block('focus').completionFeedback.rating,0);
+  assert.equal(f.totals().todayMs,28*MINUTE,'time spent on the check-in stays outside recorded work');
+  assert.equal(f.state().timer,null);
+});
+
 test('manually completed work without recorded time cannot invent goal minutes', async t => {
   const f=await fixture(t);seed(f);
+  f.click(quickDirection('figure'));
   f.click('#minimalFinish');await shown(f);
   assert.equal(goalInfo(f).totalMs,0);
+  assert.deepEqual(goalInfo(f).selectedIds,[]);
+  assert.equal(f.q(goalSelector('figure')).checked,false);
   assert.ok(f.q(goalSelector('figure')).disabled);
   f.click(goalSelector('figure'));await answer(f);
   assert.equal(ledger(f)[0].totalMs,0);assert.deepEqual(ledger(f)[0].goals,[]);
@@ -258,17 +448,26 @@ test('a block finishing across midnight credits its original day instead of the 
 
 test('restart creates a fresh allocation without counting previously recorded focus again', async t => {
   const f=await fixture(t);seed(f,{blocks:[{id:'focus',title:'Repeat',type:'writing',minutes:1,startMinute:720}]});
+  f.click(quickDirection('figure'));
   await finish(f,1);const firstToken=f.pending().token;
-  f.click(goalSelector('figure'));await answer(f);
+  assert.equal(f.q(goalSelector('figure')).checked,true);await answer(f);
   f.click('#minimalReset');f.click('#confirmAccept');
   await until(()=>!f.block('focus').done,'restart reopens work');
+  assert.ok(!f.block('focus').intendedGoal);
+  assert.deepEqual(ledger(f)[0].intendedGoal,figurePlan);
+  f.click(quickDirection('methods'));
   await finish(f,1);assert.notEqual(f.pending().token,firstToken);
   assert.equal(goalInfo(f).totalMs,MINUTE);
-  f.click(goalSelector('figure'));await answer(f);
+  assert.deepEqual(goalInfo(f).selectedIds,['methods']);
+  f.click(goalSelector('methods'));f.click(goalSelector('figure'));await answer(f);
   assert.equal(f.block('focus').trackedMs,2*MINUTE);
   assert.equal(ledger(f).length,2);assert.ok(ledger(f).every(r=>r.totalMs===MINUTE));
   assert.equal(choices(f).find(g=>g.id==='figure').trackedMs,2*MINUTE);
   f.click(rating);await turn();assert.equal(ledger(f).length,2,'a repeated rating event cannot credit again');
+  f.eval("completeBlock('focus')");
+  assert.equal(f.block('focus').done,false);
+  assert.ok(!f.block('focus').intendedGoal);
+  assert.deepEqual(ledger(f).map(row=>row.intendedGoal.id),['figure','methods']);
 });
 
 test('deleting a goal or erasing optional learning preserves its recorded goal history', async t => {
@@ -408,19 +607,20 @@ test('goal checklist saving rolls back if local storage rejects the write', asyn
 });
 
 
-test('a recovered missed-break prompt preserves selected goals and a drafted note while suspending feedback', async t => {
+test('a recovered missed-break choice preserves selected goals and a drafted note in the same check-in', async t => {
   const f=await fixture(t);seed(f);await finish(f);
   const returnRecord=f.state().focusReturn;
   f.click(goalSelector('figure'));f.click(goalSelector('methods'));
   f.click('#completionFeedbackOther');f.input('#completionFeedbackNote','Keep this note while deciding about rest');
-  // Recreate a valid recovered return record for this same completion. The
-  // retained feedback view must survive the return flow taking precedence.
+  // Recreate a valid recovered return record for this same completion.
   f.advance(3*MINUTE);
   f.w.__recoveredReturn={...returnRecord,phase:'captured',returnedAt:f.clock.now};
   f.eval('state.focusReturn=window.__recoveredReturn;delete window.__recoveredReturn;save()');
-  await until(()=>f.q('#focusReturnDialog').open,'recovered absence suspends the same feedback dialog');
-  assert.equal(f.q('#completionFeedbackDialog').open,false);
-  f.click('#focusReturnIgnore');await shown(f);
+  await until(()=>f.q('#completionFeedbackDialog[open] #completionReturn:not([hidden])'),'recovered absence stays in the work check-in');
+  assert.equal(f.q('#focusReturnDialog').open,false);
+  f.click('#completionReturn #focusReturnIgnore');
+  await until(()=>f.q('#completionReturn').hidden,'the inline return choice is complete');
+  assert.equal(f.q('#completionFeedbackDialog').open,true);
   assert.equal(f.q(goalSelector('figure')).checked,true);assert.equal(f.q(goalSelector('methods')).checked,true);
   assert.equal(f.q('#completionFeedbackNote').value,'Keep this note while deciding about rest');
   await answer(f);
