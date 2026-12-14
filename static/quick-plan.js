@@ -77,7 +77,7 @@
     $q('qpName').value = ''; $q('qpStartMode').value = context.placement;
     $q('qpStartMode').querySelector('[value="now"]').disabled = context.mode === 'block' || context.date !== dateKey();
     $q('qpStartTime').value = time(context.customStart ?? baseMinute());
-    $q('qpBlockCategory').value = 'work'; $q('qpBlockMinutes').value = '25';
+    $q('qpBlockCategory').value = 'work'; $q('qpBlockMinutes').value = String(context.blockMinutes);
     $q('qpOptions').open = context.customStart !== null;
     $q('qpSlowOptions').open = false; $q('qpIntervals').open = false;
   }
@@ -85,6 +85,7 @@
     if (blocked()) { toast('Resolve the local save notice before changing your plan.'); return; }
     if (currentDate < dateKey()) { toast('Choose today or a future day to add a plan.'); return; }
     context = {owner:state, date:currentDate, mode:options.mode === 'block' ? 'block' : 'plan',
+      blockMinutes:Number.isInteger(options.blockMinutes) && options.blockMinutes>0 && options.blockMinutes<=720 ? options.blockMinutes : 25,
       settings:Q.normalizeSettings({...settings(), ...options}), fingerprint:fingerprint(),
       customStart:Number.isInteger(options.start) ? options.start : null, preview:null, shortPlan:false,
       placement:Number.isInteger(options.start) ? 'custom' : options.placement === 'after' || options.mode === 'block' || currentDate !== dateKey() ? 'after' : 'now',
@@ -194,9 +195,20 @@
           $q('qpPreview').innerHTML = `<strong>${E(title)} stays at ${time(conflict.start)}.</strong><p>${gap ? `There are ${E(mins(gap))} before it. Choose a shorter work block to start now.` : 'This commitment is already in progress. Choose After my plan, or edit its time in the calendar.'}</p>`;
         } else if (p.placement.reason === 'midnight') {
           $q('qpPreview').innerHTML = `<strong>${E(mins(gap))} left before midnight.</strong><p>Start with a shorter work block, or plan another day.</p>`;
-        } else $q('qpPreview').innerHTML = `<strong>No ${E(mins(p.session.duration))} slot after your plan today.</strong><p>${now ? 'Choose a shorter work block.' : !block && context.date === dateKey() ? 'Choose Start now to replace remaining work, or add a shorter block.' : 'Try one shorter block or another day.'}</p>`;
+        } else {
+          const today = context.date === dateKey();
+          const tooLate = today && nowMinute() + p.session.duration > 1440;
+          const headline = tooLate
+            ? `This ${E(mins(p.session.duration))} plan would run past midnight.`
+            : `No ${E(mins(p.session.duration))} slot after your plan on this day.`;
+          const remaining = gap ? `${E(mins(gap))} available after your plan. ` : '';
+          const advice = today && !tooLate && !block
+            ? 'Review Start now to replace unfinished work, or choose another day.'
+            : gap ? 'Choose a shorter block or plan another day.' : 'Choose another day.';
+          $q('qpPreview').innerHTML = `<strong>${headline}</strong><p>${remaining}${advice}</p>`;
+        }
         $q('qpShortBlock').hidden = block || !gap;
-        $q('qpShortBlock').textContent = now ? `Use ${Math.min(25,gap)} min of work instead` : 'Add a shorter block instead';
+        $q('qpShortBlock').textContent = now ? `Use ${Math.min(25,gap)} min of work instead` : `Preview a ${Math.min(25,gap)} min block`;
         if (context.shortPlan) { $q('qpShortBlock').hidden = false; $q('qpShortBlock').textContent = 'Back to the full plan'; }
         return;
       }

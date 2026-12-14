@@ -4,6 +4,16 @@
 
 **Find your rhythm. Keep your measure.**
 
+## Password-protected backups
+
+Open **Data & backup → Encrypt & export** to protect a copy of your workspace. Keep your password safe. Previous plaintext JSON backups remain importable. [Backup instructions and limitations](docs/BACKUPS.md).
+
+When you add a goal in Focus or Plan, Auto suggests a work type using a local English and Greek dictionary. You can set or change the label yourself. [How automatic matching works](docs/GOAL-LABELS.md)
+
+## Work profiles
+
+Open **Profiles** or use the shortcut in **Focus** or **Plan** to choose Balanced, Max-out or Habit. Plan can suggest blocks in your work window and preview up to 12 weeks of repeated or shifted schedules. Progress shows the recorded work mix, goal consistency and an optional weekly experiment. [How profiles, goal labels and progress work](docs/PROFILES.md)
+
 ## Daily goals
 
 **Plan** is your checklist for today or tomorrow. Write your own goals, edit them, and tick them off when finished. Planning tomorrow does not pause today's timer. Existing priorities are kept and now appear in this checklist. Work blocks and quick plans remain under **Focus schedule**.

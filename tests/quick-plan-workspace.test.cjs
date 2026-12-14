@@ -517,3 +517,53 @@ async function fixture(t, options = {}) {
     advance(ms) { clock.now += ms; w.tick(); } };
 }
 
+
+// Exercise the default workspace from the portable QA page, including its initial blocks.
+for (const [time, gap] of [['22:00', 120], ['22:01', 119], ['22:54', 66], ['23:59', 1]]) {
+  test(`Balanced after the current plan at ${time} respects the midnight boundary`, async t => {
+    const f = await fixture(t, { now: new Date('2026-12-09T' + time + ':00').getTime() });
+    const initial = plansOf(f.state()).length;
+    f.click('#qpSlow');
+    appendMode(f);
+    f.change('#qpSlowLong', 1);
+    assert.equal(f.q('#qpForm').checkValidity(), false);
+    f.change('#qpPreset', 'balanced');
+    assert.equal(f.q('#qpForm').checkValidity(), true);
+    assert.equal(f.q('#qpSlowLong').disabled, true);
+    assert.equal(f.q('#qpApply').disabled, gap < 120);
+    if (gap < 120) {
+      const before = f.state(), record = f.w.localStorage.getItem('metron.local.record');
+      assert.equal(f.preview().preview.placement.largestGapMinutes, gap);
+      assert.match(f.q('#qpPreview').textContent, /midnight/);
+      assert.doesNotMatch(f.q('#qpPreview').textContent, /Start now/i);
+      f.click('#qpApply');
+      assert.equal(f.q('#qpDialog').open, true);
+      assertUntouched(f, before, record, 'a valid form without enough space cannot submit');
+      assert.equal(unavailable(f.q('#qpShortBlock')), false);
+      f.click('#qpShortBlock');
+      assertUntouched(f, before, record, 'a shorter preview requires confirmation');
+    }
+    assert.equal(f.q('#qpApply').disabled, false);
+    f.click('#qpApply');
+    assert.equal(f.q('#qpDialog').open, false);
+    const saved = f.saved().data, written = plansOf(saved);
+    assert.equal(written.length, initial + 1);
+    assert.equal(written.at(-1).start, 1440 - gap);
+    assert.equal(written.at(-1).duration, gap === 120 ? 120 : Math.min(25, gap));
+    assert.ok(written.at(-1).start + written.at(-1).duration <= 1440);
+    assert.equal(saved.timer, null);
+  });
+}
+
+test('a late minute rollover between preview and submit preserves the workspace', async t => {
+  const f = await fixture(t, { now: new Date('2026-12-09T22:00:59').getTime() });
+  f.click('#qpTwoHours'); appendMode(f);
+  assert.equal(f.q('#qpApply').disabled, false);
+  const before = f.state(), record = f.w.localStorage.getItem('metron.local.record');
+  f.clock.now += 1000;
+  f.click('#qpApply');
+  assert.equal(f.q('#qpDialog').open, true);
+  assert.equal(f.q('#qpApply').disabled, true);
+  assert.match(f.q('#qpPreview').textContent, /midnight/);
+  assertUntouched(f, before, record, 'a stale preview cannot add a plan after the cutoff');
+});

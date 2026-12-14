@@ -24,10 +24,19 @@
    document.getElementById('cloudOpen').textContent='Local saving & recovery';
    for(const id of ['cloudOpen','cloudStatus'])document.getElementById(id)?.addEventListener('click',show);
    document.getElementById('cloudClose')?.addEventListener('click',()=>document.getElementById('cloudDialog').close());
-   document.getElementById('cloudDownload')?.addEventListener('click',()=>download(current,'local-backup'));
-   const retry=document.getElementById('cloudRetry');retry.textContent='Review / save locally';retry.addEventListener('click',()=>{
-    if(corrupt!==null){download(corrupt,'damaged-record');download(current,'new-workspace');if(!confirm('The damaged record and this workspace have been exported. Replace the unreadable local record with this workspace?'))return;localStorage.removeItem(key);corrupt=null;revision=0;}
-    if(conflict){download(current,'this-tab');download(conflict.data,'other-tab');if(!confirm('Both versions have been downloaded. Replace the local saved workspace with THIS tab’s version?'))return;revision=conflict.revision;conflict=null;}
+   document.getElementById('cloudDownload')?.addEventListener('click',()=>window.MetronBackupUI?.protect());
+   const retry=document.getElementById('cloudRetry');retry.textContent='Review / save locally';retry.addEventListener('click',async()=>{
+    // Emergency recovery files can include unreadable raw data rather than
+    // importable workspaces. Ask before requesting any plaintext download.
+    if(corrupt!==null||conflict){
+     const prior={corrupt,conflict,current};
+     if(!await window.MetronBackupUI?.recovery())return;
+     if(corrupt!==prior.corrupt||conflict!==prior.conflict||current!==prior.current){
+      hooks?.notify('Workspace changed. Review recovery again.');return;
+     }
+    }
+    if(corrupt!==null){download(corrupt,'damaged-record');download(current,'new-workspace');if(!confirm('Verify both recovery downloads first. Replace the unreadable local record with this workspace?'))return;localStorage.removeItem(key);corrupt=null;revision=0;}
+    if(conflict){download(current,'this-tab');download(conflict.data,'other-tab');if(!confirm('Verify both recovery downloads first. Replace the local saved workspace with THIS tab’s version?'))return;revision=conflict.revision;conflict=null;}
     const data=current;current=null;queue(data);status();
    });
    for(const a of document.querySelectorAll('[data-cloud-leave],.cloud-account'))a.remove();

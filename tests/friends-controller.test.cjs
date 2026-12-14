@@ -62,8 +62,22 @@ describe('Friends controller with real Firestore rules and an Auth callback stub
     let timerId = 0;
     let nextTransactionGate = null;
     const writes = [];
+    let onProfile, delayedProfile;
     const sdk = {
       ...firestore,
+      onSnapshot(ref, ...args) {
+        if (ref.path === 'metronProfiles/' + uid) onProfile = args[1];
+        return firestore.onSnapshot(ref, ...args);
+      },
+      async getDocFromServer(ref) {
+        const doc = await firestore.getDocFromServer(ref);
+        if (delayedProfile && ref.path === 'metronProfiles/' + uid) {
+          const stale = delayedProfile;
+          delayedProfile = null;
+          onProfile(stale);
+        }
+        return doc;
+      },
       getApps: () => [],
       initializeApp: () => ({ name: 'metron-friends' }),
       getAuth: () => auth,
@@ -121,6 +135,8 @@ describe('Friends controller with real Firestore rules and an Auth callback stub
     });
     const result = {
       api, db: instance, writes, storage: persistent, timers,
+      delayUntilProfileRead: doc => { delayedProfile = doc; },
+      replayProfile: doc => onProfile(doc),
       summaryWrites: () => writes.filter(write => write.path === 'metronSummaries/' + uid && write.type === 'set').length,
       setSummary: data => { currentSummary = data; },
       setOnline: value => { online = value; },
@@ -192,6 +208,43 @@ describe('Friends controller with real Firestore rules and an Auth callback stub
     await alice.api.sync();
     await until(() => alice.api.snapshot().ownSummary?.today.focusMs === 2400000, 'changed total');
     assert.equal(alice.summaryWrites(), 2);
+  });
+
+  test('an old profile during opt-in cannot cancel confirmed consent', async () => {
+    const alice = client('alice');
+    await alice.api.signIn();
+    const ref = firestore.doc(alice.db, 'metronProfiles', 'alice');
+    const before = await firestore.getDocFromServer(ref);
+    assert.equal(before.data().sharing, false);
+    alice.delayUntilProfileRead(before);
+    await alice.api.setProfile({ sharing: true });
+    assert.equal(alice.storage.getItem('metron.friends.share.alice'), '1');
+    assert.equal(alice.api.snapshot().deviceSharing, true);
+    alice.setSummary(summary(3000000));
+    await alice.api.sync();
+    const saved = await firestore.getDocFromServer(firestore.doc(alice.db, 'metronSummaries', 'alice'));
+    assert.equal(saved.data().today.focusMs, 3000000);
+  });
+
+  test('late snapshots cannot undo a confirmed opt-in or opt-out', async () => {
+    const alice = client('alice');
+    await alice.api.signIn();
+    const ref = firestore.doc(alice.db, 'metronProfiles', 'alice');
+    const before = await firestore.getDocFromServer(ref);
+    await alice.api.setProfile({ sharing: true });
+    const enabled = await firestore.getDocFromServer(ref);
+    alice.replayProfile(before);
+    assert.equal(alice.api.snapshot().deviceSharing, true);
+    assert.equal(alice.storage.getItem('metron.friends.share.alice'), '1');
+    await alice.api.setProfile({ sharing: false });
+    alice.replayProfile(enabled);
+    assert.equal(alice.api.snapshot().profile.sharing, false);
+    assert.equal(alice.storage.getItem('metron.friends.share.alice'), '0');
+    assert.equal(alice.api.snapshot().deviceSharing, false);
+    alice.setSummary(summary(4800000));
+    await alice.api.sync();
+    const saved = await firestore.getDocFromServer(firestore.doc(alice.db, 'metronSummaries', 'alice'));
+    assert.equal(saved.exists(), false);
   });
 
   test('a friend invitation requires acceptance, then visible friend cards receive shared totals', async () => {
@@ -323,5 +376,65 @@ describe('Friends controller with real Firestore rules and an Auth callback stub
     assert.equal(alice.api.shouldResume(), false);
     alice.setOnline(false);
     await assert.rejects(alice.api.createInvite(), { code: 'metron/offline' });
+  });
+  test('a held old-device sync cannot replace the new source after a switch, even with late callbacks',async()=>{
+    const old = client('alice'), next = client('alice',{summary:summary(4500000)});
+    await old.api.signIn(); await next.api.signIn();
+    await old.api.setProfile({sharing:true});
+    const oldProfile = await firestore.getDocFromServer(firestore.doc(old.db,'metronProfiles','alice'));
+    const before = old.summaryWrites();
+    old.setSummary(summary(2900000));
+    const gate = old.holdNextTransaction(), task = old.api.sync();
+    try {
+      await until(gate.isEntered,'old sync queued');
+      await next.api.setProfile({sharing:true});
+      await until(()=>!old.api.snapshot().deviceSharing && next.api.snapshot().deviceSharing,'device transition');
+      old.replayProfile(oldProfile);
+      next.replayProfile(oldProfile);
+      assert.equal(old.api.snapshot().deviceSharing,false);
+      assert.equal(next.api.snapshot().deviceSharing,true);
+      assert.equal(old.storage.getItem('metron.friends.share.alice'),'0');
+      assert.equal(next.storage.getItem('metron.friends.share.alice'),'1');
+    } finally { gate.release(); await task; }
+    assert.equal(old.summaryWrites(),before);
+    const saved=(await firestore.getDocFromServer(firestore.doc(next.db,'metronSummaries','alice'))).data();
+    assert.equal(saved.today.focusMs,4500000);
+    assert.equal(saved.sourceId,next.storage.getItem('metron.friends.device'));
+  });
+  test('revocation queued behind slow sync withdraws consent before the blocked sync can write',async()=>{
+    const alice = client('alice');
+    await alice.api.signIn();
+    await alice.api.setProfile({sharing:true});
+    const before=alice.summaryWrites();
+    alice.setSummary(summary(2950000));
+    const gate=alice.holdNextTransaction(), task=alice.api.sync();
+    let revoke;
+    try {
+      await until(gate.isEntered,'old sync queued');
+      revoke=alice.api.setProfile({sharing:false});
+      assert.equal(alice.storage.getItem('metron.friends.share.alice'),'0');
+    } finally {gate.release(); await task; await revoke;}
+    assert.equal(alice.summaryWrites(),before);
+    assert.equal(alice.api.snapshot().deviceSharing,false);
+    assert.equal((await firestore.getDocFromServer(firestore.doc(alice.db,'metronSummaries','alice'))).exists(),false);
+  });
+  test('an opt-out from another device cannot be undone by stale callbacks or pending sync',async()=>{
+    const old=client('alice'), next=client('alice');
+    await old.api.signIn(); await next.api.signIn();
+    await old.api.setProfile({sharing:true});
+    const oldProfile=await firestore.getDocFromServer(firestore.doc(old.db,'metronProfiles','alice'));
+    const before=old.summaryWrites();
+    old.setSummary(summary(3050000));
+    const gate=old.holdNextTransaction(),task=old.api.sync();
+    try {
+      await until(gate.isEntered,'old sync queued');
+      await next.api.setProfile({sharing:false});
+      await until(()=>!old.api.snapshot().deviceSharing,'remote revoke');
+      old.replayProfile(oldProfile);
+      assert.equal(old.api.snapshot().deviceSharing,false);
+      assert.equal(old.api.snapshot().profile.sharing,false);
+    } finally {gate.release(); await task;}
+    assert.equal(old.summaryWrites(),before);
+    assert.equal((await firestore.getDocFromServer(firestore.doc(old.db,'metronSummaries','alice'))).exists(),false);
   });
 });

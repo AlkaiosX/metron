@@ -212,7 +212,10 @@ test('live and committed break time survive reload, normalized backup and actual
   assert.deepEqual(twice.days[DAY].breakLog,once.days[DAY].breakLog);assert.deepEqual(twice.days[DAY].blocks,once.days[DAY].blocks);
   const target=await fixture(t,{now:f.clock.now});seed(target,{blocks:standardBlocks()});target.w.__breakBackup=JSON.stringify(backup);
   const restore=target.eval('importWorkspace({target:{files:[{size:window.__breakBackup.length,text:async()=>window.__breakBackup}],value:"break-time.json"}})');
-  await until(()=>target.q('#confirmDialog').open,'restore asks before replacing workspace');target.click('#confirmAccept');await restore;
+  await until(()=>target.q('#confirmDialog').open,'restore asks before replacing workspace');
+  // Simulate the first reminder tick on a fresh day while restore is awaiting confirmation.
+  target.w.Metron.tick();
+  target.click('#confirmAccept');await restore;
   assert.equal(program(target),expected);assert.equal(actualRest(target),expectedRest);assert.equal(ledger(target).length,1);
   assert.equal(target.state().timer,null);assert.equal(target.block('focus').trackedMs,MINUTE);assert.equal(target.summary().today.focusMs,MINUTE);
 });

@@ -9,7 +9,7 @@
   document.getElementById('dmOfflineClose').onclick=close;document.getElementById('dmOfflineDone').onclick=close;
   document.getElementById('dmInstall').disabled=!promptEvent;document.getElementById('dmInstall').onclick=async()=>{if(!promptEvent)return;const p=promptEvent;promptEvent=null;await p.prompt();await p.userChoice;};
   document.getElementById('dmPersistStorage').onclick=async()=>{let ok=false;try{ok=await navigator.storage?.persist?.();}catch(_){}document.getElementById('dmStorageMessage').textContent=ok?'Persistent storage granted. Keep backups: clearing browser data can still remove local data.':'This browser did not grant persistent storage. Regular exports remain important.';};
-  document.getElementById('dmExportOffline').onclick=()=>window.exportWorkspace?.();
+  document.getElementById('dmExportOffline').onclick=()=>window.MetronBackupUI?.protect();
   document.getElementById('dmOfflineStatus').textContent=location.protocol==='file:'?'Standalone local edition. Your data stays in this browser.':offlineReady?'Offline app files are ready on this device.':'Open once online to prepare offline installation.';
   d.showModal();
  }

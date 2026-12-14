@@ -130,9 +130,12 @@ function goalSnapshot(goal){
  const text=cleanText(goal?.text,300).trim();
  return goalId(goal?.id)&&text?{id:goal.id,text}:null;
 }
+function archivedLabel(goal){
+ return ['deep','shallow','unknown'].includes(goal?.label)?{label:goal.label}:{};
+}
 function goalShares(goals,totalMs){
  const share=goals.length?totalMs/goals.length:0;let allocated=0;
- return goals.map((goal,index)=>{const ms=index===goals.length-1?Math.max(0,totalMs-allocated):share;allocated+=ms;return {id:goal.id,text:goal.text,ms};});
+ return goals.map((goal,index)=>{const ms=index===goals.length-1?Math.max(0,totalMs-allocated):share;allocated+=ms;return {id:goal.id,text:goal.text,ms,...archivedLabel(goal)};});
 }
 function normalizeGoalSessions(raw,now=Date.now()){
  if(!Array.isArray(raw))return [];
@@ -144,12 +147,14 @@ function normalizeGoalSessions(raw,now=Date.now()){
   for(const goal of row.goals){
    const text=cleanText(goal?.text,300).trim();
    if(!goalId(goal?.id)||!text){valid=false;break;}
-   if(ids.has(goal.id))continue;ids.add(goal.id);goals.push({id:goal.id,text});
+   if(ids.has(goal.id))continue;ids.add(goal.id);goals.push({id:goal.id,text,...archivedLabel(goal)});
   }
   if(!valid)continue;
   const session={token:row.token,blockId:row.blockId,completedAt:row.completedAt,totalMs:row.totalMs,goals:goalShares(goals,row.totalMs)};
   const intended=goalSnapshot(row.intendedGoal);
   if(intended)session.intendedGoal=intended;
+  if(row.step && goals.some(g=>g.id===row.step.id) && typeof row.step.text==='string')
+   session.step={id:row.step.id,text:cleanText(row.step.text,240).trim()};
   seen.add(row.token);out.push(session);
  }
  return out;
@@ -217,6 +222,13 @@ function commitGoalList(date,priorities,message,id,directionBlock=null){
  }else if(oldDay&&id){
   // Follow Plan edits until work begins. Retain the original title once work has started.
   const goal=priorities.find(g=>g.id===id);
+  if(!goal){
+   const removed=oldDay.priorities.find(g=>g.id===id);
+   if(archivedLabel(removed?.pace).label){
+    const fixed=removed.pace.label;
+    nextDay.goalSessions=(oldDay.goalSessions||[]).map(s=>({...s,goals:s.goals.map(g=>g.id===id?{...g,label:fixed}:g)}));
+   }
+  }
   nextDay.blocks=oldDay.blocks.map(block=>{
    if(block.intendedGoal?.id!==id||block.done||runningFor(block,date)||
       block.remainingMs!==block.minutes*60000||goal?.text===block.intendedGoal.text)return block;
@@ -249,11 +261,13 @@ function saveGoal(date,change,directionBlock=null){
  if(!text)return fail('Enter a goal before saving it.');
  if(Object.hasOwn(change,'done')&&typeof change.done!=='boolean')return fail('Choose whether this goal is complete.');
  if(!editing&&goals.length>=50)return fail('This day already has 50 goals. Remove one before adding another.');
- const goal={id:old?.id||uid(),text,done:Object.hasOwn(change,'done')?change.done:old?.done||false};
+ if(!editing&&change.label!==undefined&&!['auto','deep','shallow','unknown'].includes(change.label))return fail('Choose a valid work type.');
+ const prefs=MetronPaceCore.goalPrefs(editing?old.pace:{label:change.label});
+ const goal={...prefs,id:old?.id||uid(),text,done:Object.hasOwn(change,'done')?change.done:old?.done||false};
  if(old&&old.text===goal.text&&old.done===goal.done)return {ok:true,message:'Goal is already saved.',id:goal.id};
  return commitGoalList(date,editing?goals.map(item=>item.id===goal.id?goal:item):[...goals,goal],editing?'Goal updated.':'Goal added.',goal.id,directionBlock);
 }
-function chooseBlockGoal(date,block,{id,text}){
+function chooseBlockGoal(date,block,{id,text,label}){
  if(!block||!validDate(date)||!state.days[date]?.blocks.includes(block))return {ok:false,message:'Choose an available focus block.'};
  if(ThesisCloud.locked||ThesisCloud.pending||saveBlocked)return {ok:false,message:'Review local saving before changing goals.'};
  const goals=state.days[date]?.priorities||[];
@@ -262,7 +276,7 @@ function chooseBlockGoal(date,block,{id,text}){
   if(!name)return {ok:false,message:'Enter a goal first.'};
   const key=name.normalize().toLowerCase();
   const match=goals.find(g=>g.text.trim().normalize().toLowerCase()===key);
-  if(!match)return saveGoal(date,{text:name},block);
+  if(!match)return saveGoal(date,{text:name,label},block);
   id=match.id;
  }
  return commitGoalList(date,goals,'Direction saved.',id,block);
@@ -310,7 +324,7 @@ function normalizeFocusReturn(raw,target,now=Date.now()){
 /* Imported data is whitelisted, bounded, and rendered as text (never raw HTML). */
 function normalizeState(raw){
  if(!raw||raw.app!=='thesisday'||![1,2,3,4].includes(raw.version)||!raw.days||typeof raw.days!=='object'||Array.isArray(raw.days))throw new Error('This is not a supported Metron backup.');
- const out=freshState();out.assistant=MetronPlannerEngine.normalize(raw.assistant);out.planner=MetronCore.normalizePlanner(raw.planner);out.routine=normalizeRoutine(raw.routine);out.ui=normalizeWorkspaceUI(raw.ui);
+ const out=freshState();out.pace=MetronPaceCore.normalize(raw.pace);out.assistant=MetronPlannerEngine.normalize(raw.assistant);out.planner=MetronCore.normalizePlanner(raw.planner);out.routine=normalizeRoutine(raw.routine);out.ui=normalizeWorkspaceUI(raw.ui);
  function spec(b){if(!b||typeof b!=='object')throw new Error('Invalid block in backup.');return {title:cleanText(b.title,120).trim()||'Untitled block',type:Object.hasOwn(TYPE_LABELS,b.type)?b.type:'writing',minutes:Math.round(finiteNumber(b.minutes,1,720,45)),output:cleanText(b.output,500),entryAction:cleanText(b.entryAction,240)};}
  if(Array.isArray(raw.template)&&raw.template.length<=MetronCore.MAX_BLOCKS)out.template=raw.template.map(spec);
  const dayKeys=Object.keys(raw.days);if(dayKeys.length>2000)throw new Error('This backup contains too many days.');
@@ -359,12 +373,15 @@ catch(error) { state=freshState(); saveBlocked=true; recoveryRaw=JSON.stringify(
 let currentDate=dateKey(),weekStart=monday(currentDate),currentView='daily',editId=null,pendingMove=0,carryAction='',toastTimeout,audioContext;
 let editDate=null,sequenceDate=null,sequenceSubmitting=false,lastWallDate=dateKey(),observedWallDate=dateKey();
 let expandedBlockId=null,segmentAnchor=monday(currentDate),segmentAnchorDate=currentDate,captureTag='idea',draggedBlockId=null;
-function freshDay(target=state,blocks=target.template.map(freshBlock)){return {priorities:[],goalSessions:[],workLog:[],quickChecks:[],timelineStart:target.routine.time||'09:00',deliverable:'',section:'',doneMeans:'',deliverableDone:false,progress:'',blocker:'',nextAction:'',habit:freshHabit(target.routine.entryMinutes),timeGoalMinutes:target.routine.timeGoalMinutes,manualSessions:[],breakLog:[],replannedBlocks:[],blocks,selectedId:blocks[0]?.id||null};}
+// Initialise reminder bookkeeping with the day. A first timer tick must not
+// look like a workspace edit while an import or a reorder is awaiting confirmation.
+function freshDay(target=state,blocks=target.template.map(freshBlock)){return {care:{anchorMs:0,breakId:null},priorities:[],goalSessions:[],workLog:[],quickChecks:[],timelineStart:target.routine.time||'09:00',deliverable:'',section:'',doneMeans:'',deliverableDone:false,progress:'',blocker:'',nextAction:'',habit:freshHabit(target.routine.entryMinutes),timeGoalMinutes:target.routine.timeGoalMinutes,manualSessions:[],breakLog:[],replannedBlocks:[],blocks,selectedId:blocks[0]?.id||null};}
 function getDay(key=currentDate){if(!state.days[key])state.days[key]=freshDay();return state.days[key];}
 function getWeek(key=weekStart){return state.weeks[key]||(state.weeks[key]={goal:'',reflection:'',change:'',next:''});}
 function getSelected(){const day=getDay();return day.blocks.find(b=>b.id===day.selectedId)||null;}
 function updateSaveStatus(){ThesisCloud.status();}
 function save(){
+ window.MetronPace?.changed();
  if(ThesisCloud.locked){window.MetronActivity?.changed();return;}
  syncSessionAlarm();renderSoundControls();
  if(saveBlocked){updateSaveStatus();window.MetronGoals?.changed();window.MetronCompletionFeedback?.changed();window.MetronBreakControls?.changed();window.MetronFocusReturn?.changed();window.MetronActivity?.changed();return;}
@@ -1171,7 +1188,7 @@ function setDate(key){if(validDate(key)&&key!==currentDate){pauseEntry();if($('e
 function setView(view){
  const item=MINIMAL_VIEWS.find(x=>x[0]===view);if(!item)return;
  if(view!=='daily'&&document.body.classList.contains('focus-mode'))toggleFocus();
- currentView=view;updateDesignNavigation(view);window.Metron?.refreshMode();
+ currentView=view;$('handoverShortcut').hidden=view!=='notes' && !!window.MetronPace;updateDesignNavigation(view);window.MetronPace?.changed();window.Metron?.refreshMode();
  for(const [key,tab,panel] of MINIMAL_VIEWS){const active=key===view;$(panel).hidden=!active;$(tab).setAttribute('aria-selected',String(active));$(tab).tabIndex=active?0:-1;}
  if(view==='weekly'){renderWeekly();window.MetronActivity?.render();}else if(view==='system')renderSystem();else renderDaily();
 }
@@ -1232,6 +1249,7 @@ function renderTimer(){
 function renderStats(){const d=getDay(),f=d.blocks.filter(b=>FOCUS_TYPES.has(b.type));$('blocksStat').textContent=`${f.filter(b=>b.done).length} / ${f.length}`;$('timeStat').textContent=duration(focusTime(d,currentDate));$('plannedStat').textContent=duration(f.reduce((s,b)=>s+b.minutes*60000,0));renderTimeProgress();updateCalendarCells();updateSageMetrics();renderSegmentWeek();updateMinimalTime();}
 function renderParking(){const list=state.parking;$('parkList').innerHTML=list.map(p=>`<li class="park-item"><span>${escapeHtml(p.text)}</span><button class="icon-btn" data-park-id="${p.id}" aria-label="Remove parked idea: ${escapeHtml(p.text)}" title="Remove idea">${icon('x')}</button></li>`).join('');$('parkEmpty').hidden=!!list.length;$('parkCount').textContent=list.length?`${list.length} PARKED`:'PARKING LOT';}
 function renderWeekly(){
+ window.MetronPace?.changed();
  const w=getWeek(),end=shiftDate(weekStart,6);$('weekRange').textContent=`${prettyDate(weekStart,{day:'numeric',month:'short'})} – ${prettyDate(end,{day:'numeric',month:'short',year:'numeric'})}`;$('thisWeek').disabled=weekStart===monday(dateKey());
  for(const [id,key]of [['weekGoal','goal'],['weekReflection','reflection'],['weekChange','change'],['weekNext','next']])if(document.activeElement!==$(id))$(id).value=w[key];
  renderWeeklyStats();$('weekRows').innerHTML=Array.from({length:7},(_,i)=>{const key=shiftDate(weekStart,i),d=state.days[key];return `<tr><td><button class="day-link" data-date="${key}">${prettyDate(key,{weekday:'short'})}<span class="week-day-number">${prettyDate(key,{day:'numeric',month:'short'})}</span></button></td><td><span class="table-habit" data-week-habit="${key}"></span>${d?.deliverable?escapeHtml(d.deliverable):'<span class="subtle">No deliverable set</span>'}${d?.deliverableDone?'<span class="table-done">✓ In the project</span>':''}</td><td data-week-time="${key}"></td></tr>`;}).join('');renderWeeklyHabits();paintWeeklyTime();
@@ -1343,20 +1361,67 @@ function toggleFocus(){
  $('focusViewButton').innerHTML=icon('collapse');
  mountDesignTimer();dialog.showModal();$('timerToggle').focus();
 }
-function exportWorkspace(){const copy=JSON.parse(JSON.stringify(state));settleTimer({forcePause:true,target:copy});settleEntry({forcePause:true,target:copy});copy.exportedAt=new Date().toISOString();const blob=new Blob([JSON.stringify(copy,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`metron-backup-${dateKey()}.json`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('Backup exported. It contains your full workspace.');}
+function backupSnapshot(){
+ const copy=JSON.parse(JSON.stringify(state));
+ settleTimer({forcePause:true,target:copy});settleEntry({forcePause:true,target:copy});
+ copy.exportedAt=new Date().toISOString();
+ return copy;
+}
+// Existing explicit JSON export API. User actions first request confirmation.
+function exportWorkspace(){const copy=backupSnapshot();const blob=new Blob([JSON.stringify(copy,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`metron-backup-${dateKey()}.json`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('Backup exported. It contains your full workspace.');}
+// Check raw completion times on explicit restore only. Normalisation can
+// discard a future answer or session before the user sees the replacement prompt.
+function checkRestoreClock(days, now){
+ const ahead=value=>Number.isFinite(value)&&value>now+60000;
+ const stopped=()=>{throw new Error('Backup not restored. A recorded completion or check-in is in the future. Check both device clocks and try again. Your workspace is unchanged.');};
+ for(const date of Object.keys(days)){
+  const day=days[date];
+  for(const list of [day?.blocks,day?.replannedBlocks]){
+   if(!Array.isArray(list))continue;
+   for(const block of list){
+    const feedback=block?.completionFeedback;
+    if((block?.done===true&&ahead(block.completedAt))||ahead(feedback?.completedAt)||ahead(feedback?.answeredAt))stopped();
+   }
+  }
+  if(Array.isArray(day?.goalSessions)&&day.goalSessions.some(row=>ahead(row?.completedAt)))stopped();
+ }
+}
+let backupImportBusy=false;
 async function importWorkspace(event){
  const input=event.target,file=input.files?.[0];if(!file)return;
+ if(backupImportBusy||window.MetronBackupUI?.busy()){input.value='';return;}
+ backupImportBusy=true;
  try{
-  if(file.size>12*1024*1024)throw new Error('The backup is too large (maximum 12 MB).');
-  const imported=normalizeState(JSON.parse(await file.text()));
+  const owner=state, before=JSON.stringify(state);
+  const stillCurrent=()=>{
+   if(owner!==state||JSON.stringify(state)!==before||ThesisCloud.pending)
+    throw Error('Workspace changed or saving is pending. Check your work and try importing again.');
+  };
+  const cryptoBox=window.MetronBackupCrypto;
+  const limit=12*1024*1024, wrapped=/\.metron\.json$/i.test(file.name||'');
+  const max=wrapped&&cryptoBox?cryptoBox.MAX_FILE:limit;
+  if(file.size>max)throw Error('The backup is too large (maximum 12 MB before encryption).');
+  let raw=JSON.parse(await file.text());
+  stillCurrent();
+  const encrypted=cryptoBox?.encrypted(raw);
+  if(wrapped&&!encrypted)throw Error('This file is not an encrypted Metron backup.');
+  if(encrypted){
+   const answer=await window.MetronBackupUI?.unlock(raw);
+   if(!answer)return;
+   raw=answer.data;
+   stillCurrent();
+  }
+  const readAt=Date.now(),imported=normalizeState(raw);
+  checkRestoreClock(raw.days,readAt);
   settleTimer({forcePause:true,target:imported});settleEntry({forcePause:true,target:imported});
   const ok=await confirmAction('Replace your workspace?','This replaces all current plans, notes, and recorded time with the backup. Export your current workspace first to keep a separate copy.','Restore backup');if(!ok)return;
+  stillCurrent();
   const previous={state,saveBlocked,recoveryRaw,systemDirty,editId,expandedBlockId,currentDate,calendarMonth,weekStart};
   // An explicit restore is a new collection history, even when it restores
   // observations deleted earlier. Old queued batches remain retired. Reloads
   // and cross-tab application continue to preserve their saved epoch.
   imported.activity.epoch=uid();
-  state=imported;saveBlocked=false;recoveryRaw='';systemDirty=false;editId=null;expandedBlockId=null;currentDate=dateKey();calendarMonth=currentDate.slice(0,7)+'-01';weekStart=monday(currentDate);getDay();
+  window.MetronWeekPlan?.lock?.();window.MetronPace?.lock?.();state=imported;saveBlocked=false;recoveryRaw='';systemDirty=false;editId=null;expandedBlockId=null;currentDate=dateKey();calendarMonth=currentDate.slice(0,7)+'-01';weekStart=monday(currentDate);getDay();
   try{save();}catch(_){storageOK=false;}
   if(state!==imported||!storageOK||breakSaveBlocked()){
    if(state===imported){
@@ -1368,9 +1433,9 @@ async function importWorkspace(event){
   }
   $('dataDialog').close();setView('daily');renderWorkspaceNotice();toast('Workspace restored. All timers are paused.');
  }catch(e){toast(e instanceof SyntaxError?'The selected file is not valid JSON.':e.message||'The backup could not be read.');}
- finally{input.value='';}
+ finally{backupImportBusy=false;input.value='';}
 }
-async function clearWorkspace(){const ok=await confirmAction('Clear all saved work?','Every plan, note, and recorded timer in this local workspace will be removed. Export a backup first. If this is your sharing device, your Friends totals will also update.','Clear workspace');if(!ok)return;state=freshState();saveBlocked=false;recoveryRaw='';systemDirty=false;editId=null;expandedBlockId=null;currentDate=dateKey();calendarMonth=currentDate.slice(0,7)+'-01';weekStart=monday(currentDate);getDay();save();$('dataDialog').close();setView('daily');renderWorkspaceNotice();toast('Workspace cleared. The starter plan is ready.');}
+async function clearWorkspace(){const ok=await confirmAction('Clear all saved work?','Every plan, note, and recorded timer in this local workspace will be removed. Export a backup first. If this is your sharing device, your Friends totals will also update.','Clear workspace');if(!ok)return;window.MetronWeekPlan?.lock?.();window.MetronPace?.lock?.();state=freshState();saveBlocked=false;recoveryRaw='';systemDirty=false;editId=null;expandedBlockId=null;currentDate=dateKey();calendarMonth=currentDate.slice(0,7)+'-01';weekStart=monday(currentDate);getDay();save();$('dataDialog').close();setView('daily');renderWorkspaceNotice();toast('Workspace cleared. The starter plan is ready.');}
 function tick(){
  window.MetronFriends?.clockChanged(dateKey());
  window.Metron?.tick();
@@ -1448,7 +1513,7 @@ function updateCalendarCells(){
   el.style.setProperty('--day-fill',pct+'%');el.querySelector('.day-time').textContent=ms>0?calendarMinutes(ms):s.class==='rest'?'rest':key>dateKey()?'·':'0m';
   el.querySelector('.cell-mark').textContent=hasCheckIn(key)?'✓':s.class==='rest'?'—':'';
   const label=`${prettyDate(key,{weekday:'long',day:'numeric',month:'long',year:'numeric'})}: ${duration(ms)} recorded, ${duration(guide)} guide. ${s.label}.`;
-  el.title=label;el.setAttribute('aria-label',label);if(key===currentDate)el.setAttribute('aria-current','date');else el.removeAttribute('aria-current');
+  el.title=label;el.setAttribute('aria-label',label);window.MetronWeekPlan?.mark(el,key,d);if(key===currentDate)el.setAttribute('aria-current','date');else el.removeAttribute('aria-current');
   if(!outside){total+=ms;if(hasCheckIn(key))count++;}
  });
  $('rhythmSummary').textContent=`${count} check-in${count===1?'':'s'} · ${duration(total)} recorded in this view. Minutes show recorded effort, not the quality of the work.`;
@@ -1831,7 +1896,7 @@ function syncSidebarAccessibility(){
  $('designSidebar').inert=closed;
 }
 function updateDesignNavigation(view){
- const label=({daily:'Focus',plan:'Plan',weekly:'Progress',system:'Habits',calendar:'Calendar',notes:'Notes'})[view]||'Focus';
+ const label=({daily:'Focus',plan:'Plan',weekly:'Progress',system:'Profiles',calendar:'Calendar',notes:'Notes'})[view]||'Focus';
  if($('viewBreadcrumb').textContent!==label)window.scrollTo({top:0,behavior:'instant'});
  $('viewBreadcrumb').textContent=label;document.body.classList.toggle('minimal-home',view==='daily');
  closeDesignMenu();
@@ -1898,7 +1963,7 @@ function normalizeQuickChecks(raw){return Array.isArray(raw)?[...new Set(raw.fil
 function normalizePriorities(raw){
  if(!Array.isArray(raw))return [];const ids=new Set();
  return raw.slice(0,50).filter(x=>x&&typeof x.text==='string'&&x.text.trim()).map(x=>{
-  let id=cleanText(x.id,100);if(!/^[\w-]+$/.test(id)||ids.has(id))id=uid();ids.add(id);return {id,text:cleanText(x.text,300).trim(),done:x.done===true};
+  let id=cleanText(x.id,100);if(!/^[\w-]+$/.test(id)||ids.has(id))id=uid();ids.add(id);return {id,text:cleanText(x.text,300).trim(),done:x.done===true,...MetronPaceCore.goalPrefs(x.pace)};
  });
 }
 function normalizeWorkspaceUI(raw){return {...MetronCore.preferences(raw),name:typeof raw?.name==='string'?cleanText(raw.name,40).trim():ThesisCloud.user.name,hideScenery:raw?.hideScenery===true,captureDraft:cleanText(raw?.captureDraft,500),endSoundEnabled:raw?.endSoundEnabled!==false,endSoundVolume:Math.round(finiteNumber(raw?.endSoundVolume,0,100,70))};}
@@ -2221,8 +2286,10 @@ function bindRefinements() {
  $('libraryForm').addEventListener('change',()=>updateStartChooser('sequence'));
  $('sequencePresets').addEventListener('click',()=>updateStartChooser('sequence'));
  $('noticeToday').addEventListener('click',()=>{lastWallDate=dateKey();setDate(dateKey());renderWorkspaceNotice();});
- $('recoverOriginal').addEventListener('click',()=>{
-  if(!recoveryRaw)return;const blob=new Blob([recoveryRaw],{type:'text/plain'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+ $('recoverOriginal').addEventListener('click',async()=>{
+  const original=recoveryRaw;
+  if(!original||!await window.MetronBackupUI?.recovery()||recoveryRaw!==original)return;
+  const blob=new Blob([recoveryRaw],{type:'text/plain'}),url=URL.createObjectURL(blob),a=document.createElement('a');
   a.href=url;a.download='metron-original-recovery.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
  });
  window.addEventListener('beforeunload',e=>{if(systemDirty||!storageOK||saveBlocked){e.preventDefault();e.returnValue='';}});
@@ -2233,7 +2300,7 @@ function bindRefinements() {
 const MINIMAL_VIEWS=[
  ['daily','dailyTab','dailyView','Focus'],
  ['plan','libraryShortcut','planView','Plan'],
- ['system','systemTab','systemView','Habits'],
+ ['system','systemTab','systemView','Profiles'],
  ['calendar','calendarShortcut','calendarView','Calendar'],
  ['weekly','weeklyTab','weeklyView','Progress'],
  ['notes','handoverShortcut','notesView','Notes']
@@ -2295,6 +2362,7 @@ function renderMinimalTimerState(){
  updateMinimalTime();
 }
 function updateMinimalTime(){
+ window.MetronPace?.tick();
  if(!$('minimalDigits'))return;
  document.body.classList.toggle('minimal-show-running-link',!!state.entryTimer||!!state.timer&&state.timer.date!==currentDate);
  const d=getDay(),b=getSelected(),ms=b?remaining(b):0,total=showingUpTime(d,currentDate),focus=focusTime(d,currentDate),guide=timeGuideMs(d,currentDate);
@@ -2351,8 +2419,9 @@ function bindMinimalHome(){
  MINIMAL_VIEWS.forEach(([view,tabId],i)=>$(tabId).addEventListener('keydown',event=>{
   if(!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
   event.preventDefault();
-  const j=event.key==='Home'?0:event.key==='End'?MINIMAL_VIEWS.length-1:(i+(['ArrowRight','ArrowDown'].includes(event.key)?1:MINIMAL_VIEWS.length-1))%MINIMAL_VIEWS.length;
-  const [nextView,nextTab]=MINIMAL_VIEWS[j];setView(nextView);$(nextTab).focus();
+  const visible=MINIMAL_VIEWS.filter(x=>!$(x[1]).hidden),idx=visible.findIndex(x=>x[1]===tabId);
+  const j=event.key==='Home'?0:event.key==='End'?visible.length-1:(idx+(['ArrowRight','ArrowDown'].includes(event.key)?1:visible.length-1))%visible.length;
+  const [nextView,nextTab]=visible[j];setView(nextView);$(nextTab).focus();
  }));
  $('designFocusDialog').addEventListener('close',()=>{if(currentView==='daily')$('minimalExpand').focus({preventScroll:true});});
  updateDesignNavigation(currentView);
@@ -2376,7 +2445,7 @@ $('parkForm').addEventListener('submit',e=>{e.preventDefault();const text=$('par
 $('parkList').addEventListener('click',async e=>{const button=e.target.closest('[data-park-id]');if(!button)return;const p=state.parking.find(x=>x.id===button.dataset.parkId);if(!p)return;const ok=await confirmAction('Remove this idea?',p.text,'Remove');if(ok){state.parking=state.parking.filter(x=>x.id!==p.id);save();renderParking();}});
 for(const [id,key]of [['weekGoal','goal'],['weekReflection','reflection'],['weekChange','change'],['weekNext','next']])$(id).addEventListener('input',e=>{getWeek()[key]=e.target.value;save();});
 $('prevWeek').addEventListener('click',()=>{weekStart=shiftDate(weekStart,-7);renderWeekly();});$('nextWeek').addEventListener('click',()=>{weekStart=shiftDate(weekStart,7);renderWeekly();});$('thisWeek').addEventListener('click',()=>{weekStart=monday(dateKey());renderWeekly();});$('weekRows').addEventListener('click',e=>{const b=e.target.closest('[data-date]');if(b){setDate(b.dataset.date);setView('daily');window.scrollTo({top:0,behavior:'smooth'});}});
-$('dataButton').addEventListener('click',()=>$('dataDialog').showModal());$('closeDataDialog').addEventListener('click',()=>$('dataDialog').close());$('exportData').addEventListener('click',exportWorkspace);$('importData').addEventListener('click',()=>$('importFile').click());$('importFile').addEventListener('change',importWorkspace);$('clearData').addEventListener('click',clearWorkspace);
+$('dataButton').addEventListener('click',()=>$('dataDialog').showModal());$('closeDataDialog').addEventListener('click',()=>$('dataDialog').close());$('exportData').addEventListener('click',async()=>{if(await window.MetronBackupUI?.plain())exportWorkspace();});$('importData').addEventListener('click',()=>$('importFile').click());$('importFile').addEventListener('change',importWorkspace);$('clearData').addEventListener('click',clearWorkspace);
 for(const id of ['blockDialog','dataDialog'])$(id).addEventListener('click',e=>{if(e.target===$(id)){const r=$(id).getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)$(id).close();}});
 document.addEventListener('keydown',e=>{if(document.querySelector('dialog[open]'))return;if(e.key==='Escape'&&document.body.classList.contains('focus-mode')){e.preventDefault();toggleFocus();return;}if(e.code==='Space'&&document.body.classList.contains('focus-mode')&&!e.target.closest('input,textarea,select,[contenteditable="true"]')){e.preventDefault();if(!e.repeat)toggleTimer();}});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick();});
@@ -2388,7 +2457,7 @@ bindHabits();bindUpgrades();bindDesignFive();bindSage();bindRefinements();getDay
 ThesisCloud.attach({
  notify:toast,
  canApply:()=>!systemDirty&&!window.MetronGoals?.hasDraft?.()&&!window.MetronCompletionFeedback?.hasDraft?.()&&!window.MetronBreakControls?.hasDraft?.()&&!window.MetronFocusReturn?.hasDraft?.()&&!document.querySelector('dialog[open]:not(#completionFeedbackDialog):not(#designFocusDialog):not(#readinessDialog):not(#breakReasonDialog):not(#focusReturnDialog)')&&!document.activeElement?.closest('input,textarea,select,[contenteditable="true"]'),
- lock:()=>{cancelScheduledEndSound();clearSessionNotice();window.Metron?.lock();window.MetronAI?.lock();window.MetronCompletionFeedback?.lock();window.MetronBreakControls?.lock();window.MetronFocusReturn?.lock();window.MetronActivity?.changed();},
+ lock:()=>{window.MetronWeekPlan?.lock?.();window.MetronPace?.lock?.();cancelScheduledEndSound();clearSessionNotice();window.Metron?.lock();window.MetronAI?.lock();window.MetronCompletionFeedback?.lock();window.MetronBreakControls?.lock();window.MetronFocusReturn?.lock();window.MetronActivity?.changed();},
  apply:raw=>{
   const localAlarm=activeAlarmInfo();
   const updated=raw?normalizeState(raw):freshState();
@@ -2396,7 +2465,7 @@ ThesisCloud.attach({
   window.MetronBreakControls?.lock();
   window.MetronFocusReturn?.lock();
   for(const dialog of document.querySelectorAll('dialog[open]'))if(dialog.id!=='cloudDialog')dialog.close();
-  state=updated;saveBlocked=false;recoveryRaw='';entryContext=null;editId=null;expandedBlockId=null;
+  window.MetronWeekPlan?.lock?.();window.MetronPace?.lock?.();state=updated;saveBlocked=false;recoveryRaw='';entryContext=null;editId=null;expandedBlockId=null;
   const newAlarm=activeAlarmInfo();remoteAlarmTimer=!!newAlarm&&localAlarm?.key!==newAlarm.key;
   if(!newAlarm)clearSessionNotice();
   getDay();

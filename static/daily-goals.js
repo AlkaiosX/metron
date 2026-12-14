@@ -5,15 +5,70 @@
   if (window.MetronGoals || !document.getElementById('dailyGoalsPanel')) return;
   const $g = id => document.getElementById(id), E = escapeHtml;
   const drafts = new Map();
-  let selectedDate = currentDate, frame = 0, signature = '', reorder = null;
+  let selectedDate = currentDate, draftOwner = state, frame = 0, signature = '', reorder = null;
   const draftFor = date => {
-    if (!drafts.has(date)) drafts.set(date, { add: '', editId: '', editText: '', editBaseline: '' });
+    if (!drafts.has(date)) drafts.set(date, { add: '', label: 'auto', editId: '', editText: '', editBaseline: '' });
     return drafts.get(date);
   };
 
   // Plan can be showing a different date. Always follow the focus timer's day.
   const goalDialog = $g('minimalGoalDialog'), quick = $g('minimalGoalQuick');
   let picker = null, quickContext = null, quickKey = '';
+  const labels = { deep: 'Deep', shallow: 'Shallow', unknown: 'Unlabelled' };
+
+  // Keep the suggestion inside the Auto option. A manual choice survives typing.
+  function showWorkType(prefix) {
+    const text = $g(prefix + 'Input').value.trim(), select = $g(prefix + 'Label');
+    const hint = $g(prefix + 'LabelHint'), auto = select.options[0];
+    const result = text && MetronGoalLabels.classify(text);
+    const suggested = result ? labels[result.label] : '';
+    const mixed = result?.domain === 'Mixed' && select.value === 'auto';
+    const title = 'Auto · ' + (suggested || 'Work type');
+    if (auto.textContent !== title) auto.textContent = title;
+    let status = suggested && select.value === 'auto' ? 'Suggested work type · ' + suggested : '';
+    if (mixed) status = 'Deep and shallow tasks found. Choose a type, split the goal or keep it unlabelled.';
+    hint.classList.toggle('sr-only', !mixed);
+    if (prefix === 'minimalGoal') {
+      // Only Focus reuses an exact match. Plan permits independent goals with the same title.
+      const key = text.normalize().toLowerCase();
+      const match = key && state.days[currentDate]?.priorities.find(g => g.text.trim().normalize().toLowerCase() === key);
+      if (picker) picker.matchId = match?.id;
+      select.hidden = !!match;
+      hint.classList.toggle('sr-only', !match && !mixed);
+      if (match) {
+        const type = labels[match.pace?.label] || labels[MetronGoalLabels.classify(match.text).label];
+        status = 'Already in Goals · Keeps its current type (' + type + ').';
+      }
+      const submit = $g('minimalGoalForm').querySelector('button[type=submit]');
+      const action = match ? 'Select existing goal' : 'Add to goals & select';
+      if (submit.textContent !== action) submit.textContent = action;
+    }
+    if (hint.textContent !== status) hint.textContent = status;
+  }
+
+  function setNewGoal(prefix, text = '', label = 'auto') {
+    $g(prefix + 'Input').value = text;
+    $g(prefix + 'Label').value = label;
+    showWorkType(prefix);
+  }
+
+  // Import, clear and replacement from another tab must release even hidden drafts.
+  function checkDraftOwner() {
+    if (draftOwner === state) return true;
+    draftOwner = state;
+    selectedDate = currentDate;
+    drafts.clear();
+    releaseReorder();
+    signature = '';
+    $g('priorityList').replaceChildren();
+    setNewGoal('priority');
+    setNewGoal('minimalGoal');
+    if (goalDialog.open) goalDialog.close();
+    picker = null;
+    message();
+    return false;
+  }
+
   function directionTarget() {
     const block = getSelected();
     if (block && !block.done && FOCUS_TYPES.has(block.type)) return block;
@@ -26,17 +81,19 @@
     const chosen = goal.id === selectedId;
     const mark = chosen ? icon('check') : '';
     return `<button type="button" class="direction-option" data-direction-goal="${E(goal.id)}"
-      aria-pressed="${chosen}" title="${E(goal.text)}"><span>${E(goal.text)}</span>${goal.done ? '<small>Done</small>' : ''}${mark}</button>`;
+      aria-pressed="${chosen}" title="${E(goal.text)}"><span>${E(goal.text)}</span>${goal.pace?.target ? '<small>' + (goal.trackedMs>=goal.pace.target*60000 ? 'Target reached' : E(duration(goal.pace.target*60000-goal.trackedMs))+' left') + '</small>' : ''}${goal.done ? '<small>Done</small>' : ''}${mark}</button>`;
   }
 
   function renderDirection() {
+    checkDraftOwner();
     const block = directionTarget();
+    window.MetronPace?.resume(block?.intendedGoal);
     if (goalDialog.open && (picker?.owner !== state || picker.date !== currentDate || picker.block !== block)) goalDialog.close();
     quickContext = block ? { owner: state, date: currentDate, block } : null;
     $g('minimalDirection').hidden = !block;
     if (!block) { quickKey = ''; return; }
     const selected = block.intendedGoal;
-    const goals = getDay().priorities;
+    const goals = goalChoices(currentDate);
     const next = block !== getSelected();
     const label = next ? 'NEXT FOCUS' : currentDate === dateKey() ? 'TODAY’S DIRECTION' : 'BLOCK DIRECTION';
     minimalSetText('minimalDirectionLabel', label);
@@ -72,14 +129,15 @@
   }
 
   function openDirection(custom = false) {
+    checkDraftOwner();
     const block = directionTarget();
     if (!block || goalDialog.open) return;
     picker = { owner: state, date: currentDate, block };
-    const goals = getDay().priorities;
+    const goals = goalChoices(currentDate);
     $g('minimalGoalBlock').textContent = `Choose one main goal for “${block.title}”.`;
     $g('minimalGoalChoices').innerHTML = goals.map(goal => directionButton(goal, block.intendedGoal?.id)).join('');
     $g('minimalGoalClear').hidden = !block.intendedGoal;
-    $g('minimalGoalInput').value = '';
+    setNewGoal('minimalGoal');
     $g('minimalGoalForm').hidden = true;
     $g('minimalGoalOther').hidden = false;
     $g('minimalGoalOther').setAttribute('aria-expanded', 'false');
@@ -122,14 +180,23 @@
   });
   $g('minimalGoalOther').addEventListener('click', showCustomGoal);
   $g('minimalGoalClear').addEventListener('click', () => setDirection({ id: null }, picker));
+  $g('minimalGoalInput').addEventListener('input', () => showWorkType('minimalGoal'));
+  $g('minimalGoalLabel').addEventListener('change', () => showWorkType('minimalGoal'));
   $g('minimalGoalForm').addEventListener('submit', event => {
     event.preventDefault();
-    setDirection({ text: $g('minimalGoalInput').value }, picker);
+    if (!checkDraftOwner() || !goalDialog.open || !picker || event.target.hidden || document.hidden || currentView !== 'daily') return;
+    const matchId = picker.matchId;
+    showWorkType('minimalGoal');
+    if (matchId && matchId !== picker.matchId) {
+      directionError('This goal changed. Check its name and work type before saving.');
+      return;
+    }
+    setDirection({ text: $g('minimalGoalInput').value, label: $g('minimalGoalLabel').value }, picker);
   });
   $g('minimalGoalRecovery').addEventListener('click', () => $g('cloudOpen')?.click());
   for (const id of ['minimalGoalCancel', 'minimalGoalClose']) $g(id).addEventListener('click', () => goalDialog.close());
   goalDialog.addEventListener('close', () => {
-    if (!goalDialog.open) { picker = null; $g('minimalGoalInput').value = ''; }
+    if (!goalDialog.open) { picker = null; setNewGoal('minimalGoal'); }
   });
 
   function timeLabel(ms) {
@@ -141,14 +208,16 @@
   }
 
   function captureDraft() {
+    if (!checkDraftOwner()) return;
     const draft = draftFor(selectedDate);
     draft.add = $g('priorityInput').value;
+    draft.label = $g('priorityLabel').value;
     if (draft.editId && $g('goalEditText')) draft.editText = $g('goalEditText').value;
   }
 
   function hasDraft() {
     captureDraft();
-    return !!reorder || [...drafts.values()].some(d => d.add.trim() || d.editId && d.editText !== d.editBaseline);
+    return !!reorder || [...drafts.values()].some(d => d.add.trim() || d.label !== 'auto' || d.editId && d.editText !== d.editBaseline);
   }
 
   function message(text = '', recovery = false) {
@@ -290,6 +359,7 @@
 
   function render(force = false) {
     renderDirection();
+    window.MetronPace?.changed();
     const choices = goalChoices(selectedDate), draft = draftFor(selectedDate), removed = removedGoals(choices);
     if (reorder && !reorderCurrent(reorder, choices)) {
       const text = reorderFailure();
@@ -328,7 +398,7 @@
         : document.activeElement?.hasAttribute('data-reorder-goal') ? 'reorder' : '';
       $g('priorityList').innerHTML = choices.map((goal, index) => {
         if (goal.id === draft.editId) return `<li class="goal-item goal-editing" data-goal-id="${E(goal.id)}"><form id="goalEditForm" class="goal-edit-form"><label class="sr-only" for="goalEditText">Edit goal</label><input id="goalEditText" maxlength="300" required type="text" autocomplete="off"><div><button type="submit" class="btn primary">Save</button><button type="button" class="btn" id="goalEditCancel">Cancel</button></div></form></li>`;
-        return `<li class="goal-item ${goal.done ? 'priority-done' : ''}" data-goal-id="${E(goal.id)}"><button type="button" class="icon-btn goal-reorder-handle" data-reorder-goal="${E(goal.id)}" aria-label="Reorder goal: ${E(goal.text)}. Position ${index + 1} of ${choices.length}." aria-describedby="goalReorderHint" aria-keyshortcuts="ArrowUp ArrowDown Home End" aria-disabled="${!!draft.editId || choices.length < 2}" title="${draft.editId ? 'Save or cancel your edit before reordering' : 'Drag to reorder · arrow keys also work'}">${icon('grip')}</button><label><input type="checkbox" data-priority-check="${E(goal.id)}" ${goal.done ? 'checked' : ''} aria-label="Mark ${E(goal.text)} as ${goal.done ? 'incomplete' : 'complete'}"><span>${E(goal.text)}</span></label><span class="goal-tracked-time" aria-label="${E(timeLabel(goal.trackedMs))} of recorded focus">${E(timeLabel(goal.trackedMs))}</span><div class="goal-row-actions"><button type="button" class="icon-btn" data-edit-goal="${E(goal.id)}" aria-label="Edit goal: ${E(goal.text)}" title="Edit goal">${icon('edit')}</button><button type="button" class="icon-btn" data-remove-priority="${E(goal.id)}" aria-label="Remove goal: ${E(goal.text)}" title="Remove goal">${icon('x')}</button></div></li>`;
+        return `<li class="goal-item ${goal.done ? 'priority-done' : ''}" data-goal-id="${E(goal.id)}"><button type="button" class="icon-btn goal-reorder-handle" data-reorder-goal="${E(goal.id)}" aria-label="Reorder goal: ${E(goal.text)}. Position ${index + 1} of ${choices.length}." aria-describedby="goalReorderHint" aria-keyshortcuts="ArrowUp ArrowDown Home End" aria-disabled="${!!draft.editId || choices.length < 2}" title="${draft.editId ? 'Save or cancel your edit before reordering' : 'Drag to reorder · arrow keys also work'}">${icon('grip')}</button><label><input type="checkbox" data-priority-check="${E(goal.id)}" ${goal.done ? 'checked' : ''} aria-label="Mark ${E(goal.text)} as ${goal.done ? 'incomplete' : 'complete'}"><span>${E(goal.text)}</span></label>${window.MetronPace?.badge(goal) || ''}<span class="goal-tracked-time" aria-label="${E(timeLabel(goal.trackedMs))} of recorded focus">${E(timeLabel(goal.trackedMs))}</span><div class="goal-row-actions"><button type="button" class="icon-btn" data-edit-goal="${E(goal.id)}" aria-label="Edit goal: ${E(goal.text)}" title="Edit goal">${icon('edit')}</button><button type="button" class="icon-btn" data-remove-priority="${E(goal.id)}" aria-label="Remove goal: ${E(goal.text)}" title="Remove goal">${icon('x')}</button></div></li>`;
       }).join('');
       if ($g('goalEditText')) $g('goalEditText').value = draft.editText;
       if (focusedId && focusedAction) {
@@ -350,7 +420,8 @@
     captureDraft();
     cancelReorder('Goal move cancelled.', false);
     selectedDate = date;
-    $g('priorityInput').value = draftFor(date).add;
+    const draft = draftFor(date);
+    setNewGoal('priority', draft.add, draft.label);
     // The old day's editor must not overwrite this day's draft during render.
     $g('priorityList').replaceChildren();
     signature = '';
@@ -367,17 +438,21 @@
 
   $g('priorityForm').addEventListener('submit', event => {
     event.preventDefault();
+    if (!checkDraftOwner() || currentView !== 'plan' || document.hidden || event.target.closest('[hidden]') || document.querySelector('dialog[open]')) return;
     cancelReorder('');
     captureDraft();
     const draft = draftFor(selectedDate), text = draft.add.trim();
     if (!text) { $g('priorityInput').focus(); return; }
-    if (!saved(saveGoal(selectedDate, { text }))) return;
+    if (!saved(saveGoal(selectedDate, { text, label: draft.label }))) return;
     draft.add = '';
-    $g('priorityInput').value = '';
+    draft.label = 'auto';
+    setNewGoal('priority');
     render(true);
     $g('priorityInput').focus();
   });
-  $g('priorityInput').addEventListener('input', captureDraft);
+  function previewDraft() { captureDraft(); showWorkType('priority'); }
+  $g('priorityInput').addEventListener('input', previewDraft);
+  $g('priorityLabel').addEventListener('change', previewDraft);
   $g('goalToday').addEventListener('click', () => selectDate(dateKey()));
   $g('goalTomorrow').addEventListener('click', () => selectDate(shiftDate(dateKey(), 1)));
   $g('goalPlanDate').addEventListener('change', event => selectDate(event.target.value));

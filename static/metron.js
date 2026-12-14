@@ -221,7 +221,7 @@
  const load = () => {
   if (window.MetronUX || document.getElementById('metronClarityScript')) return;
   const script = document.createElement('script'); script.id = 'metronClarityScript';
-  script.src = new URL('clarity.js?v=20261210.2', base).href;
+  script.src = new URL('clarity.js?v=20261214.1', base).href;
   script.onerror = () => console.warn('Metron: the simplified layout could not load; the original controls remain available.');
   document.body.append(script);
  };

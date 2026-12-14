@@ -53,6 +53,31 @@
   function goalSummary() {
     if (!view || !$('completionFeedbackGoalSummary')) return;
     const count = view.goalDraft.length, total = view.goalTotalMs;
+    const target = $('completionStepGoal'), step = $('completionStep');
+    const chosen = target.value;
+    if (chosen && !view.goalDraft.includes(chosen) && step.value) {
+      // Keep the draft with its original goal if it is temporarily unchecked.
+      view.stepDrafts.set(chosen,step.value);
+      step.value='';
+    }
+    const options = view.goals.filter(g => view.goalDraft.includes(g.id));
+    target.innerHTML = options.map(g => `<option value="${escapeHtml(g.id)}">${escapeHtml(g.text)}</option>`).join('');
+    target.value = view.goalDraft.includes(chosen) ? chosen : options[0]?.id || '';
+    if (!step.value && view.stepDrafts.has(target.value)) {
+      step.value=view.stepDrafts.get(target.value);
+      view.stepDrafts.delete(target.value);
+    }
+    const active=options.find(g=>g.id===target.value);
+    const previous=active && window.MetronPaceCore?.nextStep(state.days,view.date,active);
+    const clear=$('completionClearStep');
+    if (clear.dataset.goal!==target.value) clear.checked=false;
+    clear.dataset.goal=target.value;
+    $('completionClearLabel').hidden=!previous;
+    clear.disabled=!previous;
+    clear.title=previous||'';
+    target.hidden = count < 2;
+    $('completionNext').hidden = !count || !total;
+    step.placeholder = 'Next step for ' + (options.find(g => g.id === target.value)?.text || 'this goal') + ' (optional)';
     let message = 'No goals for this day yet. Add them in Plan before your next block.';
     if (view.goals.length) {
       if (!(total > 0)) message = 'No recorded focus time for this block. You can still save how it felt.';
@@ -67,7 +92,7 @@
     if (!view || view.owner !== state) return false;
     captureNote();
     captureGoals();
-    return !!view.ratingDraft || (view.noteOpen && view.noteDraft !== view.noteBaseline) || !sameGoals(view.goalDraft, view.goalBaseline);
+    return !!$('completionClearStep')?.checked || !!$('completionStep')?.value.trim() || !!view.ratingDraft || (view.noteOpen && view.noteDraft !== view.noteBaseline) || !sameGoals(view.goalDraft, view.goalBaseline);
   }
 
   function close() {
@@ -81,7 +106,7 @@
     const goals = goalChoices(item.date), goalInfo = goalFeedbackInfo(item);
     const selected = goalInfo.selectedIds.filter(id => goals.some(goal => goal.id === id));
     const withGoals = goals.length > 0 && goalInfo.totalMs > 0;
-    view = { owner: state, ...item, noteOpen: false, noteBaseline: note, noteDraft: note,
+    view = { owner: state, ...item, stepDrafts:new Map(), noteOpen: false, noteBaseline: note, noteDraft: note,
       goals, goalTotalMs: goalInfo.totalMs, goalBaseline: [...selected], goalDraft: [...selected] };
     dialog.innerHTML = `<div class="completion-feedback-shell">
       <span class="completion-feedback-eyebrow">${icon('check-badge')} BLOCK COMPLETE</span>
@@ -98,6 +123,10 @@
         <p id="completionFeedbackGoalSummary" class="completion-feedback-goal-summary" aria-live="polite" aria-atomic="true"></p>
         <p id="completionFeedbackGoalHint" class="completion-feedback-goal-hint" ${goals.length && goalInfo.totalMs > 0 ? '' : 'hidden'}>Only the goals you select here receive time. Mark them complete in Plan.</p>
       </fieldset>
+      <div id="completionNext" hidden><label class="sr-only" for="completionStep">Next step (optional)</label>
+      <select aria-label="Goal for next step" id="completionStepGoal"></select>
+      <input id="completionStep" type="text" maxlength="240" autocomplete="off">
+      <label id="completionClearLabel" hidden><input type="checkbox" id="completionClearStep">Clear the previous next step</label></div>
       <details id="completionActivity" class="activity-completion" hidden><summary>Activity during this block</summary><div id="completionActivityReport"></div></details>
       <div id="completionFeedbackNotePanel" class="completion-feedback-note-panel" hidden>
         <label for="completionFeedbackNote">Other — optional</label>
@@ -262,6 +291,8 @@
     const note = feedbackNote(view.noteDraft);
     try {
       const session = buildGoalSession(item, view.goalDraft);
+      const stepId = $('completionStepGoal').value, stepText = $('completionStep').value.trim().slice(0,240);
+      if ((stepText || $('completionClearStep').checked) && session.goals.some(g => g.id === stepId)) session.step = {id:stepId, text:stepText};
       const sessions = oldSessions || [], sessionIndex = sessions.findIndex(record => record.token === session.token);
       const nextSessions = sessionIndex < 0 ? [...sessions, session] : sessions.map((record, index) => index === sessionIndex ? session : record);
       let nextAssistant = oldAssistant;
@@ -304,8 +335,11 @@
     else if (button.id === 'completionFeedbackOther') openNote();
     else if (button.id === 'completionFeedbackRecovery') $('cloudOpen')?.click();
   });
-  dialog.addEventListener('input', event => { if (event.target.id === 'completionFeedbackNote') captureNote(); });
+  dialog.addEventListener('input', event => { if (event.target.id === 'completionFeedbackNote') captureNote();
+    if (event.target.id === 'completionStep' && event.target.value) $('completionClearStep').checked=false; });
   dialog.addEventListener('change', event => {
+    if (event.target.id === 'completionClearStep' && event.target.checked) $('completionStep').value='';
+    if (event.target.id === 'completionStepGoal') goalSummary();
     if (event.target.matches('[data-completion-goal]')) { captureGoals(); goalSummary(); }
   });
   dialog.addEventListener('cancel', event => event.preventDefault());

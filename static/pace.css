@@ -1,0 +1,120 @@
+/* One visual language from the timer rail to the seven-day record. */
+:root{--pace-ink:#183f35;--pace-muted:#53685c;--pace-border:#dfe8df;--pace-soft:#f1f6ef;--pace-deep:#24604e;--pace-light:#bb853b}
+:is(#paceDialog,#weekPlanDialog,#pacePlan,.pace-surface,#paceFocus,#completionNext) [hidden],#completionNext[hidden],#handoverShortcut[hidden],#paceResume[hidden]{display:none!important}
+:is(#paceDialog,#weekPlanDialog,#pacePlan,.pace-surface,#paceFocus,.goal-checklist) button:focus-visible,
+.pace-routine summary:focus-visible{outline:3px solid #64997a;outline-offset:3px}
+#paceFocus{width:100%;margin:0 0 18px;font-size:12px;line-height:1.45;text-align:left;color:var(--pace-muted);font-variant-numeric:tabular-nums}
+#paceFocus p{font-size:12px;margin:9px 0 12px;color:inherit;line-height:1.45}
+.pace-link,.pace-to-review,.pace-profile-btn,.pace-badge{background:transparent;border:none;padding:0;text-align:left;line-height:1.45}
+.pace-link{display:grid;grid-template-columns:1fr 16px;align-items:center;width:100%;color:var(--pace-deep)}
+.pace-link strong{font-size:15px}.pace-link span{grid-row:2}.pace-link svg{grid-column:2;grid-row:1/3}
+.pace-link svg,.pace-to-review svg{width:15px;height:15px}
+.pace-to-review{border-block:1px solid var(--pace-border);width:100%;padding:12px 0 9px;color:inherit;font-size:12px}
+.pace-to-review>span{display:flex;align-items:center;gap:3px;font-weight:600;color:var(--pace-deep);margin-top:7px}
+:is(.pace-to-review,.pace-link,.pace-profile-btn):hover{color:#0b3226;text-decoration:underline;text-underline-offset:3px}
+.pace-to-review .pace-line{gap:4px;flex-wrap:wrap}
+.pace-line{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.pace-mix{font-variant-numeric:tabular-nums}.pace-mix strong{color:var(--pace-ink)}
+.pace-bar{width:100%;height:8px;display:flex;overflow:hidden;border-radius:4px;background:#dfe6e2;margin:9px 0}
+.pace-bar i:first-child,.pace-legend span:first-child:before{background:var(--pace-deep)}
+.pace-bar i+i,.pace-legend span:nth-child(2):before{background:var(--pace-light)}
+.pace-legend,.pace-tools,.pace-presets,.pace-actions{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.pace-legend{font-size:12px;margin-bottom:10px}
+.pace-legend span:before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;background:#dfe6e2}
+#paceResume{max-width:480px;margin:6px auto 0;color:var(--pace-muted);font-size:12px;line-height:1.45;overflow-wrap:anywhere}
+.pace-next{margin:7px 0 0;color:var(--pace-ink);font-size:14px;max-height:4.5em;overflow:auto}
+.pace-next b{margin-right:4px}.pace-nudge{margin-top:6px;font-style:italic}
+#pacePlan{margin:15px 0 10px}
+.pace-tools .text-btn,.pace-line .text-btn,.pace-review .text-btn{font-size:13px;font-weight:600;min-height:36px;color:var(--pace-deep)}
+#pacePlan small,.pace-surface small,.pace-muted,.pace-surface p{color:var(--pace-muted);font-size:13px;line-height:1.55;margin:6px 0}
+#pacePlan small,.pace-surface small{display:block;font-size:12px}
+.pace-profile-btn{font-weight:600;font-size:13px;background:var(--pace-soft);padding:9px 13px;border-radius:9px;color:var(--pace-deep)}
+.pace-badge{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--pace-border);padding:6px 9px;color:var(--pace-muted);font-size:12px;border-radius:8px;min-height:34px}
+.pace-badge:hover{background:var(--pace-soft);border-color:#95b6a3}
+.pace-badge span+span{border-left:1px solid var(--pace-border);padding-left:7px}
+.pace-deep,.pace-shallow,.pace-unknown{color:var(--pace-deep);font-weight:600}
+.pace-shallow{color:#865511}.pace-unknown{color:#57625b}
+.pace-surface{margin:0 0 24px;color:var(--pace-ink);min-width:0;text-align:left}
+.pace-surface h2,.pace-surface h3{margin:0;font-size:19px;letter-spacing:-.03em;line-height:1.27;color:var(--pace-ink)}
+.pace-surface h2{font-size:24px}.pace-surface h3{margin-bottom:10px}
+#paceProfiles,.pace-routine,#paceProgress{border:1px solid var(--pace-border);border-radius:18px;background:white;padding:clamp(16px,3vw,30px)}
+#paceProfiles{margin-bottom:0}
+.pace-routine{margin:16px 0}.pace-routine>summary{cursor:pointer;font-size:16px;font-weight:600;color:var(--pace-ink)}
+.pace-routine[open]>summary{margin-bottom:18px}
+.pace-routine>.ux-start-card{margin:12px 0 20px}
+.pace-setup>.pace-tools{margin:18px 0 0}
+.pace-tip{margin:16px 0;padding-left:14px;border-left:3px solid var(--pace-light)}
+.pace-modes{display:flex;gap:4px;padding:4px;background:#eef3ed;border-radius:12px;margin:0 0 20px;max-width:490px}
+.pace-modes button{flex:1;position:relative;font-size:14px;font-weight:600;line-height:1.25;color:#40584d;min-height:44px;background:transparent;border:0;border-radius:9px;padding:9px 6px}
+.pace-modes button:hover{background:#dfe9df}.pace-modes button[aria-pressed=true]{color:white;background:var(--pace-deep)}
+.pace-modes [role=tooltip]{position:absolute;pointer-events:none;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);width:min(275px,68vw);padding:8px 11px;background:#183f35;color:white;font-size:12px;line-height:1.4;font-weight:450;text-align:left;border-radius:8px;opacity:0;visibility:hidden;z-index:6}
+.pace-modes button:first-child span{left:0;transform:none}.pace-modes button:last-child span{left:auto;right:0;transform:none}
+.pace-modes button:is(:hover,:focus-visible) span{opacity:1;visibility:visible}
+.pace-report{display:grid;grid-template-columns:1.12fr 1fr;gap:32px}
+.pace-report>div{min-width:0}
+.pace-report .pace-line strong{font-size:24px;letter-spacing:-.04em}
+.pace-report .pace-bar{height:13px;margin:13px 0}
+.pace-consistency,.pace-trial{margin:24px 0 0;border-top:1px solid var(--pace-border);padding-top:20px}
+.pace-matrix{display:grid;grid-template-columns:minmax(0,1.8fr) repeat(7,minmax(28px,1fr));align-items:center;gap:6px;margin:12px 0 14px;max-height:324px;overflow:auto;scrollbar-gutter:stable;font-variant-numeric:tabular-nums}
+.pace-matrix>div{color:var(--pace-muted);font-size:12px;text-align:center;padding:4px 0;background:white;position:sticky;top:0;z-index:1}
+.pace-matrix>div:first-child{text-align:left}
+.pace-matrix>b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px;font-weight:550}
+.pace-matrix .pace-day{height:33px;border:none;border-radius:6px;text-align:center;background:#f1f4ef;color:#627167;font-size:15px;line-height:1;padding:2px}
+.pace-matrix .pace-day:focus-visible{outline-offset:-3px}
+.pace-day:hover{box-shadow:inset 0 0 0 2px #8aa193}
+.pace-day.is-target,.pace-day.is-done{background:#24604e;color:white}
+.pace-day.is-minimum{background:#fae3ba;color:#71480b}.pace-day.is-worked{background:#d5e9d9;color:#204737}
+.pace-day.is-missed{background:#f8e6e3;color:#994638}.pace-day.is-planned{background:white;border:1px dashed #97ac9e}
+.pace-matrix .pace-day.is-done{background:#436f67}
+.pace-trial .pace-line{margin:11px 0}.pace-trial strong{overflow-wrap:anywhere}
+.pace-review .text-btn{margin-right:16px}
+.pace-compare{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-size:13px;margin:14px 0}
+.pace-compare span{color:var(--pace-muted)}.pace-compare b{font-weight:500;font-variant-numeric:tabular-nums}
+#paceDialog,#weekPlanDialog{padding:0;width:min(510px,calc(100vw - 24px));max-height:calc(100dvh - 36px);overflow:auto;border:0;border-radius:20px;color:var(--pace-ink)}
+#paceDialog .modal-head,#weekPlanDialog .dialog-header{display:flex;justify-content:space-between;align-items:center;padding:21px 23px 14px;gap:12px}
+#paceDialog .modal-head h2,#weekPlanDialog h2{font-size:21px;font-weight:600;line-height:1.38;margin:0;letter-spacing:-.02em}
+#paceDialog .modal-head button,#weekPlanDialog .dialog-header button{font-size:22px}
+#paceDialog .pace-body,#weekPlanDialog .modal-body{padding:6px 23px 24px;display:block}
+#paceDialog .pace-modes [role=tooltip]{bottom:auto;top:calc(100% + 6px)}
+#paceDialog .pace-fields,#weekPlanDialog .week-plan-options{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:12px 0}
+#paceDialog label,#weekPlanDialog label{display:block;min-width:0;flex:1 1 155px;font-size:13px;line-height:1.5;text-align:left;margin:0;color:var(--pace-ink);font-weight:550}
+#paceDialog :is(input,select),#weekPlanDialog :is(input:not([type=checkbox]),select),#completionNext :is(input,select){display:block;font-size:14px;line-height:1.45;background:white;color:#24332e;min-width:0;width:100%;max-width:100%;border:1px solid #becfc1;border-radius:9px;min-height:42px;padding:8px 10px;margin-top:6px;font-weight:400}
+#completionNext{margin:8px 0 12px}
+#paceDialog .pace-presets{gap:6px;margin-bottom:10px}
+#paceDialog .pace-presets button{min-height:32px;padding:6px 10px;font-size:12px}
+#paceDialog .pace-goal-name{display:block;margin-bottom:16px;font-size:16px;overflow-wrap:anywhere}
+#paceError,#wpResult{font-size:13px;color:#913e31;margin:6px 0}
+.pace-actions,#weekPlanDialog .dialog-actions{display:flex;justify-content:flex-end;align-items:center;gap:10px;margin-top:18px;padding:0;flex-wrap:wrap}
+#weekPlanLaunch{flex:none}
+#weekPlanDialog .week-plan-weekdays{display:flex;gap:6px;flex-wrap:wrap}
+#weekPlanDialog .week-plan-weekdays label{display:flex;flex:1 0 42px;align-items:center;flex-direction:column;justify-content:center;gap:5px;background:#f2f6ef;padding:8px 1px;border-radius:8px;cursor:pointer;font-size:12px}
+#weekPlanDialog input[type=checkbox]{width:17px;height:17px;vertical-align:middle;accent-color:var(--pace-deep);margin:0 5px 0 0}
+#weekPlanDialog .week-plan-weekdays input{margin:0}
+#weekPlanDialog .week-plan-summary{max-height:22vh;overflow:auto;overscroll-behavior:contain}
+.week-plan-summary>div{display:flex;flex-wrap:wrap;justify-content:space-between;font-size:13px;border-bottom:1px solid var(--pace-border);padding:7px 0;gap:6px}
+.week-plan-summary>div.skipped{color:#865511}
+.rhythm-cell.has-plan{background:#edf5ee;border-color:#acc3ae}
+@media(max-width:760px){
+ .pace-report{grid-template-columns:minmax(0,1fr);gap:22px}
+ .goal-checklist .goal-item:not(.goal-editing){display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px 8px;align-items:center}
+ .goal-checklist .goal-reorder-handle{grid-column:1;grid-row:1}
+ .goal-checklist .goal-item label{grid-column:2;grid-row:1}
+ .goal-checklist .goal-row-actions{grid-column:3;grid-row:1}
+ .goal-checklist .goal-tracked-time{grid-column:3;grid-row:2}
+ .goal-checklist .pace-badge{grid-column:2;grid-row:2;justify-self:start;flex-wrap:wrap;padding:6px;gap:4px;font-size:11px}
+ .pace-matrix{grid-template-columns:minmax(76px,1fr) repeat(7,minmax(23px,0.44fr));gap:4px;scrollbar-gutter:auto}
+ .pace-matrix>b{font-size:12px}.pace-matrix>div{font-size:11px}
+ .pace-tools{gap:6px 12px}.pace-modes button{font-size:13px}
+ #pacePlan .pace-tools button{font-size:12px}
+ .pace-surface .pace-line h2{font-size:20px}
+ #paceDialog :is(input,select),#weekPlanDialog :is(input:not([type=checkbox]),select),#completionNext :is(input,select){font-size:16px}
+}
+#completionClearLabel{display:flex;align-items:center;gap:7px;margin:6px 0;color:var(--pace-muted);font-size:12px}
+#completionNext #completionClearStep{width:16px;min-height:16px;height:16px;accent-color:var(--pace-deep);margin:0}
+.pace-day-mix{margin-top:12px}.pace-day-mix summary{font-weight:550;color:var(--pace-deep);font-size:13px;cursor:pointer;margin-bottom:8px}
+.focus-totals.pace-finished :is(.time-percent-stat,.minimal-day-bar,.minimal-guide){display:none}
+.week-plan-summary>div.outside-profile{color:#865511;font-weight:600}
+#pacePlan .pace-trial-reminder{font-size:13px;margin:9px 0 0;overflow-wrap:anywhere;color:var(--pace-muted)}
+#pacePlan .pace-trial-reminder b{color:var(--pace-ink);margin-right:5px}
+#priorityLabelHint:not(.sr-only),#pacePlan #paceHoursNotice{display:block;color:#734809;line-height:1.55;font-size:13px;margin:9px 0}
+#pacePlan #paceHoursNotice button{font:inherit;text-decoration:underline;text-underline-offset:3px;color:var(--pace-deep);padding:0}

@@ -817,6 +817,7 @@ test('goal reordering rejects incomplete, malformed and stale orders without wri
 
 test('a goal update from another tab blocks a drag from overwriting the newer saved list', async t => {
   const f=await fixture(t);seed(f);f.click('#libraryShortcut');
+  // A reminder tick below must leave the complete workspace unchanged.
   const other=await restore(t,f);
   assert.equal(other.eval(`reorderGoals(${JSON.stringify(DAY)},['read','figure','methods'],['figure','methods','read']).ok`),true);
   assert.equal(other.eval(`saveGoal(${JSON.stringify(DAY)},{id:'read',text:'Read the updated paper'}).ok`),true);
@@ -825,6 +826,7 @@ test('a goal update from another tab blocks a drag from overwriting the newer sa
   f.q(reorderHandle('figure')).blur();
   assert.equal(f.w.MetronGoals.hasDraft(),true);
   storageEvent(f,remoteRecord);await turn();
+  f.w.Metron.tick();
   assert.equal(f.w.ThesisCloud.pending,true);assert.deepEqual(f.state(),before);
   goalPointer(f,'pointerup',f.document,275);
   assert.deepEqual(f.state(),before);assert.deepEqual(visibleGoalOrder(f),GOALS.map(goal=>goal.id));

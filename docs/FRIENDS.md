@@ -42,29 +42,25 @@ The configured Firebase project is **`metron-73247`**. Use its **Spark** plan wi
 
 Do not substitute a blanket `allow read, write: if true` or a rule allowing every signed-in user to read all records. The rules and app must use the same schema. Permission errors should be resolved by checking the deployed rules and project, not by opening access.
 
-### Deploy rules with the Firebase CLI
-
-As an alternative to pasting rules in the console, run these commands in the repository after installing its dependencies:
-
-```bash
-npx firebase login
-npx firebase deploy --only firestore:rules,firestore:indexes --project metron-73247
-```
-
-The command publishes the repository's complete rules and index configuration to this project. Use a Google account with permission to administer it. It does not upload the local workspace. The web configuration is public-by-design Firebase configuration; no service-account private key is required.
-
 ## Development and validation
 
-The Firebase SDK is pinned to **`13.4.0`** and bundled for the static app:
+Use Node.js 24 and a Java 21 installation selected by `JAVA_HOME` or available on `PATH`. The app bundles Firebase SDK **`13.4.0`**. Keep the [official Firestore Emulator v1.22.0 JAR](https://storage.googleapis.com/firebase-preview-drop/emulator/cloud-firestore-emulator-v1.22.0.jar) outside the repository. Set `FIRESTORE_EMULATOR_JAR` to its absolute path. The launcher checks its SHA-256 digest before running Java and stops if the file is absent or different.
+
+```text
+9b6498b7f62714d67f48f59b3818883cd682dbcd46b9f59511de81c97bb5166c
+```
 
 ```bash
 npm ci
 npm run build:friends
 npm test
+export FIRESTORE_EMULATOR_JAR="/path/to/cloud-firestore-emulator-v1.22.0.jar"
 npm run test:rules
 ```
 
-Visitors need none of these development tools. The rules test command uses the local Firestore emulator and the **`demo-metron-friends`** project, not the production database. Local emulator tests require a compatible Java runtime. Actual Google sign-in, deployed rules, and GitHub Pages still require an online check with the configured project; local tests alone do not establish that those services are configured.
+The [rules launcher](../scripts/test_firestore.mjs) starts a disposable emulator on `127.0.0.1` for **`demo-metron-friends`**. It loads the repository rules and runs the rules and controller suites in sequence with synthetic accounts. Allow two local listening ports for the emulator. The launcher makes no downloads and requires no Firebase CLI, sign-in or cloud credentials. It stops the emulator after the tests, including on failure or timeout.
+
+Visitors need none of these development tools. Actual Google sign-in, deployed rules, and GitHub Pages require separate online checks with the configured project.
 
 The summary helper is dependency-free. It preserves the planner's settled-versus-live accounting, caps active contributions at their deadlines, separates manual and tiny-start time, and emits only whitelisted fields. Daily and weekly component values are bounded to seven days of milliseconds to reject invalid data. These bounds and the Firestore schema must stay aligned.
 

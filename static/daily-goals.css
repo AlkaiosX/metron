@@ -15,6 +15,13 @@
 @media(max-width:700px){.goal-plan-panel{padding:22px 18px;border-radius:17px}.goal-plan-heading{gap:16px}.goal-plan-heading h2{font-size:24px}.goal-date-controls{width:100%;justify-content:space-between}.goal-date-label input{width:140px}.goal-plan-intro{margin-top:18px}.goal-checklist .goal-item{gap:8px;padding:13px 0}.goal-checklist label{font-size:13px;gap:10px}.goal-checklist .goal-tracked-time{font-size:11px;max-width:75px}.goal-row-actions{gap:0}.goal-checklist .goal-row-actions .icon-btn{width:29px;height:36px}.goal-edit-form{flex-wrap:wrap}.goal-edit-form>input{min-width:180px}.goal-schedule>summary{padding:16px;flex-wrap:wrap;gap:8px}.goal-schedule-date{flex-basis:calc(100% - 25px);order:3}.goal-schedule-toggle{font-size:10px}.goal-schedule-body{padding:0 10px 12px}.goal-schedule .ux-calendar-head{padding-left:12px;padding-right:12px}}
 @media(max-width:400px){.goal-add-form{gap:7px}.goal-add-form .btn{padding:10px;font-size:12px}.goal-add-form .btn svg{display:none}.goal-plan-panel{padding:20px 14px}.goal-checklist .goal-item{display:grid;grid-template-columns:30px minmax(0,1fr) auto;column-gap:8px;row-gap:4px}.goal-checklist .goal-reorder-handle{grid-column:1;grid-row:1}.goal-checklist .goal-item>label{grid-column:2;grid-row:1}.goal-checklist .goal-row-actions{grid-column:3;grid-row:1}.goal-checklist .goal-tracked-time{grid-column:2/4;grid-row:2;padding-left:29px;margin-top:-2px;max-width:none;text-align:left}.goal-checklist .goal-edit-form{grid-column:1/-1}.goal-date-controls{gap:7px}.goal-day-tabs button{padding:8px 10px}.goal-date-label input{width:133px}}
 
+.goal-label-choice{font:inherit;font-size:13px;font-weight:550;min-height:44px;width:160px;min-width:0;max-width:100%;padding:8px 10px;border:1px solid #cddac5;background-color:#f6f9f3;color:#405b38;border-radius:12px;cursor:pointer}
+.goal-label-choice:focus-visible{outline:2px solid #537248;outline-offset:2px}
+@media(max-width:700px){
+  .goal-add-form{display:grid;grid-template-columns:minmax(0,1fr) auto}
+  .goal-add-form #priorityInput{grid-column:1/-1;width:100%;font-size:16px}
+  .goal-add-form .goal-label-choice{width:100%;font-size:16px}
+}
 /* The first goals sit with the timer. The picker keeps full titles and order. */
 #minimalDirection[hidden],.direction-quick[hidden],#minimalGoalDialog [hidden]{display:none!important}
 #minimalDirection{margin-bottom:20px}
@@ -40,7 +47,16 @@
 #minimalGoalDialog .direction-option{width:100%;min-height:46px;justify-content:flex-start;padding:11px 14px;text-align:left;font-size:14px}
 #minimalGoalChoices [data-direction-goal] span{flex:1;min-width:0;overflow-wrap:anywhere}
 #minimalGoalOther{margin-top:10px}
-#minimalGoalForm{display:grid;gap:8px;margin-top:16px}
+#minimalGoalForm{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:16px}
+#minimalGoalForm[hidden],#minimalGoalLabel[hidden]{display:none}
+#minimalGoalForm label,#minimalGoalInput,#minimalGoalLabelHint:not(.sr-only){grid-column:1/-1}
+#minimalGoalLabelHint:not(.sr-only){font-size:13px;color:#405b38}
+#minimalGoalForm button{grid-column:2}
+@media(max-width:460px){
+  #minimalGoalForm{grid-template-columns:minmax(0,1fr)}
+  #minimalGoalForm button{grid-column:1}
+  #minimalGoalLabel{width:100%;font-size:16px}
+}
 #minimalGoalForm label{font-size:13px;font-weight:600;color:#405b38}
 #minimalGoalInput{width:100%;min-width:0;border:1px solid #bbcbb3;border-radius:10px;background:#fff;color:#2d4233;font:inherit;font-size:16px;padding:11px 12px}
 #minimalGoalForm button{justify-self:end}

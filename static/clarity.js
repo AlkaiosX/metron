@@ -24,7 +24,7 @@
   while (plan.firstChild) legacy.append(plan.firstChild);
   plan.append(legacy);
   const home = make('div', 'ux-plan');
-  home.innerHTML = `<header class="ux-heading"><div><p class="ux-eyebrow">PLAN</p><h1>Make a little room for progress.</h1><p>Set your goals for today or tomorrow. Take them one block at a time.</p></div></header>
+  home.innerHTML = `<header class="ux-heading"><div><p class="ux-eyebrow">PLAN</p><h1>Plan your day</h1><p>Pick a goal, set its time or repeat a plan across weeks.</p></div></header>
     <div id="uxGoalsMount"></div>
     <details class="goal-schedule" id="goalSchedule"><summary><span>Focus schedule</span><span class="goal-schedule-date" id="goalScheduleDate"></span><span class="goal-schedule-toggle">Work blocks &amp; breaks</span></summary><div class="goal-schedule-body">
     <div id="uxQuickPlanMount"></div>
@@ -85,7 +85,7 @@
   const method = byId('methodButton');
   oldIntro?.remove();
   const overview = make('div', 'ux-habits');
-  overview.innerHTML = `<header class="ux-heading"><div><p class="ux-eyebrow">HABITS</p><h1>Make it easier to start.</h1><p>A cue, a small first step, and fewer distractions. Not another to-do list.</p></div>${button('uxEditRoutine', 'Edit routine')}</header>
+  overview.innerHTML = `<header class="ux-heading"><div><p class="ux-eyebrow">PROFILES &amp; HABITS</p><h1>Set your pace</h1><p>Choose how you want to work. Change it whenever you need.</p></div>${button('uxEditRoutine', 'Edit routine')}</header>
     <section class="ux-start-card" aria-labelledby="uxStartHeading"><div class="ux-start-main"><span class="ux-soft-label" id="uxHabitDate"></span><h2 id="uxStartHeading">Before you begin</h2><p id="uxStartCue"></p><p class="ux-first-action" id="uxFirstAction"></p><div id="uxStartActions" class="ux-start-actions"></div><p id="uxCheckinState" class="ux-muted" role="status"></p></div>
     <div class="ux-start-checks"><h3>Clear the distractions</h3><div id="uxPrepMount"></div><details class="ux-extra-checks"><summary id="uxExtraLabel">More checks</summary><div id="uxExtraMount"></div></details><div class="ux-phone">${icon('phone-off')}<strong>Do not check your phone!</strong></div>${button('uxManageChecks', 'Add or remove a check', 'text-btn')}</div></section>
     <div class="ux-routine-cards">
@@ -96,6 +96,13 @@
     <div class="ux-habit-bottom"><label class="ux-day-mode" id="uxDayModeMount">This day </label><span class="ux-muted">Optional. You can use the timer without a routine.</span></div>
     <details class="ux-why"><summary>What are habits for?</summary><p>Use this page to make beginning less of a decision: repeat a cue, remove one distraction, and do one small action. Check-ins are separate from focused minutes and completed tasks.</p><div id="uxMethodMount"></div></details>`;
   habits.prepend(overview);
+  const routineDetails = make('details', 'pace-routine');
+  routineDetails.innerHTML = '<summary>Starting routine and reminders</summary>';
+  for (const child of [...overview.children].slice(1)) routineDetails.append(child);
+  overview.append(routineDetails);
+  const mount = byId('paceProfiles');
+  if (mount) overview.insertBefore(mount, routineDetails);
+  window.MetronPace?.changed();
   for (const id of ['startTiny', 'logTiny', 'undoTiny']) move(id, byId('uxStartActions'));
   move('prepChecks', byId('uxPrepMount')); move('extraHabitChips', byId('uxExtraMount')); move('dayMode', byId('uxDayModeMount')); if (method) byId('uxMethodMount').append(method);
   byId('logTiny').textContent = 'I already did it'; byId('undoTiny').textContent = 'Undo check-in';

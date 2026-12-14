@@ -328,11 +328,15 @@
    case 'aiReviewDay':{const date=$('aiImproveDate').value;if(!P.dayOK(date)||date<dateKey()){msg('Choose today or a future day.');break;}view.date=date;renderLearn();break;}
    case 'aiExportLearning':{const blob=new Blob([JSON.stringify({app:'metron-planner',version:1,exportedAt:new Date().toISOString(),data:data(),localCheckInNotes:completionNoteRows(true),breakHistory:state.breakFlow?.history||[]},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='metron-planner-data.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);break;}
    case 'aiEraseLearning':{
-    const owner=state;if(!await confirmAction('Erase optional planner data?','Your routine profile, feedback, break reasons, notes and trial history will be erased from the active workspace. Calendar and tracked time stay. Earlier exported backups and copies on other devices are not erased.','Erase planner data'))break;
+    const owner=state;if(!await confirmAction('Erase optional planner data?','Your routine profile, feedback, break reasons, notes, next steps and weekly experiments will be erased from the active workspace. Calendar and tracked time stay. Earlier exported backups and copies on other devices are not erased.','Erase planner data'))break;
     if(owner!==state)break;if(ThesisCloud.pending||ThesisCloud.locked||saveBlocked){msg('Resolve the local save notice before erasing planner data.');break;}
     const oldAssistant=state.assistant,oldHistory=state.breakFlow?.history,changed=[],fields=['actualStartedAt','actualStoppedAt','feedbackRun','completionFeedback'];
     const remember=(item,keys)=>changed.push({item,keys,before:Object.fromEntries(keys.filter(key=>Object.hasOwn(item,key)).map(key=>[key,item[key]]))});
     state.assistant=fresh();if(state.breakFlow)state.breakFlow.history=[];
+    if(state.pace){remember(state.pace,['trials']);state.pace.trials={};}
+    for(const day of Object.values(state.days))for(const session of day.goalSessions||[]){
+     if(session.step){remember(session,['step']);delete session.step;}
+    }
     for(const d of Object.values(state.days))for(const b of [...d.blocks,...(d.replannedBlocks||[])]){remember(b,fields);delete b.actualStartedAt;delete b.actualStoppedAt;delete b.feedbackRun;if(b.completionFeedback?.answeredAt)delete b.completionFeedback;else if(b.completionFeedback){b.completionFeedback={...b.completionFeedback};delete b.completionFeedback.timing;}}
     for(const as of Object.values(state.planner.days))for(const a of as){remember(a,['experimentId']);delete a.experimentId;}
     save();if(owner!==state||!storageOK||ThesisCloud.pending||ThesisCloud.locked){if(owner===state){state.assistant=oldAssistant;if(state.breakFlow)state.breakFlow.history=oldHistory;for(const {item,keys,before}of changed){for(const key of keys)delete item[key];Object.assign(item,before);}ThesisCloud.queue(state);}msg('Planner data was not erased. Review local saving, then try again.');break;}

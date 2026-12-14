@@ -224,8 +224,11 @@
           profileReady = false; state.profile = null; state.deviceSharing = false;
           state.ownSummary = null; state.message = 'Your Friends profile was removed. Sign out and connect again to create a new one.'; emit(); return;
         }
+        // A listener can still be delivering the old profile after a confirmed write.
+        const incoming = plain(doc.data());
+        if (incoming.updatedAt < state.profile?.updatedAt) return;
         const previousSource = state.profile?.sourceId;
-        state.profile = plain(doc.data()); state.user = { uid, name: state.profile.name };
+        state.profile = incoming; state.user = { uid, name: state.profile.name };
         if (!state.profile.sharing || state.profile.sourceId !== sourceId) write(consentKey(uid), '0');
         updateDevice();
         if (previousSource === sourceId && state.profile.sourceId && state.profile.sourceId !== sourceId)
@@ -323,9 +326,20 @@
             if (changingSharing && !sharing) tx.delete(path('metronSummaries', uid));
           });
           assertCurrent(uid, version);
-          if (changingSharing) write(consentKey(uid), patch.sharing ? '1' : '0');
           const fresh = await sdk.getDocFromServer(path('metronProfiles', uid)); assertCurrent(uid, version);
-          state.profile = plain(fresh.data()); updateDevice();
+          if (!fresh.exists()) throw fault('metron/profile', 'Your Friends profile no longer exists. Sign out and connect again.');
+          const confirmed = plain(fresh.data());
+          if (!state.profile || confirmed.updatedAt >= state.profile.updatedAt) state.profile = confirmed;
+          // Acknowledge local opt-in only after the server confirms this device.
+          if (changingSharing) {
+            const enabled = patch.sharing && state.profile.sharing && state.profile.sourceId === sourceId;
+            write(consentKey(uid), enabled ? '1' : '0');
+          }
+          updateDevice();
+          if (changingSharing && (patch.sharing ? !state.deviceSharing : state.profile.sharing)) {
+            message('Your sharing settings changed on another device. Check the current sharing status.');
+            return;
+          }
           message(changingSharing ? patch.sharing ? 'This device is now sharing its recorded times.' : 'Time sharing is off. Friends can no longer read your shared times.' : 'Your Friends name was updated.');
           if (state.deviceSharing) changed();
         });
