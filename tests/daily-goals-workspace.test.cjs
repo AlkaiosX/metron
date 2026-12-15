@@ -1320,6 +1320,68 @@ test('a failed reorder save restores the prior order and recovery allows a fresh
   assert.equal(f.w.ThesisCloud.pending,false);assert.equal(f.w.MetronGoals.hasDraft(),false);
 });
 
+const sceneryRadio = '#workspaceSettingsForm input[type="radio"][name="scenery"]';
+
+test('scenery previews are reversible and saving a background preserves recorded goal time', async t => {
+  const f=await fixture(t);seed(f);
+  f.click(quickDirection('figure'));await finish(f);await answer(f);
+  assert.equal(ledger(f).length,1);
+  const before=f.state(),record=f.saved(),summary=f.summary();
+  assert.equal(f.document.body.dataset.scenery,'lake');
+  f.click('#settingsShortcut');
+  assert.ok(f.q('#workspaceSettings').open);
+  assert.equal(f.q(sceneryRadio+':checked').value,'lake');
+  for(const scene of ['dawn','forest','dusk','night','plain']){
+    f.click(`${sceneryRadio}[value="${scene}"]`);
+    assert.equal(f.document.body.dataset.scenery,scene);
+    assert.deepEqual(f.state().ui,before.ui,'the preview does not edit workspace settings');
+    assert.deepEqual(f.saved(),record,'the preview does not write to storage');
+  }
+  f.click('#workspaceSettingsForm .dialog-footer [data-close-sage="workspaceSettings"]');
+  await until(()=>f.document.body.dataset.scenery==='lake','Cancel restores the saved background');
+  assert.equal(f.document.body.classList.contains('hide-scenery'),false);
+  assert.deepEqual(f.saved(),record);
+
+  f.click('#settingsShortcut');
+  assert.equal(f.q(sceneryRadio+':checked').value,'lake');
+  f.click(sceneryRadio+'[value="dusk"]');
+  f.click('#workspaceSettingsForm [type="submit"]');
+  assert.equal(f.q('#workspaceSettings').open,false);
+  assert.equal(f.saved().data.ui.scenery,'dusk');
+  assert.deepEqual(f.saved().data.days[DAY].goalSessions,record.data.days[DAY].goalSessions);
+  assert.deepEqual(f.saved().data.days[DAY].priorities,record.data.days[DAY].priorities);
+  assert.deepEqual(f.summary(),summary,'a background change does not affect Friends');
+  const g=await restore(t,f);
+  assert.equal(g.document.body.dataset.scenery,'dusk');
+  assert.deepEqual(ledger(g),ledger(f));
+});
+
+test('Plain respects legacy scenery opt-outs and unknown imported scenes use the default', async t => {
+  const f=await fixture(t);seed(f);
+  f.click('#settingsShortcut');
+  f.click(sceneryRadio+'[value="plain"]');
+  f.click('#workspaceSettingsForm [type="submit"]');
+  const legacy=f.saved();
+  assert.equal(legacy.data.ui.scenery,'plain');
+  assert.equal(legacy.data.ui.hideScenery,true);
+  assert.ok(f.document.body.classList.contains('hide-scenery'));
+  delete legacy.data.ui.scenery;
+  const g=await fixture(t,{record:JSON.stringify(legacy)});
+  assert.equal(g.document.body.dataset.scenery,'plain');
+  assert.ok(g.document.body.classList.contains('hide-scenery'));
+  g.click('#settingsShortcut');
+  assert.equal(g.q(sceneryRadio+':checked').value,'plain');
+  g.click(sceneryRadio+'[value="forest"]');
+  g.click('#workspaceSettingsForm [type="submit"]');
+  assert.equal(g.saved().data.ui.hideScenery,false);
+  assert.equal(g.document.body.classList.contains('hide-scenery'),false);
+  const imported=g.saved();
+  imported.data.ui.scenery='unrecognised-scene';
+  const h=await fixture(t,{record:JSON.stringify(imported)});
+  assert.equal(h.state().ui.scenery,'lake');
+  assert.equal(h.document.body.dataset.scenery,'lake');
+});
+
 async function fixture(t, options = {}) {
   const requests = [], outside = [], errors = [], cssWarnings = [];
   const clock = { now: options.now ?? START };

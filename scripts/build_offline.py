@@ -41,6 +41,13 @@ def build() -> str:
         href, rel = attrs.get('href', ''), attrs.get('rel', '')
         if rel == 'stylesheet':
             text = local_file(href).read_text(encoding='utf-8')
+            if href.split('?', 1)[0] == './static/scenery.css':
+                # Resolve only the app's own scene images. No external URL fetching.
+                def scene(match):
+                    image = local_file('static/' + match.group(1))
+                    payload = base64.b64encode(image.read_bytes()).decode('ascii')
+                    return 'url("data:image/webp;base64,' + payload + '")'
+                text = re.sub(r'url\("(scenery/[a-z]+\.webp)"\)', scene, text)
             return '<style>\n' + text.replace('</style', '<\\/style') + '\n</style>'
         if rel == 'manifest':
             return ''

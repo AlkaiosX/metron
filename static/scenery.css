@@ -1,0 +1,153 @@
+/* Static, local artwork. Only the six predefined settings can select a view. */
+[data-scenery="lake"]   { --scene: url("scenery/lake.webp"); }
+[data-scenery="dawn"]   { --scene: url("scenery/dawn.webp"); }
+[data-scenery="forest"] { --scene: url("scenery/forest.webp"); }
+[data-scenery="dusk"]   { --scene: url("scenery/dusk.webp"); }
+[data-scenery="night"]  { --scene: url("scenery/night.webp"); }
+[data-scenery="plain"]  { --scene: none; }
+
+#sceneryPicker {
+  padding:0; margin:21px 0 0; border:0; min-width:0;
+}
+#sceneryPicker legend {
+  margin-bottom:9px; padding:0; font-size:15px; font-weight:600; color:#274433;
+}
+.scenery-options {
+  display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:9px;
+}
+#sceneryPicker label {
+  display:block; position:relative; margin:0; padding:0; cursor:pointer;
+}
+#sceneryPicker input {
+  position:absolute; inset:0; opacity:0; width:100%; height:100%; margin:0; cursor:pointer;
+}
+#sceneryPicker span {
+  display:block; border:1px solid #dfe6dc; border-radius:10px; padding:3px 3px 5px;
+  color:#415b4d; text-align:center; font-size:12px; line-height:1.45; font-weight:500;
+}
+#sceneryPicker span::before {
+  content:""; display:block; margin-bottom:4px; height:clamp(42px,8vh,64px);
+  border-radius:7px; background:#f7f9f6 var(--scene) center 72% / cover no-repeat;
+}
+#sceneryPicker input:hover + span { border-color:#84a591; }
+#sceneryPicker input:checked + span {
+  border-color:#285c45; box-shadow:inset 0 0 0 1px #285c45;
+  background:#ebf4ec; color:#18492f; font-weight:650;
+}
+#sceneryPicker input:checked + span::after {
+  content:"✓"; position:absolute; top:7px; right:7px; border-radius:50%;
+  width:19px; line-height:19px; font-size:13px; color:white; background:#205941;
+}
+#sceneryPicker input:focus-visible + span { outline:3px solid #236f55; outline-offset:2px; }
+#sceneryPicker .form-note { margin:9px 0 0; }
+#workspaceSettings .dialog-footer {
+  position:sticky; bottom:0; background:#fff; z-index:2;
+}
+#workspaceSettings { scroll-padding-bottom:84px; }
+
+@media screen and (forced-colors:none) {
+  /* The illustration remains behind every control and is deliberately faint
+     under long, scrolling views. The Focus workspace gets the full lake. */
+  body[data-scenery]:not(.hide-scenery) { isolation:isolate; }
+  body[data-scenery]:not(.hide-scenery)::before {
+    content:""; position:fixed; inset:0; z-index:-1; pointer-events:none;
+    background:var(--scene) 28% 58% / cover no-repeat;
+    opacity:.16;
+  }
+  body.minimal-home:not(.dm-full)[data-scenery]:not(.hide-scenery)::before {
+    opacity:1;
+    background-image:
+      radial-gradient(ellipse 31% 51% at 50% 35%, #fafcf9ec 0%, #fbfcf877 58%, transparent 98%),
+      var(--scene);
+  }
+  body[data-scenery]:not(.hide-scenery) .sidebar-landscape {
+    background-image:var(--scene)!important; background-position:28% 78%;
+  }
+  body[data-scenery]:not(.hide-scenery) #designFocusDialog::backdrop {
+    background:#152e282b var(--scene) center / cover no-repeat;
+    backdrop-filter:none;
+  }
+  body.minimal-home:not(.dm-full,.hide-scenery) .focus-layout {
+    --mist:rgba(251,253,249,.94);
+  }
+  .minimal-home:not(.dm-full,.hide-scenery) :is(.focus-plan,.focus-totals) {
+    background:var(--mist); border:0; border-radius:20px; padding:18px 15px;
+    box-shadow:0 6px 28px #15382b12;
+  }
+  .minimal-home:not(.dm-full,.hide-scenery) .clean-timer-ring {
+    background:radial-gradient(circle closest-side, #fcfefbf7 20%, #fafdf9d9 95%, transparent 97%);
+    border-radius:50%;
+  }
+  .minimal-home:not(.dm-full,.hide-scenery) .clean-ring-track { stroke:#d4dfd1; }
+  .minimal-home:not(.dm-full,.hide-scenery) .clean-ring-fill { stroke:#356846; }
+  .minimal-home:not(.dm-full,.hide-scenery) .clean-secondary-control:not(:hover) {
+    background:#fbfdf8f5; color:#355844;
+  }
+  .minimal-home:not(.dm-full,.hide-scenery) .clean-primary-control {
+    box-shadow:0 0 0 1px #fff9,0 6px 22px #122e2936;
+  }
+  .minimal-home:not(.dm-full,.hide-scenery) .clean-phone {
+    color:#2d4b39; background:var(--mist); padding:4px 11px; border-radius:15px;
+  }
+  .minimal-home:not(.dm-full,.hide-scenery) .minimal-block-head {
+    width:100%;
+  }
+  .minimal-home:not(.dm-full,.hide-scenery) :is(.current-block-label,.minimal-block-head .quiet-icon,.quiet-label) {
+    color:#385745;
+  }
+  @media (min-width:981px) {
+    body.minimal-home:not(.dm-full)[data-scenery]:not(.hide-scenery)::before {
+      left:var(--sidebar);
+    }
+    .minimal-home:not(.dm-full,.hide-scenery) .site-header { height:76px; }
+  }
+  /* On wide displays the plan column moves inwards. Keep the sun in the
+     gap between that column and the clock. */
+  @media (min-width:1560px) and (min-aspect-ratio:3/2) {
+    body.minimal-home:not(.dm-full)[data-scenery]:not(.hide-scenery)::before {
+      background-size:100% 100%,118% auto; background-position:center,left 60%;
+    }
+  }
+  @media (min-width:701px) {
+    .minimal-home:not(.dm-full,.hide-scenery) .qp-focus-bar { margin-bottom:14px; }
+    .minimal-home:not(.dm-full,.hide-scenery) .focus-layout {
+      min-height:calc(100dvh - 190px); padding:8px 0 18px;
+    }
+    .minimal-home:not(.dm-full,.hide-scenery) .clean-timer-ring {
+      max-width:min(100%,max(255px,100dvh - 474px)); margin:13px auto 22px;
+    }
+    .minimal-home:not(.dm-full,.hide-scenery) .clean-phone { margin-top:17px; }
+    .minimal-home:not(.dm-full,.hide-scenery) :is(.focus-plan,.focus-totals) { margin-top:10px; }
+    .minimal-home:not(.dm-full,.hide-scenery) .minimal-stat { margin-top:16px; }
+  }
+  @media (min-width:701px) and (max-height:770px) {
+    .minimal-home:not(.dm-full,.hide-scenery) .qp-focus-bar { padding:9px 14px; margin-bottom:6px; }
+    .minimal-home:not(.dm-full,.hide-scenery) .clean-clock-digits { font-size:64px; }
+    .minimal-home:not(.dm-full,.hide-scenery) .minimal-stat { margin-top:10px; }
+  }
+  @media (max-width:1180px) {
+    .minimal-home:not(.dm-full,.hide-scenery) :is(.focus-plan,.focus-totals) {
+      padding:15px 9px;
+    }
+  }
+  @media (max-width:700px) {
+    body.minimal-home:not(.dm-full)[data-scenery]:not(.hide-scenery)::before {
+      background-size:100% 100%,auto 79%; background-position:center,37.5% bottom;
+      background-color:#f8faf6;
+    }
+    .minimal-home:not(.dm-full,.hide-scenery) .focus-layout { column-gap:12px; }
+  }
+  @media (max-width:365px) {
+    .minimal-home:not(.dm-full,.hide-scenery) .focus-layout {
+      grid-template-columns:minmax(0,1fr); grid-template-areas:'timer' 'plan' 'totals'; row-gap:18px;
+    }
+  }
+  @media (max-height:580px) {
+    body.minimal-home:not(.dm-full)[data-scenery]:not(.hide-scenery)::before { opacity:.28; }
+  }
+}
+@media (forced-colors:active) {
+  #sceneryPicker input:checked + span { outline:2px solid Highlight; }
+  #sceneryPicker input:focus-visible + span { outline:3px dashed CanvasText; }
+}
+

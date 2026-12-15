@@ -2096,7 +2096,22 @@ function normalizePriorities(raw,date){
   let id=cleanText(x.id,100);if(!/^[\w-]+$/.test(id)||ids.has(id))id=uid();ids.add(id);return {id,text:cleanText(x.text,300).trim(),done:x.done===true,...MetronPaceCore.goalPrefs(x.pace),...MetronPaceCore.goalOrigin(x.origin,date)};
  });
 }
-function normalizeWorkspaceUI(raw){return {...MetronCore.preferences(raw),name:typeof raw?.name==='string'?cleanText(raw.name,40).trim():ThesisCloud.user.name,hideScenery:raw?.hideScenery===true,captureDraft:cleanText(raw?.captureDraft,500),endSoundEnabled:raw?.endSoundEnabled!==false,endSoundVolume:Math.round(finiteNumber(raw?.endSoundVolume,0,100,70))};}
+function sceneryName(value){
+ return ['lake','dawn','forest','dusk','night','plain'].includes(value)?value:'lake';
+}
+function normalizeWorkspaceUI(raw){
+ // Preserve the landscape and quote opt-out from older workspaces.
+ const scenery=raw?.hideScenery===true?'plain':sceneryName(raw?.scenery);
+ return {...MetronCore.preferences(raw),name:typeof raw?.name==='string'?cleanText(raw.name,40).trim():ThesisCloud.user.name,
+  scenery,hideScenery:scenery==='plain',captureDraft:cleanText(raw?.captureDraft,500),
+  endSoundEnabled:raw?.endSoundEnabled!==false,endSoundVolume:Math.round(finiteNumber(raw?.endSoundVolume,0,100,70))};
+}
+function renderScenery(){
+ const choice=$('workspaceSettings').open?$('workspaceSettingsForm').elements.scenery.value:state.ui.scenery;
+ const scene=sceneryName(choice);
+ if(document.body.dataset.scenery!==scene)document.body.dataset.scenery=scene;
+ document.body.classList.toggle('hide-scenery',scene==='plain');
+}
 function updateSageMetrics(){
  if(!$('dashFocusValue'))return;
  const d=getDay(),focus=d.blocks.filter(b=>FOCUS_TYPES.has(b.type)),ms=focusTime(d,currentDate),run=routineRun();
@@ -2163,12 +2178,12 @@ function renderSageDashboard(){
  $('dashGreeting').textContent=salutation+(ui.name?', '+ui.name: '')+'.';
  $('headerDate').textContent=prettyDate(currentDate,{weekday:'short',day:'numeric',month:'short',year:'numeric'});
  $('headerWeek').textContent=currentDate===dateKey()?'Make room for what matters':'A plan, not a deadline';
- document.body.classList.toggle('hide-scenery',ui.hideScenery);
+ renderScenery();
  if(document.activeElement!==$('parkInput'))$('parkInput').value=ui.captureDraft||'';
  renderPriorities();renderExtraHabitChips();updateSageMetrics();renderSegmentWeek();
 }
 function openWorkspaceSettings(){
- $('displayNameInput').value=state.ui.name;$('hideSceneryInput').checked=state.ui.hideScenery;fillSoundSettings();$('workspaceSettings').showModal();
+ $('displayNameInput').value=state.ui.name;$('workspaceSettingsForm').elements.scenery.value=state.ui.scenery;fillSoundSettings();$('workspaceSettings').showModal();
 }
 function renderManageHabits(){
  $('manageHabitList').innerHTML='<span class="field-label">Your additional daily checks</span>'+state.routine.dashboardHabits.map(h=>`<div><span>${escapeHtml(h.text)}</span><button type="button" class="icon-btn" data-remove-quick-habit="${h.id}" title="Remove from the routine" aria-label="Remove ${escapeHtml(h.text)}">${icon('x')}</button></div>`).join('');
@@ -2207,7 +2222,24 @@ function bindSage(){
  for(const id of ['settingsShortcut','profileButton'])$(id).addEventListener('click',()=>{closeDesignMenu();openWorkspaceSettings();});
  document.querySelectorAll('[data-close-sage]').forEach(button=>button.addEventListener('click',()=>$(button.dataset.closeSage).close()));
  $('settingsBackup').addEventListener('click',()=>{$('workspaceSettings').close();$('dataDialog').showModal();});
- $('workspaceSettingsForm').addEventListener('submit',e=>{e.preventDefault();state.ui.name=$('displayNameInput').value.trim().slice(0,40);state.ui.hideScenery=$('hideSceneryInput').checked;state.ui.endSoundEnabled=$('endSoundEnabledInput').checked;state.ui.endSoundVolume=Math.round(finiteNumber(Number($('endSoundVolumeInput').value),0,100,70));state.ui.alarmSound=$('dmAlarmSound').value;state.ui.alarmRepeats=Number($('dmAlarmRepeats').value);window.Metron?.readSettings();if(state.ui.endSoundEnabled)initAudio();save();renderSageDashboard();$('workspaceSettings').close();toast('Workspace preferences saved.');});
+ $('sceneryPicker').addEventListener('change',renderScenery);
+ $('workspaceSettings').addEventListener('close',renderScenery);
+ $('workspaceSettingsForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  state.ui.name=$('displayNameInput').value.trim().slice(0,40);
+  state.ui.scenery=sceneryName(e.currentTarget.elements.scenery.value);
+  state.ui.hideScenery=state.ui.scenery==='plain';
+  state.ui.endSoundEnabled=$('endSoundEnabledInput').checked;
+  state.ui.endSoundVolume=Math.round(finiteNumber(Number($('endSoundVolumeInput').value),0,100,70));
+  state.ui.alarmSound=$('dmAlarmSound').value;
+  state.ui.alarmRepeats=Number($('dmAlarmRepeats').value);
+  window.Metron?.readSettings();
+  if(state.ui.endSoundEnabled)initAudio();
+  save();
+  renderSageDashboard();
+  $('workspaceSettings').close();
+  toast('Workspace preferences saved.');
+ });
  $('addQuickHabit').addEventListener('click',openQuickHabit);
  $('editHabitSystem').addEventListener('click',()=>{setView('system');window.scrollTo({top:0,behavior:'smooth'});});
  $('quickHabitChoice').addEventListener('change',e=>{const custom=e.target.value==='other';$('quickHabitCustom').hidden=!custom;$('quickHabitText').required=custom;if(custom)$('quickHabitText').focus();});

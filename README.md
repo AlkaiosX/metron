@@ -10,6 +10,12 @@ Open **Data & backup → Encrypt & export** to protect a copy of your workspace.
 
 When you add a goal in Focus or Plan, Auto suggests a work type using a local English and Greek dictionary. You can set or change the label yourself. [How automatic matching works](docs/GOAL-LABELS.md)
 
+## Backgrounds
+
+Open **Settings → Background** to preview Lake, Dawn, Forest, Dusk or Night. Select **Save settings** to keep your choice. **Cancel** restores the previous background. The landscapes are static and included in the offline HTML. The Focus view shows the full scene and the other views use a lighter version behind your work.
+
+**Plain** hides the scenery and decorative quotes. Workspaces that already hid them stay on Plain. New workspaces start with Lake.
+
 ## Work profiles
 
 Open **Profiles** or use the shortcut in **Focus** or **Plan** to choose Balanced, Max-out or Habit. Plan can suggest blocks in your work window and preview up to 12 weeks of repeated or shifted schedules. Progress shows the recorded work mix, goal consistency and an optional weekly experiment. [How profiles, goal labels and progress work](docs/PROFILES.md)
