@@ -400,6 +400,10 @@
     $g('goalPlanCount').textContent = choices.length ? `${finished} of ${choices.length} completed` : '0 goals';
     const total = [...choices, ...removed].reduce((sum, goal) => sum + goal.trackedMs, 0);
     $g('goalPlanTime').textContent = `${timeLabel(total)} on goals`;
+    const overflow = state.days[selectedDate]?.goalOverflow || 0;
+    $g('goalOverflow').hidden = !overflow;
+    $g('goalOverflow').textContent = overflow
+      ? `This plan reached 50 goals. ${overflow} open ${overflow === 1 ? 'goal stayed' : 'goals stayed'} in earlier plans.` : '';
     $g('goalPlanEmpty').hidden = choices.length > 0;
     $g('goalAddButton').disabled = choices.length >= 50;
     $g('priorityInput').placeholder = choices.length >= 50 ? '50 goals on this day' : 'e.g. Finish the introduction draft';
@@ -626,6 +630,12 @@
     if (document.hidden) cancelReorder();
     else changed();
   });
-  window.MetronGoals = { render, renderDirection, changed, hasDraft, selectDate, get selectedDate() { return selectedDate; } };
+  function newDay(previous, today) {
+    // Let an active timer finish on its original day. Follow the calendar in
+    // Plan only when the user has not picked a different day or begun editing.
+    if (selectedDate === previous && !draftFor(previous).editId && !hasDraft()) selectDate(today);
+    else changed();
+  }
+  window.MetronGoals = { render, renderDirection, changed, hasDraft, selectDate, newDay, timeLabel, get selectedDate() { return selectedDate; } };
   render(true);
 })();

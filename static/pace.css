@@ -66,6 +66,22 @@
 .pace-day.is-minimum{background:#fae3ba;color:#71480b}.pace-day.is-worked{background:#d5e9d9;color:#204737}
 .pace-day.is-missed{background:#f8e6e3;color:#994638}.pace-day.is-planned{background:white;border:1px dashed #97ac9e}
 .pace-matrix .pace-day.is-done{background:#436f67}
+.pace-matrix.pace-goal-history{display:block;max-height:clamp(280px,58vh,448px);scroll-padding-top:104px}
+.pace-goal-header,.pace-goal-card{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));align-items:center;gap:8px 18px}
+.pace-goal-header{position:sticky;top:0;z-index:1;background:white;color:var(--pace-muted);font-size:13px;padding:4px 0 8px}
+.pace-goal-header label{display:flex;align-items:center;flex-wrap:wrap;gap:6px;color:inherit;font:inherit}
+#paceGoalDate{width:auto;max-width:100%;margin:0;background:white;min-height:36px;border:1px solid #becfc1;border-radius:8px;padding:6px 8px;font-size:13px;color:var(--pace-ink);cursor:pointer}
+#paceGoalDate:focus-visible{outline:2px solid var(--pace-deep);outline-offset:-2px}
+.pace-goal-card{border-top:1px solid var(--pace-border);padding:11px 0}
+.pace-goal-card h4{margin:0 0 4px;line-height:1.35;font-size:14px;font-weight:600;overflow-wrap:anywhere}
+.pace-goal-card dl,.pace-goal-card dl>div{display:flex;align-items:baseline;gap:5px;margin:0;font-size:13px}
+.pace-goal-card dl{gap:4px 16px;flex-wrap:wrap}
+.pace-goal-card dt{color:var(--pace-muted);font-size:12px}
+.pace-goal-card dd{margin:0;color:var(--pace-ink);font-weight:600}
+.pace-goal-week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.pace-goal-week span{font-size:12px;padding:4px 0;text-align:center}
+.pace-goal-week .is-selected{background:var(--pace-soft);border-radius:6px;color:var(--pace-deep);font-weight:700}
+.pace-goal-week .pace-day{height:38px;min-width:0}
 .pace-trial .pace-line{margin:11px 0}.pace-trial strong{overflow-wrap:anywhere}
 .pace-review .text-btn{margin-right:16px}
 .pace-compare{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-size:13px;margin:14px 0}
@@ -104,6 +120,9 @@
  .goal-checklist .pace-badge{grid-column:2;grid-row:2;justify-self:start;flex-wrap:wrap;padding:6px;gap:4px;font-size:11px}
  .pace-matrix{grid-template-columns:minmax(76px,1fr) repeat(7,minmax(23px,0.44fr));gap:4px;scrollbar-gutter:auto}
  .pace-matrix>b{font-size:12px}.pace-matrix>div{font-size:11px}
+ #paceGoalDate{font-size:16px;min-height:42px}
+ .pace-goal-week .pace-day{height:42px}
+ .pace-goal-week span{font-size:11px}
  .pace-tools{gap:6px 12px}.pace-modes button{font-size:13px}
  #pacePlan .pace-tools button{font-size:12px}
  .pace-surface .pace-line h2{font-size:20px}

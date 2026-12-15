@@ -18,6 +18,10 @@ Open **Profiles** or use the shortcut in **Focus** or **Plan** to choose Balance
 
 **Plan** is your checklist for today or tomorrow. Write your own goals, edit them, and tick them off when finished. Planning tomorrow does not pause today's timer. Existing priorities are kept and now appear in this checklist. Work blocks and quick plans remain under **Focus schedule**.
 
+When a new local day begins, unfinished goals carry over once. If Metron was closed, this happens when you reopen it. Goals already planned for the new day keep their settings and position. Each new copy keeps the work type, minimum and target, and starts with zero minutes. Ticking a goal off ends the automatic carry. Reaching a time target alone keeps it open.
+
+Open **Progress → Goal consistency** to compare each goal's time on a chosen day with **All time** across weeks. Use **Time for** to change the day. Select a mark in the weekly grid to open that day's Plan. Only work confirmed at check-in counts.
+
 Before a focus block, pick one main goal under **Today’s direction**. Tap one of the first three goals, open the full list, or choose **Something else** to write a new goal. This also adds it to the day's checklist. Tap your selection to change or clear it. During a break you can choose a goal for the next focus block.
 
 Focus also suggests goals from the two calendar days before the block, with unfinished goals first. Select a dated suggestion to add it to that day’s Plan and set the block’s direction in one tap. The work type, minimum and target carry over. The new goal starts unchecked with zero time. A title already in the day’s Plan takes precedence. Viewing a suggestion makes no changes.

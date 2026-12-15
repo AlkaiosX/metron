@@ -319,3 +319,71 @@ test('a day-level obstacle gives a scoped suggestion only after confirmed work, 
  f.click('#minimalGoal');f.click(dialogDirection('methods'));
  await until(()=>!f.q('#paceResume .pace-nudge'),'avoid attributing the obstacle to other goals');
 });
+
+const cardTimes = card => [...card.querySelectorAll('dt,dd')].map(n=>n.textContent);
+test('Progress shows daily and all-time confirmed shares for renamed goals, even across weeks and reload',async t=>{
+ const f=await fixture(t);
+ seed(f,{goals:[{...GOALS[0],origin:'2026-12-05:original'},GOALS[1]]});
+ f.eval(`for (const [date,id,ms] of [['2026-12-05','original',3600000],['2026-12-08','later',35000]]) {
+   const day=getDay(date), text='First draft';
+   day.priorities=[{id,text,done:false,...(id==='later'?{origin:'2026-12-05:original'}:{})}];
+   day.goalSessions=[{token:id,blockId:'old',completedAt:dateObj(date).getTime(),totalMs:ms,goals:[{id,text,ms}]}];
+ } save()`);
+ f.click(quickDirection('figure'));await finish(f);f.click(goalSelector('methods'));await answer(f);
+ const g=await restore(t,f);
+ g.click('#weeklyTab');refresh(g);
+ const first=()=>g.q('#paceProgress .pace-goal-card');
+ assert.equal(first().querySelector('h4').textContent,GOALS[0].text);
+ assert.deepEqual(cardTimes(first()),['Today','12m 30s','All time','1h 13m 5s']);
+ assert.deepEqual(cardTimes(g.document.querySelectorAll('.pace-goal-card')[1]),['Today','12m 30s','All time','12m 30s']);
+ const picker=g.q('#paceGoalDate');
+ picker.focus();
+ change(g,'#paceGoalDate','2026-12-08');
+ assert.equal(g.document.activeElement,picker);
+ assert.deepEqual(cardTimes(first()),['8 Dec','35s','All time','1h 13m 5s']);
+ g.click('[data-pace="trial"]');refresh(g);
+ assert.equal(g.q('#paceGoalDate').value,'2026-12-08','repainting the same week keeps the chosen date');
+ assert.deepEqual(cardTimes(first()),['8 Dec','35s','All time','1h 13m 5s']);
+ change(g,'#paceGoalDate',TOMORROW);
+ assert.deepEqual(cardTimes(first()),['10 Dec','0m','All time','1h 13m 5s']);
+ g.click('#prevWeek');refresh(g);
+ change(g,'#paceGoalDate','2026-12-05');
+ assert.deepEqual(cardTimes(first()),['5 Dec','1h','All time','1h 13m 5s']);
+ g.click('#nextWeek');refresh(g);
+ assert.equal(g.q('#paceGoalDate').value,DAY);
+ g.click('#paceProgress [data-pace-date="2026-12-08"]');
+ assert.equal(g.w.MetronGoals.selectedDate,'2026-12-08');
+});
+
+test('Progress keeps removed goals with time, displays literal titles and handles subsecond shares',async t=>{
+ const f=await fixture(t);seed(f,{goals:[]});
+ f.eval(`const title='Private <em>draft</em> "notes"';
+   getDay().goalSessions=[{token:'kept',blockId:'old',completedAt:Date.now(),totalMs:500,goals:[{id:'gone',text:title,ms:500}]}];
+   save()`);
+ f.click('#weeklyTab');refresh(f);
+ const card=f.q('#paceProgress .pace-goal-card');
+ assert.equal(card.querySelector('h4').textContent,'Private <em>draft</em> "notes"');
+ assert.equal(card.querySelector('em'),null);
+ assert.deepEqual(cardTimes(card),['Today','<1s','All time','<1s']);
+ assert.match(card.querySelector('[data-pace-date="2026-12-09"]').getAttribute('aria-label'),/<1s/);
+ assert.doesNotMatch(JSON.stringify(f.summary()),/Private|draft|notes/);
+});
+
+test('Progress date and page controls leave the active countdown, plan selection and saved record untouched',async t=>{
+ const f=await fixture(t);seed(f);
+ f.eval(`getDay('2026-12-08').priorities=Array.from({length:50},(_,i)=>({id:'goal'+i,text:'Day goal '+i,done:false}));save()`);
+ f.click('#minimalToggle');f.advance(MINUTE);
+ f.click('#weeklyTab');refresh(f);
+ const selection=f.w.MetronGoals.selectedDate, timer=f.state().timer, record=f.w.localStorage.getItem('metron.local.record');
+ change(f,'#paceGoalDate','2026-12-08');
+ assert.equal(f.document.querySelectorAll('.pace-goal-card').length,50);
+ f.click('[data-pace="goals-next"]');
+ assert.equal(f.document.querySelectorAll('.pace-goal-card').length,3);
+ assert.equal(f.q('#paceGoalDate').value,'2026-12-08');
+ assert.deepEqual(cardTimes(f.q('.pace-goal-card')),['8 Dec','0m','All time','0m']);
+ f.click('[data-pace="goals-prev"]');
+ assert.equal(f.document.querySelectorAll('.pace-goal-card').length,50);
+ assert.equal(f.w.MetronGoals.selectedDate,selection);
+ assert.deepEqual(f.state().timer,timer);
+ assert.equal(f.w.localStorage.getItem('metron.local.record'),record);
+});

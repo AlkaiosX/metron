@@ -42,3 +42,67 @@ test('only scheduled days can be missed, rest days and completion are independen
  assert.deepEqual(row.cells.map(c=>c?.status),['minimum','target','missed','rest','worked','planned',undefined]);
  assert.ok(row.cells[4].done);assert.equal(row.cells[1].done,false);
 });
+test('carry uses calendar dates over a year boundary, respects skipped plans and never fills in the gap',()=>{
+ const days={
+  '2026-12-30':{goalCarry:true,priorities:[{id:'one',text:'Proof'},{id:'two',text:'Emails'}]},
+  '2026-12-31':{priorities:[{id:'other',text:'emails',done:true},{id:'x',text:'Review'}]},
+  '2027-01-02':{priorities:[{id:'new',text:'New task'}]}
+ };
+ let id=0;
+ const original=structuredClone(days);
+ const day=P.carryGoals(days,'2027-01-01',()=>String(++id));
+ assert.deepEqual(day.priorities.map(g=>g.text),['Proof','Review']);
+ assert.deepEqual(day.priorities.map(g=>g.origin),['2026-12-30:one','2026-12-31:x']);
+ assert.deepEqual(days,original);
+ days['2027-01-01']=day;
+ assert.equal(P.carryGoals(days,'2027-01-01',()=>String(++id)),null);
+ assert.equal(id,2);
+});
+test('carry validates links and does not import untrusted goal settings, notes or time',()=>{
+ const date='2026-12-15';
+ for(const raw of [null,12,'2026-02-29:id','2026-12-15:id','2026-12-16:id','2026-12-14:<b>',{},'2026-12-14:'+'x'.repeat(101)]){
+  assert.deepEqual(P.goalOrigin(raw,date),{});
+ }
+ assert.deepEqual(P.goalOrigin('2026-12-14:ok-1',date),{origin:'2026-12-14:ok-1'});
+ const source={id:'a',text:'__proto__',trackedMs:12,note:'private',pace:{target:10,min:10000,label:'bad'}};
+ const update=P.carryGoals({'2026-12-14':{priorities:[source]}},date,()=>'new');
+ assert.deepEqual(update.priorities,[{id:'new',origin:'2026-12-14:a',text:'__proto__',done:false,pace:{min:0,target:10,label:'auto'}}]);
+});
+test('legacy unique titles join across weeks, while archived confirmed shares survive and are counted once',()=>{
+ const days={};
+ function add(date,id,text,ms,origin){
+  const g={id,text,origin};
+  days[date]={priorities:[g],goalSessions:[{goals:[{...g,ms}]}]};
+ }
+ add('2026-08-03','a','Έρευνα  και μελέτη',1250);
+ add('2026-08-12','b',' έρευνα και μελέτη'.normalize('NFD'),1500);
+ add('2026-10-12','c','Thesis',1750,'2026-08-12:b');
+ add('2026-11-02','d','Methods',2500,'2026-08-12:b');
+ days['2026-11-02'].priorities=[];
+ const before=structuredClone(days);
+ for(const [key,ms] of [['2026-08-03',1250],['2026-10-12',1750],['2026-11-02',2500]]){
+  const rows=P.consistency(days,[key],'2026-12-15');
+  assert.equal(rows.length,1);assert.equal(rows[0].cells[0].ms,ms);
+  assert.equal(rows[0].totalMs,7000);
+ }
+ assert.deepEqual(days,before);
+});
+test('a renamed carry keeps its own time when another goal reuses the old title in either order',()=>{
+ const keys=['2026-12-14','2026-12-15'];
+ const original={id:'x',text:'Write chapter'};
+ const carried={id:'y',text:'Write chapter 2',origin:'2026-12-14:x'};
+ const fresh={id:'z',text:'Write chapter'};
+ for(const priorities of [[fresh,carried],[carried,fresh]]){
+  const days={
+   [keys[0]]:{priorities:[original],goalSessions:[{goals:[{...original,ms:1500000}]}]},
+   [keys[1]]:{priorities,goalSessions:[{goals:[{...carried,ms:1200000}]}]}
+  };
+  const rows=P.consistency(days,keys,keys[1]);
+  assert.equal(rows.length,2);
+  assert.equal(rows.find(r=>r.cells[1].id==='y').totalMs,2700000);
+  assert.equal(rows.find(r=>r.cells[1].id==='z').totalMs,0);
+  days[keys[0]].goalSessions[0].step={id:'x',text:'Check Figure 4'};
+  assert.equal(P.nextStep(days,keys[1],carried),'Check Figure 4');
+  assert.equal(P.nextStep(days,keys[1],fresh),'');
+ }
+});

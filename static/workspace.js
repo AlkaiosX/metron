@@ -135,9 +135,9 @@ function archivedLabel(goal){
 }
 function goalShares(goals,totalMs){
  const share=goals.length?totalMs/goals.length:0;let allocated=0;
- return goals.map((goal,index)=>{const ms=index===goals.length-1?Math.max(0,totalMs-allocated):share;allocated+=ms;return {id:goal.id,text:goal.text,ms,...archivedLabel(goal)};});
+ return goals.map((goal,index)=>{const ms=index===goals.length-1?Math.max(0,totalMs-allocated):share;allocated+=ms;return {id:goal.id,text:goal.text,ms,...archivedLabel(goal),...(goal.origin?{origin:goal.origin}:{})};});
 }
-function normalizeGoalSessions(raw,now=Date.now()){
+function normalizeGoalSessions(raw,now=Date.now(),date){
  if(!Array.isArray(raw))return [];
  if(raw.length>MAX_GOAL_SESSIONS)throw Error('Too many saved goal sessions in this day.');
  const seen=new Set(),out=[];
@@ -147,7 +147,7 @@ function normalizeGoalSessions(raw,now=Date.now()){
   for(const goal of row.goals){
    const text=cleanText(goal?.text,300).trim();
    if(!goalId(goal?.id)||!text){valid=false;break;}
-   if(ids.has(goal.id))continue;ids.add(goal.id);goals.push({id:goal.id,text,...archivedLabel(goal)});
+   if(ids.has(goal.id))continue;ids.add(goal.id);goals.push({id:goal.id,text,...archivedLabel(goal),...MetronPaceCore.goalOrigin(goal.origin,date)});
   }
   if(!valid)continue;
   const session={token:row.token,blockId:row.blockId,completedAt:row.completedAt,totalMs:row.totalMs,goals:goalShares(goals,row.totalMs)};
@@ -283,7 +283,7 @@ function saveGoal(date,change,directionBlock=null){
  if(!editing&&goals.length>=50)return fail('This day already has 50 goals. Remove one before adding another.');
  if(!editing&&change.label!==undefined&&!['auto','deep','shallow','unknown'].includes(change.label))return fail('Choose a valid work type.');
  const prefs=MetronPaceCore.goalPrefs(editing?old.pace:change);
- const goal={...prefs,id:old?.id||uid(),text,done:Object.hasOwn(change,'done')?change.done:old?.done||false};
+ const goal={...prefs,id:old?.id||uid(),text,done:Object.hasOwn(change,'done')?change.done:old?.done||false,...MetronPaceCore.goalOrigin(old?.origin,date)};
  if(old&&old.text===goal.text&&old.done===goal.done)return {ok:true,message:'Goal is already saved.',id:goal.id};
  return commitGoalList(date,editing?goals.map(item=>item.id===goal.id?goal:item):[...goals,goal],editing?'Goal updated.':'Goal added.',goal.id,directionBlock);
 }
@@ -370,7 +370,10 @@ function normalizeState(raw){
     const archived=normalizeBlock(rawBlock);archived.replannedAt=Number.isSafeInteger(rawBlock.replannedAt)&&rawBlock.replannedAt>0?Math.min(rawBlock.replannedAt,Date.now()):Date.now();archived.originalActivity=MetronCore.activity(rawBlock.originalActivity);replannedBlocks.push(archived);
    }
   }
-  out.days[key]={care:{anchorMs:finiteNumber(d.care?.anchorMs,-1e9,1e12,0),breakId:cleanText(d.care?.breakId,100)||null},priorities:normalizePriorities(d.priorities),goalSessions:normalizeGoalSessions(d.goalSessions),workLog:MetronBreakTimeCore.normalizeWorkLog(d.workLog,key),quickChecks:normalizeQuickChecks(d.quickChecks),timelineStart:validTime(d.timelineStart)?d.timelineStart:(out.routine.time||'09:00'),deliverable:cleanText(d.deliverable,600),section:cleanText(d.section,180),doneMeans:cleanText(d.doneMeans,300),deliverableDone:d.deliverableDone===true&&!!cleanText(d.deliverable,600).trim(),progress:cleanText(d.progress,4000),blocker:cleanText(d.blocker,4000),nextAction:cleanText(d.nextAction,2000),habit:normalizeHabit(d.habit,out.routine.entryMinutes,key),timeGoalMinutes:normalizeTimeGoal(d.timeGoalMinutes),manualSessions:normalizeManualSessions(d.manualSessions,key),breakLog:MetronBreakTimeCore.normalizeLog(d.breakLog,key),replannedBlocks,blocks,selectedId:blocks.some(b=>b.id===d.selectedId)?d.selectedId:(blocks.find(b=>!b.done)||blocks[0])?.id||null};
+  out.days[key]={care:{anchorMs:finiteNumber(d.care?.anchorMs,-1e9,1e12,0),breakId:cleanText(d.care?.breakId,100)||null},priorities:normalizePriorities(d.priorities,key),goalSessions:normalizeGoalSessions(d.goalSessions,Date.now(),key),
+  ...(d.goalCarry===true?{goalCarry:true}:{}),
+  ...(Number.isInteger(d.goalOverflow)&&d.goalOverflow>0&&d.goalOverflow<=100000?{goalOverflow:d.goalOverflow}:{}),
+  workLog:MetronBreakTimeCore.normalizeWorkLog(d.workLog,key),quickChecks:normalizeQuickChecks(d.quickChecks),timelineStart:validTime(d.timelineStart)?d.timelineStart:(out.routine.time||'09:00'),deliverable:cleanText(d.deliverable,600),section:cleanText(d.section,180),doneMeans:cleanText(d.doneMeans,300),deliverableDone:d.deliverableDone===true&&!!cleanText(d.deliverable,600).trim(),progress:cleanText(d.progress,4000),blocker:cleanText(d.blocker,4000),nextAction:cleanText(d.nextAction,2000),habit:normalizeHabit(d.habit,out.routine.entryMinutes,key),timeGoalMinutes:normalizeTimeGoal(d.timeGoalMinutes),manualSessions:normalizeManualSessions(d.manualSessions,key),breakLog:MetronBreakTimeCore.normalizeLog(d.breakLog,key),replannedBlocks,blocks,selectedId:blocks.some(b=>b.id===d.selectedId)?d.selectedId:(blocks.find(b=>!b.done)||blocks[0])?.id||null};
  freezeWorkedSchedule(out.days[key],key,out);
  }
  if(raw.weeks&&typeof raw.weeks==='object'&&!Array.isArray(raw.weeks))for(const [key,w]of Object.entries(raw.weeks)){if(validDate(key)&&w&&typeof w==='object')out.weeks[key]={goal:cleanText(w.goal,500),reflection:cleanText(w.reflection,5000),change:cleanText(w.change,5000),next:cleanText(w.next,2000)};}
@@ -403,6 +406,28 @@ let expandedBlockId=null,segmentAnchor=monday(currentDate),segmentAnchorDate=cur
 // look like a workspace edit while an import or a reorder is awaiting confirmation.
 function freshDay(target=state,blocks=target.template.map(freshBlock)){return {care:{anchorMs:0,breakId:null},priorities:[],goalSessions:[],workLog:[],quickChecks:[],timelineStart:target.routine.time||'09:00',deliverable:'',section:'',doneMeans:'',deliverableDone:false,progress:'',blocker:'',nextAction:'',habit:freshHabit(target.routine.entryMinutes),timeGoalMinutes:target.routine.timeGoalMinutes,manualSessions:[],breakLog:[],replannedBlocks:[],blocks,selectedId:blocks[0]?.id||null};}
 function getDay(key=currentDate){if(!state.days[key])state.days[key]=freshDay();return state.days[key];}
+// Only the wall clock can advance a checklist. Previewing a date, drawing the
+// calendar, or normalising a backup must never start a new day.
+function prepareGoalDay(date){
+ const current=state.days[date];
+ if(current?.goalCarry||(!current&&Object.keys(state.days).length>=2000))return false;
+ const update=MetronPaceCore.carryGoals(state.days,date,uid);
+ if(!update)return false;
+ state.days[date]={...(current||freshDay()),...update};
+ return true;
+}
+function saveGoalDay(date,initial=false){
+ const owner=state, before=owner.days[date];
+ const staged=!saveBlocked&&!ThesisCloud.locked&&!ThesisCloud.pending&&prepareGoalDay(date);
+ if(!staged){if(initial)save();return;}
+ try{save();}catch(_){storageOK=false;}
+ if(state!==owner)return;
+ if(!storageOK||ThesisCloud.pending||ThesisCloud.locked||saveBlocked){
+  if(before)owner.days[date]=before;else delete owner.days[date];
+  try{ThesisCloud.queue(owner);}catch(_){}
+  toast('Could not save the new checklist. Review local saving and reopen Metron.');
+ }
+}
 function getWeek(key=weekStart){return state.weeks[key]||(state.weeks[key]={goal:'',reflection:'',change:'',next:''});}
 function getSelected(){const day=getDay();return day.blocks.find(b=>b.id===day.selectedId)||null;}
 function updateSaveStatus(){ThesisCloud.status();}
@@ -1447,7 +1472,7 @@ async function importWorkspace(event){
   // observations deleted earlier. Old queued batches remain retired. Reloads
   // and cross-tab application continue to preserve their saved epoch.
   imported.activity.epoch=uid();
-  window.MetronWeekPlan?.lock?.();window.MetronPace?.lock?.();state=imported;saveBlocked=false;recoveryRaw='';systemDirty=false;editId=null;expandedBlockId=null;currentDate=dateKey();calendarMonth=currentDate.slice(0,7)+'-01';weekStart=monday(currentDate);getDay();
+  window.MetronWeekPlan?.lock?.();window.MetronPace?.lock?.();state=imported;saveBlocked=false;recoveryRaw='';systemDirty=false;editId=null;expandedBlockId=null;currentDate=dateKey();calendarMonth=currentDate.slice(0,7)+'-01';weekStart=monday(currentDate);getDay();prepareGoalDay(currentDate);
   try{save();}catch(_){storageOK=false;}
   if(state!==imported||!storageOK||breakSaveBlocked()){
    if(state===imported){
@@ -1466,7 +1491,14 @@ function tick(){
  window.MetronFriends?.clockChanged(dateKey());
  window.Metron?.tick();
  if(ThesisCloud.locked)return;
- if(dateKey()!==observedWallDate){lastWallDate=observedWallDate;observedWallDate=dateKey();renderWorkspaceNotice();$('todayButton').disabled=currentDate===dateKey();}
+ if(dateKey()!==observedWallDate){
+  lastWallDate=observedWallDate;observedWallDate=dateKey();
+  if(observedWallDate>lastWallDate){
+   saveGoalDay(observedWallDate);
+   window.MetronGoals?.newDay(lastWallDate,observedWallDate);
+  }
+  renderWorkspaceNotice();$('todayButton').disabled=currentDate===dateKey();
+ }
  if($('blockDialog').open)updateStartChooser('block');if($('libraryDialog').open)updateStartChooser('sequence');
  const endingEntry=sessionAlarmInfo(state.entryTimer,'entry'),endingBlock=sessionAlarmInfo(state.timer);
  const entryFinished=settleEntry();if(entryFinished){finishSessionSound(endingEntry);save();renderEntry();renderHabits();renderTimer();signalSessionEnd(endingEntry);toast('Entry timer ended. Confirm the action only if you did it.');}
@@ -1986,10 +2018,10 @@ function normalizeQuickHabits(raw){
  });
 }
 function normalizeQuickChecks(raw){return Array.isArray(raw)?[...new Set(raw.filter(x=>typeof x==='string'&&/^[\w-]{1,100}$/.test(x)))].slice(0,30):[];}
-function normalizePriorities(raw){
+function normalizePriorities(raw,date){
  if(!Array.isArray(raw))return [];const ids=new Set();
  return raw.slice(0,50).filter(x=>x&&typeof x.text==='string'&&x.text.trim()).map(x=>{
-  let id=cleanText(x.id,100);if(!/^[\w-]+$/.test(id)||ids.has(id))id=uid();ids.add(id);return {id,text:cleanText(x.text,300).trim(),done:x.done===true,...MetronPaceCore.goalPrefs(x.pace)};
+  let id=cleanText(x.id,100);if(!/^[\w-]+$/.test(id)||ids.has(id))id=uid();ids.add(id);return {id,text:cleanText(x.text,300).trim(),done:x.done===true,...MetronPaceCore.goalPrefs(x.pace),...MetronPaceCore.goalOrigin(x.origin,date)};
  });
 }
 function normalizeWorkspaceUI(raw){return {...MetronCore.preferences(raw),name:typeof raw?.name==='string'?cleanText(raw.name,40).trim():ThesisCloud.user.name,hideScenery:raw?.hideScenery===true,captureDraft:cleanText(raw?.captureDraft,500),endSoundEnabled:raw?.endSoundEnabled!==false,endSoundVolume:Math.round(finiteNumber(raw?.endSoundVolume,0,100,70))};}
@@ -2476,7 +2508,7 @@ for(const id of ['blockDialog','dataDialog'])$(id).addEventListener('click',e=>{
 document.addEventListener('keydown',e=>{if(document.querySelector('dialog[open]'))return;if(e.key==='Escape'&&document.body.classList.contains('focus-mode')){e.preventDefault();toggleFocus();return;}if(e.code==='Space'&&document.body.classList.contains('focus-mode')&&!e.target.closest('input,textarea,select,[contenteditable="true"]')){e.preventDefault();if(!e.repeat)toggleTimer();}});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick();});
 
-bindHabits();bindUpgrades();bindDesignFive();bindSage();bindRefinements();getDay();bindMinimalHome();bindSessionSound();const recovered=settleTimer();settleEntry();save();renderDaily();setInterval(tick,1000);if(loadWarning)setTimeout(()=>toast(loadWarning),300);else if(recovered)setTimeout(()=>toast(`Completed while away: ${recovered.title}`),300);else if(activeAlarmInfo()&&state.ui.endSoundEnabled)setTimeout(()=>toast('Timer restored. Click once in the page to enable its end chime.'),300);
+bindHabits();bindUpgrades();bindDesignFive();bindSage();bindRefinements();getDay();bindMinimalHome();bindSessionSound();const recovered=settleTimer();settleEntry();saveGoalDay(currentDate,true);renderDaily();setInterval(tick,1000);if(loadWarning)setTimeout(()=>toast(loadWarning),300);else if(recovered)setTimeout(()=>toast(`Completed while away: ${recovered.title}`),300);else if(activeAlarmInfo()&&state.ui.endSoundEnabled)setTimeout(()=>toast('Timer restored. Click once in the page to enable its end chime.'),300);
 
 // Cross-device replacements use the existing normalizer and renderers. Drafts
 // remain local until explicitly saved; a remote read never closes an active editor.

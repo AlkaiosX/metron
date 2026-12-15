@@ -634,6 +634,22 @@ body.minimal-home{--sidebar:90px;--bg:#f9faf8;background:#f9faf8;color:#253c31}
 .pace-day.is-minimum{background:#fae3ba;color:#71480b}.pace-day.is-worked{background:#d5e9d9;color:#204737}
 .pace-day.is-missed{background:#f8e6e3;color:#994638}.pace-day.is-planned{background:white;border:1px dashed #97ac9e}
 .pace-matrix .pace-day.is-done{background:#436f67}
+.pace-matrix.pace-goal-history{display:block;max-height:clamp(280px,58vh,448px);scroll-padding-top:104px}
+.pace-goal-header,.pace-goal-card{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));align-items:center;gap:8px 18px}
+.pace-goal-header{position:sticky;top:0;z-index:1;background:white;color:var(--pace-muted);font-size:13px;padding:4px 0 8px}
+.pace-goal-header label{display:flex;align-items:center;flex-wrap:wrap;gap:6px;color:inherit;font:inherit}
+#paceGoalDate{width:auto;max-width:100%;margin:0;background:white;min-height:36px;border:1px solid #becfc1;border-radius:8px;padding:6px 8px;font-size:13px;color:var(--pace-ink);cursor:pointer}
+#paceGoalDate:focus-visible{outline:2px solid var(--pace-deep);outline-offset:-2px}
+.pace-goal-card{border-top:1px solid var(--pace-border);padding:11px 0}
+.pace-goal-card h4{margin:0 0 4px;line-height:1.35;font-size:14px;font-weight:600;overflow-wrap:anywhere}
+.pace-goal-card dl,.pace-goal-card dl>div{display:flex;align-items:baseline;gap:5px;margin:0;font-size:13px}
+.pace-goal-card dl{gap:4px 16px;flex-wrap:wrap}
+.pace-goal-card dt{color:var(--pace-muted);font-size:12px}
+.pace-goal-card dd{margin:0;color:var(--pace-ink);font-weight:600}
+.pace-goal-week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.pace-goal-week span{font-size:12px;padding:4px 0;text-align:center}
+.pace-goal-week .is-selected{background:var(--pace-soft);border-radius:6px;color:var(--pace-deep);font-weight:700}
+.pace-goal-week .pace-day{height:38px;min-width:0}
 .pace-trial .pace-line{margin:11px 0}.pace-trial strong{overflow-wrap:anywhere}
 .pace-review .text-btn{margin-right:16px}
 .pace-compare{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-size:13px;margin:14px 0}
@@ -672,6 +688,9 @@ body.minimal-home{--sidebar:90px;--bg:#f9faf8;background:#f9faf8;color:#253c31}
  .goal-checklist .pace-badge{grid-column:2;grid-row:2;justify-self:start;flex-wrap:wrap;padding:6px;gap:4px;font-size:11px}
  .pace-matrix{grid-template-columns:minmax(76px,1fr) repeat(7,minmax(23px,0.44fr));gap:4px;scrollbar-gutter:auto}
  .pace-matrix>b{font-size:12px}.pace-matrix>div{font-size:11px}
+ #paceGoalDate{font-size:16px;min-height:42px}
+ .pace-goal-week .pace-day{height:42px}
+ .pace-goal-week span{font-size:11px}
  .pace-tools{gap:6px 12px}.pace-modes button{font-size:13px}
  #pacePlan .pace-tools button{font-size:12px}
  .pace-surface .pace-line h2{font-size:20px}
@@ -824,7 +843,8 @@ body.minimal-home{--sidebar:90px;--bg:#f9faf8;background:#f9faf8;color:#253c31}
   <ul class="priority-list goal-checklist" id="priorityList" aria-label="Daily goals"></ul>
   <p id="goalReorderStatus" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></p>
   <div class="goal-empty" id="goalPlanEmpty"><span data-icon="check-badge"></span><h3>Give the day a direction.</h3><p>Start with one small, specific goal. You can add more as you go.</p></div>
-  <p class="goal-plan-hint">Choose one main goal above the timer. At the end, confirm what you worked on. Recorded time is shared equally between the goals you confirm.</p>
+  <p id="goalOverflow" class="goal-plan-error" role="status" hidden></p>
+  <p class="goal-plan-hint">Unchecked goals move to the next day. Tick a goal to finish it. See daily and total time in Progress.</p>
   <details class="goal-logged-history" id="goalRemovedHistory" hidden><summary>Previously logged goals</summary><p>These goals were removed from the checklist. Their recorded time is kept.</p><ul id="goalRemovedList"></ul></details>
 </section><div class="tool-view-intro"><div><h1>Make a little room for progress.</h1><p>Choose your goals for today or tomorrow.</p></div></div>
 <div class="sr-only" id="dateHeading"></div>
@@ -1720,8 +1740,58 @@ body.minimal-home{--sidebar:90px;--bg:#f9faf8;background:#f9faf8;color:#253c31}
     if (!target && !min && label === 'auto') return {};
     return {pace:{min:target && min > target ? 0 : min, target, label}};
   }
-  // An ID identifies a particular day's goal. Only identical titles connect different
-  // dates. Never move a time allocation or completion flag between IDs.
+  // A daily ID owns that day's allocations. A carried goal retains the first
+  // date and ID for reporting, even if its title changes in a later Plan.
+  function goalOrigin(raw, date) {
+    if (typeof raw !== 'string' || !/^\d{4}-\d{2}-\d{2}:[-\w]{1,100}$/.test(raw)) return {};
+    const first = raw.slice(0,10);
+    return first < date && validDay(first) ? {origin:raw} : {};
+  }
+  const identity = (date, goal) => goal.origin || date + ':' + goal.id;
+
+  // Run once on entry to a real day. A future plan is only a destination
+  // when its date arrives. Never manufacture missed days during an absence.
+  function carryGoals(days, date, newId) {
+    const today = days[date];
+    if (today?.goalCarry || !validDay(date)) return null;
+    const earlier = Object.keys(days).filter(k=>k<date).sort();
+    const last = earlier.findLastIndex(k=>days[k].goalCarry);
+    // On first use of this version, start from the last saved Plan only.
+    const sources = earlier.slice(last < 0 ? earlier.findLastIndex(k=>days[k].priorities?.length) : last);
+    const active = new Map();
+    for (const key of sources) {
+      // Fold preplanned days visited only in the calendar into this one
+      // pass. Later entries replace earlier settings, including completion.
+      const positions = new Map();
+      for (const goal of days[key].priorities || []) {
+        const title = name(goal.text), n = positions.get(title) || 0;
+        positions.set(title,n+1);
+        const slot = n + '|' + title, previous = active.get(slot);
+        if (goal.done) active.delete(slot);
+        else active.set(slot,{goal,origin:goal.origin || previous?.origin || identity(key,goal)});
+      }
+    }
+    if (!active.size && !today) return null;
+    const priorities = [...(today?.priorities || [])];
+    // Pair equal names one for one, preserving intentionally separate
+    // same-day goals as well as today's manual settings and order.
+    const available = new Map();
+    priorities.forEach((g,i)=>{
+      const title = name(g.text);
+      if (!available.has(title)) available.set(title,[]);
+      available.get(title).push(i);
+    });
+    let overflow = 0;
+    for (const {goal,origin} of active.values()) {
+      const i = available.get(name(goal.text))?.shift();
+      if (i !== undefined) {
+        if (!priorities[i].origin) priorities[i] = {...priorities[i],origin};
+      } else if (priorities.length < 50) {
+        priorities.push({id:newId(),text:goal.text,done:false,origin,...goalPrefs(goal.pace)});
+      } else overflow++;
+    }
+    return {priorities,goalCarry:true,...(overflow ? {goalOverflow:overflow} : {})};
+  }
   function uniqueTitle(day,title) {
     return (day?.priorities || []).filter(g => name(g.text) === title).length === 1;
   }
@@ -1729,6 +1799,8 @@ body.minimal-home{--sidebar:90px;--bg:#f9faf8;background:#f9faf8;color:#253c31}
     if (key === date) return snapshot.id === goal.id;
     const title=name(goal.text);
     const origin=day?.priorities?.find(g=>g.id===snapshot.id);
+    if (goal.origin && key>=goal.origin.slice(0,10)) return !!origin && identity(key,origin)===goal.origin;
+    if (origin && destination?.priorities?.some(g=>g.origin===identity(key,origin))) return false;
     return !!origin && name(origin.text)===title && uniqueTitle(day,title) &&
       (!destination || uniqueTitle(destination,title));
   }
@@ -1742,7 +1814,7 @@ body.minimal-home{--sidebar:90px;--bg:#f9faf8;background:#f9faf8;color:#253c31}
         const g=session.goals.find(x=>x.id===session.step.id);
         if (!g) continue;
         const origin=day.priorities?.find(x=>x.id===g.id);
-        if (key!==date && name(origin?.text||g.text)===title &&
+        if (!goal.origin && key!==date && name(origin?.text||g.text)===title &&
             !matches(day,g,key,date,goal,days[date])) return null;
         if (matches(day,g,key,date,goal,days[date])) {
           return session.step.text ? {text:session.step.text, date:key, finished:origin?.done===true} : null;
@@ -1755,28 +1827,57 @@ body.minimal-home{--sidebar:90px;--bg:#f9faf8;background:#f9faf8;color:#253c31}
     return stepInfo(days,date,goal)?.text || '';
   }
   function consistency(days, keys, today) {
-    const rows = new Map();
-    keys.forEach((key,i) => {
-      const day = days[key];
-      if (!day?.priorities?.length) return;
-      const totals = new Map(), occurrences = new Map();
-      for (const s of day.goalSessions || []) for (const g of s.goals) totals.set(g.id,(totals.get(g.id)||0)+g.ms);
-      for (const g of day.priorities) {
-        const n = name(g.text), order = occurrences.get(n) || 0;
-        occurrences.set(n,order+1);
-        const id = order + '|' + n;
-        if (!rows.has(id)) rows.set(id, {title:g.text, cells:keys.map(() => null)});
-        const min = g.pace?.min, target = g.pace?.target, ms = totals.get(g.id)||0;
+    const visible = new Set(), byOrigin = new Map(), byTitle = new Map();
+    const columns = new Map(keys.map((k,i)=>[k,i]));
+    for (const key of Object.keys(days).sort()) {
+      const day = days[key], i = columns.get(key);
+      const totals = new Map(), items = new Map((day.priorities||[]).map(g=>[g.id,g]));
+      // The confirmed shares are the only source of time. A removed goal
+      // still has a local snapshot, but can no longer be carried forward.
+      for (const s of day.goalSessions || []) for (const g of s.goals) {
+        if (!Number.isFinite(g.ms) || g.ms<=0) continue;
+        totals.set(g.id,(totals.get(g.id)||0)+g.ms);
+        if (!items.has(g.id)) items.set(g.id,g);
+      }
+      const counts=new Map(), reserved=new Set();
+      for (const g of items.values()) {
+        const title=name(g.text);
+        counts.set(title,(counts.get(title)||0)+1);
+        // A new task may reuse a carried goal's old title. Resolve explicit
+        // links first so dragging either task cannot reassign past work.
+        if (g.origin && byOrigin.has(g.origin)) reserved.add(byOrigin.get(g.origin));
+      }
+      const used=new Set();
+      for (const g of items.values()) {
+        const title=name(g.text), origin=identity(key,g);
+        let row=byOrigin.get(origin);
+        // Legacy records did not store links. Match only unambiguous titles,
+        // never the position of two equally named goals in a reordered list.
+        if (!row && !g.origin && counts.get(title)===1 && !reserved.has(byTitle.get(title))) row=byTitle.get(title);
+        if (!row || used.has(row)) row={totalMs:0};
+        used.add(row);
+        byOrigin.set(key+':'+g.id,row);
+        if (!byOrigin.has(origin)) byOrigin.set(origin,row);
+        if (row.name!==title && byTitle.get(row.name)===row) byTitle.delete(row.name);
+        row.name=title;
+        if (counts.get(title)===1) byTitle.set(title,row);
+        else byTitle.delete(title);
+        const ms=totals.get(g.id)||0;
+        row.totalMs+=ms;
+        if (i===undefined) continue;
+        if (!row.cells) {row.cells=keys.map(()=>null);visible.add(row);}
+        row.title=g.text;
+        const min=g.pace?.min, target=g.pace?.target;
         const status = day.habit?.mode === 'rest' && !ms && !g.done ? 'rest' :
           target && ms >= target * 60000 ? 'target' :
           min && ms >= min * 60000 ? 'minimum' :
           ms > 0 ? 'worked' : g.done ? 'done' : key < today ? 'missed' : 'planned';
-        rows.get(id).cells[i] = {status, ms, done:g.done, id:g.id};
+        row.cells[i]={status,ms,done:!!g.done,id:g.id};
       }
-    });
-    return [...rows.values()];
+    }
+    return Array.from(visible,({title,cells,totalMs})=>({title,cells,totalMs}));
   }
-  return {modes, normalize, profile, goalPrefs, matches, stepInfo, nextStep, consistency};
+  return {modes, normalize, profile, goalPrefs, goalOrigin, carryGoals, matches, stepInfo, nextStep, consistency};
 });
 
 </script><script>
@@ -2415,9 +2516,9 @@ function archivedLabel(goal){
 }
 function goalShares(goals,totalMs){
  const share=goals.length?totalMs/goals.length:0;let allocated=0;
- return goals.map((goal,index)=>{const ms=index===goals.length-1?Math.max(0,totalMs-allocated):share;allocated+=ms;return {id:goal.id,text:goal.text,ms,...archivedLabel(goal)};});
+ return goals.map((goal,index)=>{const ms=index===goals.length-1?Math.max(0,totalMs-allocated):share;allocated+=ms;return {id:goal.id,text:goal.text,ms,...archivedLabel(goal),...(goal.origin?{origin:goal.origin}:{})};});
 }
-function normalizeGoalSessions(raw,now=Date.now()){
+function normalizeGoalSessions(raw,now=Date.now(),date){
  if(!Array.isArray(raw))return [];
  if(raw.length>MAX_GOAL_SESSIONS)throw Error('Too many saved goal sessions in this day.');
  const seen=new Set(),out=[];
@@ -2427,7 +2528,7 @@ function normalizeGoalSessions(raw,now=Date.now()){
   for(const goal of row.goals){
    const text=cleanText(goal?.text,300).trim();
    if(!goalId(goal?.id)||!text){valid=false;break;}
-   if(ids.has(goal.id))continue;ids.add(goal.id);goals.push({id:goal.id,text,...archivedLabel(goal)});
+   if(ids.has(goal.id))continue;ids.add(goal.id);goals.push({id:goal.id,text,...archivedLabel(goal),...MetronPaceCore.goalOrigin(goal.origin,date)});
   }
   if(!valid)continue;
   const session={token:row.token,blockId:row.blockId,completedAt:row.completedAt,totalMs:row.totalMs,goals:goalShares(goals,row.totalMs)};
@@ -2563,7 +2664,7 @@ function saveGoal(date,change,directionBlock=null){
  if(!editing&&goals.length>=50)return fail('This day already has 50 goals. Remove one before adding another.');
  if(!editing&&change.label!==undefined&&!['auto','deep','shallow','unknown'].includes(change.label))return fail('Choose a valid work type.');
  const prefs=MetronPaceCore.goalPrefs(editing?old.pace:change);
- const goal={...prefs,id:old?.id||uid(),text,done:Object.hasOwn(change,'done')?change.done:old?.done||false};
+ const goal={...prefs,id:old?.id||uid(),text,done:Object.hasOwn(change,'done')?change.done:old?.done||false,...MetronPaceCore.goalOrigin(old?.origin,date)};
  if(old&&old.text===goal.text&&old.done===goal.done)return {ok:true,message:'Goal is already saved.',id:goal.id};
  return commitGoalList(date,editing?goals.map(item=>item.id===goal.id?goal:item):[...goals,goal],editing?'Goal updated.':'Goal added.',goal.id,directionBlock);
 }
@@ -2650,7 +2751,10 @@ function normalizeState(raw){
     const archived=normalizeBlock(rawBlock);archived.replannedAt=Number.isSafeInteger(rawBlock.replannedAt)&&rawBlock.replannedAt>0?Math.min(rawBlock.replannedAt,Date.now()):Date.now();archived.originalActivity=MetronCore.activity(rawBlock.originalActivity);replannedBlocks.push(archived);
    }
   }
-  out.days[key]={care:{anchorMs:finiteNumber(d.care?.anchorMs,-1e9,1e12,0),breakId:cleanText(d.care?.breakId,100)||null},priorities:normalizePriorities(d.priorities),goalSessions:normalizeGoalSessions(d.goalSessions),workLog:MetronBreakTimeCore.normalizeWorkLog(d.workLog,key),quickChecks:normalizeQuickChecks(d.quickChecks),timelineStart:validTime(d.timelineStart)?d.timelineStart:(out.routine.time||'09:00'),deliverable:cleanText(d.deliverable,600),section:cleanText(d.section,180),doneMeans:cleanText(d.doneMeans,300),deliverableDone:d.deliverableDone===true&&!!cleanText(d.deliverable,600).trim(),progress:cleanText(d.progress,4000),blocker:cleanText(d.blocker,4000),nextAction:cleanText(d.nextAction,2000),habit:normalizeHabit(d.habit,out.routine.entryMinutes,key),timeGoalMinutes:normalizeTimeGoal(d.timeGoalMinutes),manualSessions:normalizeManualSessions(d.manualSessions,key),breakLog:MetronBreakTimeCore.normalizeLog(d.breakLog,key),replannedBlocks,blocks,selectedId:blocks.some(b=>b.id===d.selectedId)?d.selectedId:(blocks.find(b=>!b.done)||blocks[0])?.id||null};
+  out.days[key]={care:{anchorMs:finiteNumber(d.care?.anchorMs,-1e9,1e12,0),breakId:cleanText(d.care?.breakId,100)||null},priorities:normalizePriorities(d.priorities,key),goalSessions:normalizeGoalSessions(d.goalSessions,Date.now(),key),
+  ...(d.goalCarry===true?{goalCarry:true}:{}),
+  ...(Number.isInteger(d.goalOverflow)&&d.goalOverflow>0&&d.goalOverflow<=100000?{goalOverflow:d.goalOverflow}:{}),
+  workLog:MetronBreakTimeCore.normalizeWorkLog(d.workLog,key),quickChecks:normalizeQuickChecks(d.quickChecks),timelineStart:validTime(d.timelineStart)?d.timelineStart:(out.routine.time||'09:00'),deliverable:cleanText(d.deliverable,600),section:cleanText(d.section,180),doneMeans:cleanText(d.doneMeans,300),deliverableDone:d.deliverableDone===true&&!!cleanText(d.deliverable,600).trim(),progress:cleanText(d.progress,4000),blocker:cleanText(d.blocker,4000),nextAction:cleanText(d.nextAction,2000),habit:normalizeHabit(d.habit,out.routine.entryMinutes,key),timeGoalMinutes:normalizeTimeGoal(d.timeGoalMinutes),manualSessions:normalizeManualSessions(d.manualSessions,key),breakLog:MetronBreakTimeCore.normalizeLog(d.breakLog,key),replannedBlocks,blocks,selectedId:blocks.some(b=>b.id===d.selectedId)?d.selectedId:(blocks.find(b=>!b.done)||blocks[0])?.id||null};
  freezeWorkedSchedule(out.days[key],key,out);
  }
  if(raw.weeks&&typeof raw.weeks==='object'&&!Array.isArray(raw.weeks))for(const [key,w]of Object.entries(raw.weeks)){if(validDate(key)&&w&&typeof w==='object')out.weeks[key]={goal:cleanText(w.goal,500),reflection:cleanText(w.reflection,5000),change:cleanText(w.change,5000),next:cleanText(w.next,2000)};}
@@ -2683,6 +2787,28 @@ let expandedBlockId=null,segmentAnchor=monday(currentDate),segmentAnchorDate=cur
 // look like a workspace edit while an import or a reorder is awaiting confirmation.
 function freshDay(target=state,blocks=target.template.map(freshBlock)){return {care:{anchorMs:0,breakId:null},priorities:[],goalSessions:[],workLog:[],quickChecks:[],timelineStart:target.routine.time||'09:00',deliverable:'',section:'',doneMeans:'',deliverableDone:false,progress:'',blocker:'',nextAction:'',habit:freshHabit(target.routine.entryMinutes),timeGoalMinutes:target.routine.timeGoalMinutes,manualSessions:[],breakLog:[],replannedBlocks:[],blocks,selectedId:blocks[0]?.id||null};}
 function getDay(key=currentDate){if(!state.days[key])state.days[key]=freshDay();return state.days[key];}
+// Only the wall clock can advance a checklist. Previewing a date, drawing the
+// calendar, or normalising a backup must never start a new day.
+function prepareGoalDay(date){
+ const current=state.days[date];
+ if(current?.goalCarry||(!current&&Object.keys(state.days).length>=2000))return false;
+ const update=MetronPaceCore.carryGoals(state.days,date,uid);
+ if(!update)return false;
+ state.days[date]={...(current||freshDay()),...update};
+ return true;
+}
+function saveGoalDay(date,initial=false){
+ const owner=state, before=owner.days[date];
+ const staged=!saveBlocked&&!ThesisCloud.locked&&!ThesisCloud.pending&&prepareGoalDay(date);
+ if(!staged){if(initial)save();return;}
+ try{save();}catch(_){storageOK=false;}
+ if(state!==owner)return;
+ if(!storageOK||ThesisCloud.pending||ThesisCloud.locked||saveBlocked){
+  if(before)owner.days[date]=before;else delete owner.days[date];
+  try{ThesisCloud.queue(owner);}catch(_){}
+  toast('Could not save the new checklist. Review local saving and reopen Metron.');
+ }
+}
 function getWeek(key=weekStart){return state.weeks[key]||(state.weeks[key]={goal:'',reflection:'',change:'',next:''});}
 function getSelected(){const day=getDay();return day.blocks.find(b=>b.id===day.selectedId)||null;}
 function updateSaveStatus(){ThesisCloud.status();}
@@ -3727,7 +3853,7 @@ async function importWorkspace(event){
   // observations deleted earlier. Old queued batches remain retired. Reloads
   // and cross-tab application continue to preserve their saved epoch.
   imported.activity.epoch=uid();
-  window.MetronWeekPlan?.lock?.();window.MetronPace?.lock?.();state=imported;saveBlocked=false;recoveryRaw='';systemDirty=false;editId=null;expandedBlockId=null;currentDate=dateKey();calendarMonth=currentDate.slice(0,7)+'-01';weekStart=monday(currentDate);getDay();
+  window.MetronWeekPlan?.lock?.();window.MetronPace?.lock?.();state=imported;saveBlocked=false;recoveryRaw='';systemDirty=false;editId=null;expandedBlockId=null;currentDate=dateKey();calendarMonth=currentDate.slice(0,7)+'-01';weekStart=monday(currentDate);getDay();prepareGoalDay(currentDate);
   try{save();}catch(_){storageOK=false;}
   if(state!==imported||!storageOK||breakSaveBlocked()){
    if(state===imported){
@@ -3746,7 +3872,14 @@ function tick(){
  window.MetronFriends?.clockChanged(dateKey());
  window.Metron?.tick();
  if(ThesisCloud.locked)return;
- if(dateKey()!==observedWallDate){lastWallDate=observedWallDate;observedWallDate=dateKey();renderWorkspaceNotice();$('todayButton').disabled=currentDate===dateKey();}
+ if(dateKey()!==observedWallDate){
+  lastWallDate=observedWallDate;observedWallDate=dateKey();
+  if(observedWallDate>lastWallDate){
+   saveGoalDay(observedWallDate);
+   window.MetronGoals?.newDay(lastWallDate,observedWallDate);
+  }
+  renderWorkspaceNotice();$('todayButton').disabled=currentDate===dateKey();
+ }
  if($('blockDialog').open)updateStartChooser('block');if($('libraryDialog').open)updateStartChooser('sequence');
  const endingEntry=sessionAlarmInfo(state.entryTimer,'entry'),endingBlock=sessionAlarmInfo(state.timer);
  const entryFinished=settleEntry();if(entryFinished){finishSessionSound(endingEntry);save();renderEntry();renderHabits();renderTimer();signalSessionEnd(endingEntry);toast('Entry timer ended. Confirm the action only if you did it.');}
@@ -4266,10 +4399,10 @@ function normalizeQuickHabits(raw){
  });
 }
 function normalizeQuickChecks(raw){return Array.isArray(raw)?[...new Set(raw.filter(x=>typeof x==='string'&&/^[\w-]{1,100}$/.test(x)))].slice(0,30):[];}
-function normalizePriorities(raw){
+function normalizePriorities(raw,date){
  if(!Array.isArray(raw))return [];const ids=new Set();
  return raw.slice(0,50).filter(x=>x&&typeof x.text==='string'&&x.text.trim()).map(x=>{
-  let id=cleanText(x.id,100);if(!/^[\w-]+$/.test(id)||ids.has(id))id=uid();ids.add(id);return {id,text:cleanText(x.text,300).trim(),done:x.done===true,...MetronPaceCore.goalPrefs(x.pace)};
+  let id=cleanText(x.id,100);if(!/^[\w-]+$/.test(id)||ids.has(id))id=uid();ids.add(id);return {id,text:cleanText(x.text,300).trim(),done:x.done===true,...MetronPaceCore.goalPrefs(x.pace),...MetronPaceCore.goalOrigin(x.origin,date)};
  });
 }
 function normalizeWorkspaceUI(raw){return {...MetronCore.preferences(raw),name:typeof raw?.name==='string'?cleanText(raw.name,40).trim():ThesisCloud.user.name,hideScenery:raw?.hideScenery===true,captureDraft:cleanText(raw?.captureDraft,500),endSoundEnabled:raw?.endSoundEnabled!==false,endSoundVolume:Math.round(finiteNumber(raw?.endSoundVolume,0,100,70))};}
@@ -4756,7 +4889,7 @@ for(const id of ['blockDialog','dataDialog'])$(id).addEventListener('click',e=>{
 document.addEventListener('keydown',e=>{if(document.querySelector('dialog[open]'))return;if(e.key==='Escape'&&document.body.classList.contains('focus-mode')){e.preventDefault();toggleFocus();return;}if(e.code==='Space'&&document.body.classList.contains('focus-mode')&&!e.target.closest('input,textarea,select,[contenteditable="true"]')){e.preventDefault();if(!e.repeat)toggleTimer();}});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick();});
 
-bindHabits();bindUpgrades();bindDesignFive();bindSage();bindRefinements();getDay();bindMinimalHome();bindSessionSound();const recovered=settleTimer();settleEntry();save();renderDaily();setInterval(tick,1000);if(loadWarning)setTimeout(()=>toast(loadWarning),300);else if(recovered)setTimeout(()=>toast(`Completed while away: ${recovered.title}`),300);else if(activeAlarmInfo()&&state.ui.endSoundEnabled)setTimeout(()=>toast('Timer restored. Click once in the page to enable its end chime.'),300);
+bindHabits();bindUpgrades();bindDesignFive();bindSage();bindRefinements();getDay();bindMinimalHome();bindSessionSound();const recovered=settleTimer();settleEntry();saveGoalDay(currentDate,true);renderDaily();setInterval(tick,1000);if(loadWarning)setTimeout(()=>toast(loadWarning),300);else if(recovered)setTimeout(()=>toast(`Completed while away: ${recovered.title}`),300);else if(activeAlarmInfo()&&state.ui.endSoundEnabled)setTimeout(()=>toast('Timer restored. Click once in the page to enable its end chime.'),300);
 
 // Cross-device replacements use the existing normalizer and renderers. Drafts
 // remain local until explicitly saved; a remote read never closes an active editor.
@@ -5770,6 +5903,10 @@ ThesisCloud.attach({
     $g('goalPlanCount').textContent = choices.length ? `${finished} of ${choices.length} completed` : '0 goals';
     const total = [...choices, ...removed].reduce((sum, goal) => sum + goal.trackedMs, 0);
     $g('goalPlanTime').textContent = `${timeLabel(total)} on goals`;
+    const overflow = state.days[selectedDate]?.goalOverflow || 0;
+    $g('goalOverflow').hidden = !overflow;
+    $g('goalOverflow').textContent = overflow
+      ? `This plan reached 50 goals. ${overflow} open ${overflow === 1 ? 'goal stayed' : 'goals stayed'} in earlier plans.` : '';
     $g('goalPlanEmpty').hidden = choices.length > 0;
     $g('goalAddButton').disabled = choices.length >= 50;
     $g('priorityInput').placeholder = choices.length >= 50 ? '50 goals on this day' : 'e.g. Finish the introduction draft';
@@ -5996,7 +6133,13 @@ ThesisCloud.attach({
     if (document.hidden) cancelReorder();
     else changed();
   });
-  window.MetronGoals = { render, renderDirection, changed, hasDraft, selectDate, get selectedDate() { return selectedDate; } };
+  function newDay(previous, today) {
+    // Let an active timer finish on its original day. Follow the calendar in
+    // Plan only when the user has not picked a different day or begun editing.
+    if (selectedDate === previous && !draftFor(previous).editId && !hasDraft()) selectDate(today);
+    else changed();
+  }
+  window.MetronGoals = { render, renderDirection, changed, hasDraft, selectDate, newDay, timeLabel, get selectedDate() { return selectedDate; } };
   render(true);
 })();
 
@@ -7775,8 +7918,16 @@ ThesisCloud.attach({
   function paint(node,html) {
     if (last.get(node) === html) return;
     const dayOpen=node.querySelector('.pace-day-mix')?.open;
+    const prior=node===progress && by('paceGoalDate');
+    const focused=prior && document.activeElement===prior;
     node.innerHTML = html; last.set(node,html);
     if(dayOpen && node.querySelector('.pace-day-mix'))node.querySelector('.pace-day-mix').open=true;
+    const picker=node===progress && by('paceGoalDate');
+    if (picker) {
+      if (prior && prior.dataset.anchor===picker.dataset.anchor) picker.value=prior.value;
+      showGoalTimes(picker);
+      if (focused) picker.focus({preventScroll:true});
+    }
   }
   function mount(id,parent,after) {
     const node = document.createElement('section');
@@ -7863,7 +8014,7 @@ ThesisCloud.attach({
       <div class="pace-fields"><label>Minimum (min)<input type="number" id="paceMin" placeholder="Optional" min="1" max="1440" step="1" value="${prefs?.min||''}"></label>
       <label>Target (min)<input type="number" id="paceTarget" placeholder="Optional" min="1" max="1440" step="1" value="${prefs?.target||''}"></label></div>
       <div class="pace-presets" role="group" aria-label="Set target minutes">${[15,30,60,90,120,180].map(n=>button('preset-'+n,mins(n),'btn')).join('')}</div>
-      <p class="pace-muted">Recorded work counts towards time. You decide when to tick the goal off. Use Plan ahead to repeat it.</p>`,'Save goal');
+      <p class="pace-muted">Unchecked goals carry over to the next day. Tick a goal off when you finish it, even if you reached its time target earlier.</p>`,'Save goal');
     by('paceType').value=prefs?.label||'auto';
   }
   dialog.addEventListener('close',()=>{ if (!dialog.open) { editor=null; dialog.replaceChildren(); } });
@@ -7958,18 +8109,58 @@ ThesisCloud.attach({
       <div class="pace-compare"><span>${past?'Week':'So far'}</span><b>${summary(r.week)}</b><span>Prior week</span><b>${summary(r.previous)}</b></div>
       <small>Same weekdays · active days, deep time, completed goals and eligible deep-work ratings. Other factors can affect the comparison.</small></section>`;
   }
-  function consistency(start,limit=350) {
+  // The day picker only changes the readout. Grid buttons still open that day's Plan.
+  function showGoalTimes(picker) {
+    const day=picker.value;
+    if (!validDate(day)) return;
+    const label=day===dateKey()?'Today':short(day);
+    for (const card of progress.querySelectorAll('.pace-goal-card')) {
+      const cell=card.querySelector(`[data-pace-date="${day}"]`);
+      card.querySelector('dt').textContent=label;
+      card.querySelector('dd').textContent=cell?.dataset.goalTime||'0m';
+    }
+    for (const header of progress.querySelectorAll('[data-goal-column]'))
+      header.classList.toggle('is-selected',header.dataset.goalColumn===day);
+  }
+  progress.addEventListener('change',event=>{
+    if (event.target.id==='paceGoalDate') showGoalTimes(event.target);
+  });
+  let goalPage=0, goalAnchor='';
+  function consistency(start,limit,anchor) {
     const keys=Array.from({length:7},(_,i)=>shiftDate(start,i)), rows=P.consistency(state.days,keys,dateKey());
     const marks={rest:'–',target:'✓',minimum:'◐',worked:'•',done:'✓',missed:'×',planned:'○'};
+    const dates=keys.map(short), days=keys.map(k=>prettyDate(k,{weekday:'narrow'}));
+    if (anchor) {
+      if (goalAnchor!==anchor) {goalAnchor=anchor;goalPage=0;}
+      goalPage=Math.max(0,Math.min(goalPage,Math.ceil(rows.length/limit)-1));
+    }
+    const from=anchor?goalPage*limit:0, end=Math.min(from+limit,rows.length);
+    const heading=anchor?`<header class="pace-goal-header">
+      <label>Time for <select id="paceGoalDate" data-anchor="${anchor}">${keys.map(k=>
+        `<option value="${k}"${k===anchor?' selected':''}>${k===dateKey()?'Today · ':''}${prettyDate(k,{weekday:'short',day:'numeric',month:'short'})}</option>`).join('')}</select></label>
+      <div class="pace-goal-week" aria-hidden="true">${keys.map((k,i)=>`<span data-goal-column="${k}">${days[i]} ${dateObj(k).getDate()}</span>`).join('')}</div>
+      </header>`:`<div>Week of ${short(start)}</div>${days.map(d=>'<div>'+d+'</div>').join('')}`;
+    const records=rows.slice(from,end).map(row=>{
+      const title=E(row.title);
+      const cells=row.cells.map((c,i)=>{
+        const time=window.MetronGoals.timeLabel(c?.ms||0);
+        const desc=dates[i]+' · '+row.title+' · '+(c?c.status+' · '+time+(c.done?' · complete':''):'not scheduled')+' · Open in Plan';
+        return `<button class="pace-day is-${c?.status||'off'}" type="button" title="${E(desc)}" aria-label="${E(desc)}" data-pace-date="${keys[i]}" data-goal-time="${E(time)}">${c?marks[c.status]:'–'}</button>`;
+      }).join('');
+      if (!anchor) return `<b title="${title}">${title}</b>${cells}`;
+      return `<article class="pace-goal-card"><div><h4>${title}</h4>
+        <dl><div><dt></dt><dd></dd></div><div><dt>All time</dt><dd>${E(window.MetronGoals.timeLabel(row.totalMs))}</dd></div></dl></div>
+        <div class="pace-goal-week">${cells}</div></article>`;
+    }).join('');
+    const pages=rows.length<=limit?'':!anchor?button('progress','All '+rows.length+' goals'):
+      `<div class="pace-line"><button type="button" class="text-btn" data-pace="goals-prev" ${from?'':'disabled'}>Previous</button>
+       <span>${from+1}–${end} of ${rows.length} goals</span>
+       <button type="button" class="text-btn" data-pace="goals-next" ${end===rows.length?'disabled':''}>Next</button></div>`;
     return `<section class="pace-consistency"><div class="pace-line"><h3>Goal consistency</h3>${button('ahead','Plan ahead')}</div>
-      ${!rows.length?'<p>Plan a goal on two or more days to see its pattern here.</p>':
-       `<div class="pace-matrix"><div>Week of ${short(start)}</div>${keys.map(k=>'<div>'+prettyDate(k,{weekday:'narrow'})+'</div>').join('')}
-       ${rows.slice(0,limit).map(row=>`<b title="${E(row.title)}">${E(row.title)}</b>${row.cells.map((c,i)=>{
-         const desc=short(keys[i])+' · '+row.title+' · '+(c?c.status+' · '+duration(c.ms)+(c.done?' · complete':''):'not scheduled');
-         return `<button class="pace-day is-${c?.status||'off'}" type="button" title="${E(desc)}" aria-label="${E(desc)}" data-pace-date="${keys[i]}">${c?marks[c.status]:'–'}</button>`;
-       }).join('')}`).join('')}</div>
-       <p>✓ Target or done · ◐ Minimum · • Worked · × Missed · ○ Planned · – Off</p><small>Same titles share a row. Select a day to open its goals.</small>`}
-       ${rows.length>limit?button('progress','All '+rows.length+' goals'):''}</section>`;
+      ${!rows.length?'<p>Add a goal in Plan to see its progress here.</p>':
+       `<div class="pace-matrix${anchor?' pace-goal-history':''}">${heading}${records}</div>${pages}
+       <p>✓ Target or done · ◐ Minimum · • Worked · × Missed · ○ Planned · – Off</p>
+       <small>${anchor?'All time includes confirmed goal time across weeks. ':''}Select a day’s mark to open its goals in Plan.</small>`}</section>`;
   }
   function refresh() {
     if (ThesisCloud.locked) return;
@@ -8023,7 +8214,7 @@ ThesisCloud.attach({
        ${mix(r.week)}<small>Only confirmed goal time is labelled. Admin blocks count as shallow.</small>
        ${single.totalMs>0 && weekStart!==anchor?'<details class="pace-day-mix"><summary>'+short(reviewDate)+' breakdown</summary>'+mix(single)+'</details>':''}</div>
        <div class="pace-window"><h3>Best-rated hours</h3><p>${E(r.peakNote)}</p>${state.assistant?.consent?.enabled ? button('plan','Open plan') : button('privacy','Planner learning settings')}</div></div>
-       ${consistency(weekStart)}${weekStart<=today?experiment(r,anchor):''}`);
+       ${consistency(weekStart,50,reviewDate)}${weekStart<=today?experiment(r,anchor):''}`);
     }
   }
   // Preview only. Use the existing collision-aware editor and its explicit Apply.
@@ -8082,6 +8273,11 @@ ThesisCloud.attach({
     else if (a.startsWith('preset-')) by('paceTarget').value=a.slice(7);
     else if (a==='close') dialog.close();
     else if (a==='progress') {weekStart=monday(currentView==='system'?dateKey():currentDate);setView('weekly');}
+    else if (a==='goals-prev' || a==='goals-next') {
+      goalPage+=a==='goals-next'?1:-1;
+      refresh();
+      by('paceGoalDate')?.focus();
+    }
     else if (a==='privacy') window.MetronAI.open('privacy');
     else if (a==='review') {
       const schedule=by('goalSchedule');
@@ -8100,7 +8296,7 @@ ThesisCloud.attach({
   });
   function lock() {
     if (dialog.open) dialog.close();
-    editor=null; dialog.replaceChildren();
+    editor=null; goalPage=0; goalAnchor=''; dialog.replaceChildren();
     for (const el of [by('paceResume'),by('pacePlan'),by('paceFocus'),profiles,progress]) paint(el,'');
   }
   window.MetronPace={changed,refresh,badge,resume,tick,lock};

@@ -20,8 +20,16 @@
   function paint(node,html) {
     if (last.get(node) === html) return;
     const dayOpen=node.querySelector('.pace-day-mix')?.open;
+    const prior=node===progress && by('paceGoalDate');
+    const focused=prior && document.activeElement===prior;
     node.innerHTML = html; last.set(node,html);
     if(dayOpen && node.querySelector('.pace-day-mix'))node.querySelector('.pace-day-mix').open=true;
+    const picker=node===progress && by('paceGoalDate');
+    if (picker) {
+      if (prior && prior.dataset.anchor===picker.dataset.anchor) picker.value=prior.value;
+      showGoalTimes(picker);
+      if (focused) picker.focus({preventScroll:true});
+    }
   }
   function mount(id,parent,after) {
     const node = document.createElement('section');
@@ -108,7 +116,7 @@
       <div class="pace-fields"><label>Minimum (min)<input type="number" id="paceMin" placeholder="Optional" min="1" max="1440" step="1" value="${prefs?.min||''}"></label>
       <label>Target (min)<input type="number" id="paceTarget" placeholder="Optional" min="1" max="1440" step="1" value="${prefs?.target||''}"></label></div>
       <div class="pace-presets" role="group" aria-label="Set target minutes">${[15,30,60,90,120,180].map(n=>button('preset-'+n,mins(n),'btn')).join('')}</div>
-      <p class="pace-muted">Recorded work counts towards time. You decide when to tick the goal off. Use Plan ahead to repeat it.</p>`,'Save goal');
+      <p class="pace-muted">Unchecked goals carry over to the next day. Tick a goal off when you finish it, even if you reached its time target earlier.</p>`,'Save goal');
     by('paceType').value=prefs?.label||'auto';
   }
   dialog.addEventListener('close',()=>{ if (!dialog.open) { editor=null; dialog.replaceChildren(); } });
@@ -203,18 +211,58 @@
       <div class="pace-compare"><span>${past?'Week':'So far'}</span><b>${summary(r.week)}</b><span>Prior week</span><b>${summary(r.previous)}</b></div>
       <small>Same weekdays · active days, deep time, completed goals and eligible deep-work ratings. Other factors can affect the comparison.</small></section>`;
   }
-  function consistency(start,limit=350) {
+  // The day picker only changes the readout. Grid buttons still open that day's Plan.
+  function showGoalTimes(picker) {
+    const day=picker.value;
+    if (!validDate(day)) return;
+    const label=day===dateKey()?'Today':short(day);
+    for (const card of progress.querySelectorAll('.pace-goal-card')) {
+      const cell=card.querySelector(`[data-pace-date="${day}"]`);
+      card.querySelector('dt').textContent=label;
+      card.querySelector('dd').textContent=cell?.dataset.goalTime||'0m';
+    }
+    for (const header of progress.querySelectorAll('[data-goal-column]'))
+      header.classList.toggle('is-selected',header.dataset.goalColumn===day);
+  }
+  progress.addEventListener('change',event=>{
+    if (event.target.id==='paceGoalDate') showGoalTimes(event.target);
+  });
+  let goalPage=0, goalAnchor='';
+  function consistency(start,limit,anchor) {
     const keys=Array.from({length:7},(_,i)=>shiftDate(start,i)), rows=P.consistency(state.days,keys,dateKey());
     const marks={rest:'–',target:'✓',minimum:'◐',worked:'•',done:'✓',missed:'×',planned:'○'};
+    const dates=keys.map(short), days=keys.map(k=>prettyDate(k,{weekday:'narrow'}));
+    if (anchor) {
+      if (goalAnchor!==anchor) {goalAnchor=anchor;goalPage=0;}
+      goalPage=Math.max(0,Math.min(goalPage,Math.ceil(rows.length/limit)-1));
+    }
+    const from=anchor?goalPage*limit:0, end=Math.min(from+limit,rows.length);
+    const heading=anchor?`<header class="pace-goal-header">
+      <label>Time for <select id="paceGoalDate" data-anchor="${anchor}">${keys.map(k=>
+        `<option value="${k}"${k===anchor?' selected':''}>${k===dateKey()?'Today · ':''}${prettyDate(k,{weekday:'short',day:'numeric',month:'short'})}</option>`).join('')}</select></label>
+      <div class="pace-goal-week" aria-hidden="true">${keys.map((k,i)=>`<span data-goal-column="${k}">${days[i]} ${dateObj(k).getDate()}</span>`).join('')}</div>
+      </header>`:`<div>Week of ${short(start)}</div>${days.map(d=>'<div>'+d+'</div>').join('')}`;
+    const records=rows.slice(from,end).map(row=>{
+      const title=E(row.title);
+      const cells=row.cells.map((c,i)=>{
+        const time=window.MetronGoals.timeLabel(c?.ms||0);
+        const desc=dates[i]+' · '+row.title+' · '+(c?c.status+' · '+time+(c.done?' · complete':''):'not scheduled')+' · Open in Plan';
+        return `<button class="pace-day is-${c?.status||'off'}" type="button" title="${E(desc)}" aria-label="${E(desc)}" data-pace-date="${keys[i]}" data-goal-time="${E(time)}">${c?marks[c.status]:'–'}</button>`;
+      }).join('');
+      if (!anchor) return `<b title="${title}">${title}</b>${cells}`;
+      return `<article class="pace-goal-card"><div><h4>${title}</h4>
+        <dl><div><dt></dt><dd></dd></div><div><dt>All time</dt><dd>${E(window.MetronGoals.timeLabel(row.totalMs))}</dd></div></dl></div>
+        <div class="pace-goal-week">${cells}</div></article>`;
+    }).join('');
+    const pages=rows.length<=limit?'':!anchor?button('progress','All '+rows.length+' goals'):
+      `<div class="pace-line"><button type="button" class="text-btn" data-pace="goals-prev" ${from?'':'disabled'}>Previous</button>
+       <span>${from+1}–${end} of ${rows.length} goals</span>
+       <button type="button" class="text-btn" data-pace="goals-next" ${end===rows.length?'disabled':''}>Next</button></div>`;
     return `<section class="pace-consistency"><div class="pace-line"><h3>Goal consistency</h3>${button('ahead','Plan ahead')}</div>
-      ${!rows.length?'<p>Plan a goal on two or more days to see its pattern here.</p>':
-       `<div class="pace-matrix"><div>Week of ${short(start)}</div>${keys.map(k=>'<div>'+prettyDate(k,{weekday:'narrow'})+'</div>').join('')}
-       ${rows.slice(0,limit).map(row=>`<b title="${E(row.title)}">${E(row.title)}</b>${row.cells.map((c,i)=>{
-         const desc=short(keys[i])+' · '+row.title+' · '+(c?c.status+' · '+duration(c.ms)+(c.done?' · complete':''):'not scheduled');
-         return `<button class="pace-day is-${c?.status||'off'}" type="button" title="${E(desc)}" aria-label="${E(desc)}" data-pace-date="${keys[i]}">${c?marks[c.status]:'–'}</button>`;
-       }).join('')}`).join('')}</div>
-       <p>✓ Target or done · ◐ Minimum · • Worked · × Missed · ○ Planned · – Off</p><small>Same titles share a row. Select a day to open its goals.</small>`}
-       ${rows.length>limit?button('progress','All '+rows.length+' goals'):''}</section>`;
+      ${!rows.length?'<p>Add a goal in Plan to see its progress here.</p>':
+       `<div class="pace-matrix${anchor?' pace-goal-history':''}">${heading}${records}</div>${pages}
+       <p>✓ Target or done · ◐ Minimum · • Worked · × Missed · ○ Planned · – Off</p>
+       <small>${anchor?'All time includes confirmed goal time across weeks. ':''}Select a day’s mark to open its goals in Plan.</small>`}</section>`;
   }
   function refresh() {
     if (ThesisCloud.locked) return;
@@ -268,7 +316,7 @@
        ${mix(r.week)}<small>Only confirmed goal time is labelled. Admin blocks count as shallow.</small>
        ${single.totalMs>0 && weekStart!==anchor?'<details class="pace-day-mix"><summary>'+short(reviewDate)+' breakdown</summary>'+mix(single)+'</details>':''}</div>
        <div class="pace-window"><h3>Best-rated hours</h3><p>${E(r.peakNote)}</p>${state.assistant?.consent?.enabled ? button('plan','Open plan') : button('privacy','Planner learning settings')}</div></div>
-       ${consistency(weekStart)}${weekStart<=today?experiment(r,anchor):''}`);
+       ${consistency(weekStart,50,reviewDate)}${weekStart<=today?experiment(r,anchor):''}`);
     }
   }
   // Preview only. Use the existing collision-aware editor and its explicit Apply.
@@ -327,6 +375,11 @@
     else if (a.startsWith('preset-')) by('paceTarget').value=a.slice(7);
     else if (a==='close') dialog.close();
     else if (a==='progress') {weekStart=monday(currentView==='system'?dateKey():currentDate);setView('weekly');}
+    else if (a==='goals-prev' || a==='goals-next') {
+      goalPage+=a==='goals-next'?1:-1;
+      refresh();
+      by('paceGoalDate')?.focus();
+    }
     else if (a==='privacy') window.MetronAI.open('privacy');
     else if (a==='review') {
       const schedule=by('goalSchedule');
@@ -345,7 +398,7 @@
   });
   function lock() {
     if (dialog.open) dialog.close();
-    editor=null; dialog.replaceChildren();
+    editor=null; goalPage=0; goalAnchor=''; dialog.replaceChildren();
     for (const el of [by('paceResume'),by('pacePlan'),by('paceFocus'),profiles,progress]) paint(el,'');
   }
   window.MetronPace={changed,refresh,badge,resume,tick,lock};

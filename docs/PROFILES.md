@@ -13,11 +13,19 @@ The profile next to the Focus timer also opens from Plan. Hover or focus the thr
 ## From intention to actual work
 
 1. Add a title in Plan or Focus. Set Deep, Shallow or Unlabelled immediately or keep Auto. Conflicting recognised tasks trigger a suggestion to split them. The label opens its explanation and optional override. You can set minimum and target minutes, or just leave them blank. A manual label applies to the goal on that date and copies made with Plan ahead. Labels describe work by title and cannot measure attention. See [the keyword list and its limits](GOAL-LABELS.md).
-2. In Focus, select a goal. Buttons show remaining time for timed goals. The next-step reminder can come from an earlier date with the same title. Titles match after trimming, consolidating whitespace, Unicode normalisation and lowercasing. Use distinct names for different projects. Editing a title can change cross-day matches. On a given day IDs keep separate records.
+2. In Focus, select a goal. Buttons show remaining time for timed goals. The next-step reminder can come from the earlier entry of a carried goal. Each date has its own checklist and time record.
 3. At the end, confirm the actual goals. Multiple goals split recorded time equally. You can leave a next step of up to 240 characters for one checked goal or clear the previous reminder. A rating saves the selection and text in the same check-in. Time on a goal never ticks it off automatically.
-   Across dates, a reminder requires a unique matching name at both ends. The same day uses the individual goal ID.
+   For older entries without a carry link, a reminder requires a unique matching name at both ends. The same day uses the individual goal ID.
 4. **Plan ahead** in Calendar or Plan repeats a schedule, copies just the goals or shifts future schedules. It previews affected days and warns about work outside configured profile hours. Read [limits and undo](WEEK-PLAN.md).
-5. Focus links to Progress. The seven-day grid groups identical names across scheduled dates. An empty date does not count as a miss. Select a cell to return to the day's list. Marking a goal done and meeting a time target remain separate records.
+5. In **Progress**, use **Time for** to see a day in the selected week. Each goal shows its time for that day and its confirmed **All time** total, including other weeks. A mark opens that day's Plan. An empty date does not count as a miss.
+
+## What carries forward
+
+The checklist rolls forward at local midnight or on reopening. Viewing tomorrow in advance leaves it editable. Existing goals stay first, and open items with matching titles reuse planned entries one for one. The new date keeps its own settings if already planned. New copies inherit the work type and time targets. Removing a copy keeps its logged work and prevents another automatic copy on reload. A goal ticked off on the current day stops carrying forward. Separately scheduled future goals remain on their chosen dates.
+
+When you return after a gap, Metron brings open items into the current day without creating missed dates. If the day reaches 50 items, a notice tells you how many stayed in earlier plans. On the first upgrade, the last saved checklist with goals supplies the open items.
+
+Time comes from each daily goal's confirmed shares, so an unconfirmed timer adds nothing. The same rule as Plan applies to work confirmed after midnight. Its goal allocation stays with the original checklist. Progress follows automatic copies through renames and reordering. For unlinked entries, including earlier versions, matching uses unique titles after trimming, consolidating spaces, Unicode normalisation and lowercasing. Use distinct titles for unrelated projects. These links and time records stay in your local workspace and backups.
 
 ## Automation and privacy
 

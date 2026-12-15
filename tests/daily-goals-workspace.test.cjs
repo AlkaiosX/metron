@@ -314,6 +314,180 @@ test('recent goals roll back together with the direction on a failed local save'
   assert.equal(f.w.localStorage.getItem('metron.local.record'),before);
 });
 
+function reopenOn(t, f, date) {
+  return fixture(t, {record:f.w.localStorage.getItem('metron.local.record'),now:new Date(date+'T12:00:00').getTime()});
+}
+function progressRows(f, keys = [DAY,TOMORROW]) {
+  return plain(f.eval(`MetronPaceCore.consistency(state.days,${JSON.stringify(keys)},dateKey())`));
+}
+
+test('carry only unchecked goals on opening the next day, keeping settings local and starting at zero',async t=>{
+  const f=await fixture(t);
+  const text='Draft <em>private</em> "results"',pace={label:'deep',min:10,target:25};
+  seed(f,{goals:[{id:'draft',text,pace,done:false},...GOALS]});
+  f.click(quickDirection('draft'));await finish(f);await answer(f);
+  f.click('#libraryShortcut');f.click('[data-priority-check="methods"]');
+  const previous=f.saved().data.days[DAY];
+  assert.equal(previous.priorities[2].done,true);
+  assert.equal(choices(f)[0].trackedMs,25*MINUTE);
+  const g=await reopenOn(t,f,TOMORROW);
+  const current=choices(g,TOMORROW);
+  assert.deepEqual(current.map(x=>x.text),[text,GOALS[0].text],'reaching a target alone does not cross a goal off');
+  assert.ok(current.every(x=>!x.done && x.trackedMs===0 && !goalOrder(f).includes(x.id)));
+  assert.deepEqual(current[0].pace,pace);
+  assert.deepEqual(ledger(g,TOMORROW),[]);
+  assert.deepEqual(g.saved().data.days[DAY].priorities,previous.priorities);
+  assert.deepEqual(ledger(g),previous.goalSessions);
+  assert.deepEqual(visibleGoalOrder(g),current.map(x=>x.id));
+  assert.equal(g.q(quickDirection(current[0].id)+' span').textContent,text);
+  assert.equal(g.q('#priorityList em'),null);assert.equal(g.q('#minimalGoalQuick em'),null);
+  const withoutGoals=plain(g.eval(`(() => {
+    const copy=structuredClone(state);copy.days[dateKey()].priorities=[];
+    return MetronFriendsCore.buildSummary(copy);
+  })()`));
+  assert.deepEqual(g.summary(),withoutGoals);
+  assert.doesNotMatch(JSON.stringify(g.summary()),/private|Finish the figure/);
+});
+
+test('carry preserves a preplanned list and reuses an existing title, even after reload and deliberate removal',async t=>{
+  const f=await fixture(t);seed(f);
+  const planned=[{id:'first',text:'Book travel',done:false},
+    {id:'linked',text:'FINISH  the Figure',done:false,pace:{label:'shallow',min:5,target:10}}];
+  withHistory(f,{[TOMORROW]:planned});
+  f.click('#libraryShortcut');f.click('#goalTomorrow');
+  assert.deepEqual(visibleGoalOrder(f),['first','linked'],'previewing a future plan cannot trigger carry');
+  const g=await reopenOn(t,f,TOMORROW);
+  const goals=choices(g,TOMORROW);
+  assert.deepEqual(goals.map(x=>x.text),[...planned.map(x=>x.text),GOALS[1].text]);
+  assert.deepEqual(goals.slice(0,2).map(x=>x.id),['first','linked']);
+  assert.deepEqual(goals[1].pace,planned[1].pace);
+  const h=await restore(t,g);
+  assert.deepEqual(choices(h,TOMORROW),goals);
+  assert.equal(h.eval(`removeGoal(currentDate,${JSON.stringify(goals[2].id)})`).ok,true);
+  const reloaded=await restore(t,h);
+  assert.deepEqual(goalOrder(reloaded,TOMORROW),['first','linked']);
+  assert.deepEqual(goalOrder(reloaded),goalOrder(f));
+});
+
+test('carry at midnight leaves a live countdown and direction on the original date',async t=>{
+  const f=await fixture(t,{now:new Date(DAY+'T23:59:30').getTime()});seed(f);
+  f.click(quickDirection('figure'));f.click('#minimalToggle');
+  const timer=f.state().timer;assert.equal(timer.date,DAY);
+  f.advance(MINUTE);
+  assert.deepEqual(f.state().timer,timer);
+  assert.equal(f.eval('currentDate'),DAY);
+  assert.deepEqual(f.block('focus').intendedGoal,figurePlan);
+  assert.deepEqual(choices(f,TOMORROW).map(x=>x.text),GOALS.slice(0,2).map(x=>x.text));
+  const ids=goalOrder(f,TOMORROW);
+  f.advance(MINUTE);
+  assert.deepEqual(goalOrder(f,TOMORROW),ids);
+  assert.deepEqual(ledger(f),[]);assert.deepEqual(ledger(f,TOMORROW),[]);
+  assert.deepEqual(f.saved().data.days[TOMORROW].priorities.map(x=>x.id),ids);
+});
+
+test('carry resumes after an unopened date without creating work or filling missed dates',async t=>{
+  const f=await fixture(t);seed(f,{goals:[GOALS[0]]});
+  const dest='2026-12-12',g=await reopenOn(t,f,dest);
+  assert.deepEqual(choices(g,dest).map(x=>[x.text,x.trackedMs]),[[GOALS[0].text,0]]);
+  assert.ok(!g.state().days[TOMORROW] && !g.state().days['2026-12-11']);
+  g.click('#libraryShortcut');g.click(`[data-priority-check="${goalOrder(g,dest)[0]}"]`);
+  assert.ok(choices(g,dest)[0].done);
+  const h=await reopenOn(t,g,'2026-12-13');
+  assert.deepEqual(choices(h,'2026-12-13'),[],'an older unchecked copy cannot revive a completed goal');
+});
+
+test('carry keeps distinct same-title goals separate and assigns the prior time to the right copy',async t=>{
+  const f=await fixture(t);
+  seed(f,{goals:['deep','shallow'].map(id=>({id,text:'Reading',done:false,pace:{label:id,min:0,target:0}}))});
+  f.click(quickDirection('shallow'));await finish(f);await answer(f);
+  const g=await reopenOn(t,f,TOMORROW),goals=choices(g,TOMORROW);
+  assert.equal(new Set(goals.map(x=>x.id)).size,2);
+  assert.deepEqual(goals.map(x=>x.pace.label),['deep','shallow']);
+  const ids=goalOrder(g,TOMORROW);
+  assert.equal(g.eval(`reorderGoals(currentDate,${JSON.stringify([...ids].reverse())},${JSON.stringify(ids)})`).ok,true);
+  const rows=progressRows(g);
+  assert.equal(rows.length,2);
+  for(const [i,goal] of goals.entries()){
+    const row=rows.find(r=>r.cells[1]?.id===goal.id);
+    assert.equal(row.cells[0].id,goal.pace.label);
+    assert.equal(row.cells[1].ms,0);
+    assert.equal(row.totalMs,i===1?25*MINUTE:0);
+  }
+});
+
+test('carry respects the 50-goal cap without replacing a planned item or erasing history',async t=>{
+  const f=await fixture(t);seed(f);
+  const planned=Array.from({length:50},(_,i)=>({id:'g'+i,text:'Planned '+i,done:false}));
+  withHistory(f,{[TOMORROW]:planned});
+  const g=await reopenOn(t,f,TOMORROW);
+  assert.deepEqual(goalOrder(g,TOMORROW),planned.map(x=>x.id));
+  assert.deepEqual(choices(g),choices(f));
+  assert.deepEqual(g.saved().data.days[TOMORROW].priorities.map(x=>x.text),planned.map(x=>x.text));
+});
+
+test('carry combines only confirmed allocations across a rename, new block and reload',async t=>{
+  const f=await fixture(t);seed(f);
+  f.click(quickDirection('figure'));await finish(f);
+  f.click(goalSelector('methods'));await answer(f);
+  const prior=ledger(f);
+  f.eval(`(() => {
+    const d=getDay('${TOMORROW}');
+    d.blocks=[freshBlock({title:'Second day',type:'writing',minutes:15,startMinute:720})];
+    d.selectedId=d.blocks[0].id;save();
+  })()`);
+  const g=await reopenOn(t,f,TOMORROW);
+  const id=goalOrder(g,TOMORROW)[0];assert.ok(id);
+  g.click('#libraryShortcut');g.click(`[data-edit-goal="${id}"]`);
+  g.input('#goalEditText','Finish the revised figure');g.submit('#goalEditForm');
+  assert.equal(choices(g,TOMORROW)[0].text,'Finish the revised figure');
+  g.eval('setView("daily");window.MetronGoals.renderDirection()');
+  g.click(quickDirection(id));await finish(g,15);
+  assert.deepEqual(goalInfo(g).selectedIds,[id]);
+  assert.equal(progressRows(g).find(r=>r.cells[1]?.id===id).totalMs,12.5*MINUTE);
+  await answer(g);
+  const h=await restore(t,g),rows=progressRows(h);
+  const row=rows.find(r=>r.cells[1]?.id===id);
+  assert.deepEqual(row.cells.map(c=>c.ms),[12.5*MINUTE,15*MINUTE]);
+  assert.equal(row.totalMs,27.5*MINUTE);
+  assert.equal(rows.reduce((sum,r)=>sum+r.totalMs,0),40*MINUTE);
+  assert.equal(progressRows(h,[TOMORROW]).find(r=>r.cells[0]?.id===id).totalMs,27.5*MINUTE);
+  assert.deepEqual(ledger(h),prior);assert.equal(ledger(h,TOMORROW).length,1);
+  assert.ok(h.eval(`removeGoal(currentDate,${JSON.stringify(id)})`).ok);
+  const archived=await restore(t,h);
+  const kept=progressRows(archived).find(r=>r.cells[1]?.id===id);
+  assert.equal(kept.totalMs,27.5*MINUTE);
+  assert.deepEqual(kept.cells.map(c=>c.ms),[12.5*MINUTE,15*MINUTE]);
+  assert.ok(!goalOrder(archived,TOMORROW).includes(id));
+});
+
+test('carry at midnight preserves a draft and only changes the day being planned when safe',async t=>{
+  const f=await fixture(t,{now:new Date(DAY+'T23:59:30').getTime()});seed(f);
+  f.click('#libraryShortcut');f.input('#priorityInput','Keep typing');
+  f.advance(MINUTE);
+  assert.equal(f.w.MetronGoals.selectedDate,DAY);
+  assert.equal(f.q('#priorityInput').value,'Keep typing');
+  f.click('#goalToday');
+  assert.equal(f.w.MetronGoals.selectedDate,TOMORROW);
+  assert.deepEqual(visibleGoalOrder(f),goalOrder(f,TOMORROW));
+  assert.equal(visibleGoalOrder(f).length,2);
+  assert.equal(f.q('#priorityInput').value,'');
+  f.w.MetronGoals.selectDate(DAY);
+  assert.equal(f.q('#priorityInput').value,'Keep typing');
+});
+
+test('carry rolls back after a failed local write and a later reload transfers only once',async t=>{
+  const f=await fixture(t,{now:new Date(DAY+'T23:59:30').getTime()});seed(f);
+  const saved=f.w.localStorage.getItem('metron.local.record');
+  f.storage.fail=true;f.advance(MINUTE);
+  assert.equal(f.w.ThesisCloud.pending,true);
+  assert.equal(f.w.localStorage.getItem('metron.local.record'),saved);
+  assert.deepEqual(choices(f,TOMORROW),[]);
+  const loaded=await reopenOn(t,f,TOMORROW);
+  assert.equal(choices(loaded,TOMORROW).length,2);
+  const again=await restore(t,loaded);
+  assert.deepEqual(choices(again,TOMORROW),choices(loaded,TOMORROW));
+});
+
 test('Something else appends a checklist goal to the focus date and reuses an existing name on the next block', async t => {
   const f=await fixture(t);seed(f,{goals:[]});
   f.click('#libraryShortcut');f.click('#goalTomorrow');f.eval('setView("daily")');
