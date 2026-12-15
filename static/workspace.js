@@ -177,6 +177,26 @@ function goalChoices(date){
  for(const session of day?.goalSessions||[])for(const goal of session.goals)totals.set(goal.id,(totals.get(goal.id)||0)+goal.ms);
  return (day?.priorities||[]).map(goal=>({...goal,trackedMs:totals.get(goal.id)||0}));
 }
+// Focus suggestions are read-only. Never create missing days or offer old IDs for time allocation.
+function recentGoalChoices(date){
+ const current=state.days[date]?.priorities;
+ if(!current||current.length>=50)return [];
+ const title=goal=>goal.text.trim().normalize('NFC').replace(/\s+/gu,' ').toLowerCase();
+ const seen=new Set(current.map(title)),open=[],finished=[];
+ for(const offset of [-1,-2]){
+  const source=shiftDate(date,offset);
+  const goals=state.days[source]?.priorities||[];
+  // Prefer an open item within one day, but take settings from the most recent day.
+  for(const done of [false,true])for(const goal of goals){
+   if(!!goal.done!==done)continue;
+   const key=title(goal);
+   if(!key||seen.has(key))continue;
+   seen.add(key);
+   (done?finished:open).push({source,goal});
+  }
+ }
+ return open.concat(finished);
+}
 function goalFeedbackInfo(item){
  const marker=item?.block?.completionFeedback,day=state.days[item?.date];
  if(!marker||marker.token!==item.token||!day?.blocks.includes(item.block)||!FOCUS_TYPES.has(item.block.type))return {totalMs:0,selectedIds:[]};
@@ -262,15 +282,21 @@ function saveGoal(date,change,directionBlock=null){
  if(Object.hasOwn(change,'done')&&typeof change.done!=='boolean')return fail('Choose whether this goal is complete.');
  if(!editing&&goals.length>=50)return fail('This day already has 50 goals. Remove one before adding another.');
  if(!editing&&change.label!==undefined&&!['auto','deep','shallow','unknown'].includes(change.label))return fail('Choose a valid work type.');
- const prefs=MetronPaceCore.goalPrefs(editing?old.pace:{label:change.label});
+ const prefs=MetronPaceCore.goalPrefs(editing?old.pace:change);
  const goal={...prefs,id:old?.id||uid(),text,done:Object.hasOwn(change,'done')?change.done:old?.done||false};
  if(old&&old.text===goal.text&&old.done===goal.done)return {ok:true,message:'Goal is already saved.',id:goal.id};
  return commitGoalList(date,editing?goals.map(item=>item.id===goal.id?goal:item):[...goals,goal],editing?'Goal updated.':'Goal added.',goal.id,directionBlock);
 }
-function chooseBlockGoal(date,block,{id,text,label}){
+function chooseBlockGoal(date,block,{id,text,label,recent}){
  if(!block||!validDate(date)||!state.days[date]?.blocks.includes(block))return {ok:false,message:'Choose an available focus block.'};
  if(ThesisCloud.locked||ThesisCloud.pending||saveBlocked)return {ok:false,message:'Review local saving before changing goals.'};
  const goals=state.days[date]?.priorities||[];
+ if(recent){
+  const match=recentGoalChoices(date).find(row=>row.source===recent.source&&row.goal===recent.goal);
+  if(!match)return {ok:false,message:'The recent goals changed. Reopen the list to choose again.'};
+  const prefs=match.goal.pace;
+  return saveGoal(date,{text:match.goal.text,label:prefs?.label,min:prefs?.min,target:prefs?.target},block);
+ }
  if(text!==undefined){
   const name=cleanText(text,300).trim();
   if(!name)return {ok:false,message:'Enter a goal first.'};

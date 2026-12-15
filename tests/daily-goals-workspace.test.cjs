@@ -193,6 +193,127 @@ test('one click sets a single direction for the selected block without altering 
   assert.equal(f.state().timer,null);assert.deepEqual(ledger(f),[]);assert.deepEqual(f.totals(),totals);
 });
 
+const recentQuick = '#minimalGoalQuick [data-recent-goal]';
+const recentDialog = '#minimalGoalChoices [data-recent-goal]';
+function withHistory(f, days) {
+  f.eval(`for(const [date,goals] of Object.entries(${JSON.stringify(days)}))getDay(date).priorities=goals;
+    save();window.MetronGoals.renderDirection()`);
+}
+
+test('recent goals use the two calendar dates before the block, prefer open work and do not write while browsing', async t => {
+  const f=await fixture(t);seed(f,{goals:[]});
+  withHistory(f,{
+    '2026-12-06':[{id:'old',text:'Too old',done:false}],
+    '2026-12-07':[{id:'a',text:'Older task',done:false},{id:'b',text:'ΑΝΆΛΥΣΗ  ΔΕΔΟΜΈΝΩΝ',done:false}],
+    '2026-12-08':[{id:'mail',text:'Emails',done:true},{id:'work',text:'Ανάλυση δεδομένων'.normalize('NFD'),done:false}],
+    [TOMORROW]:[{id:'future',text:'Future task',done:false}]
+  });
+  f.click('#libraryShortcut');f.click('#goalTomorrow');f.eval('setView("daily")');
+  const before=f.w.localStorage.getItem('metron.local.record');
+  const titles=selector=>[...f.document.querySelectorAll(selector)].map(n=>n.querySelector('span').textContent.normalize());
+  assert.deepEqual(titles(recentQuick),['Ανάλυση δεδομένων','Older task','Emails']);
+  assert.deepEqual([...f.document.querySelectorAll(recentQuick+' small')].map(n=>n.textContent),['Yesterday','2 days ago','Yesterday']);
+  f.click('#minimalGoal');
+  assert.deepEqual(titles(recentDialog),titles(recentQuick));
+  assert.equal(f.q('#minimalGoalForm').hidden,true);
+  assert.equal(f.document.activeElement,f.q(recentDialog));
+  f.click('#minimalGoalCancel');
+  assert.equal(f.w.localStorage.getItem('metron.local.record'),before);
+  assert.deepEqual(choices(f),[]);assert.ok(!f.block('focus').intendedGoal);
+  f.click(recentQuick);
+  assert.equal(f.state().days[DAY].priorities.length,1);
+  assert.deepEqual(goalOrder(f,TOMORROW),['future']);
+});
+
+test('recent goal selection preserves settings and the next step, with a fresh ID and no inherited time', async t => {
+  const f=await fixture(t);seed(f,{goals:[]});
+  const yesterday='2026-12-08',text='Review <b>private</b> "draft"',pace={label:'deep',min:15,target:60};
+  withHistory(f,{[yesterday]:[{id:'prior',text,done:true,pace}]});
+  f.eval(`getDay('2026-12-08').goalSessions=[{token:'before',blockId:'earlier',completedAt:Date.now()-86400000,
+    totalMs:1200000,goals:[{id:'prior',text:${JSON.stringify(text)},ms:1200000}],step:{id:'prior',text:'Revisit Figure 4'}}];save()`);
+  const history=f.state().days[yesterday],summary=f.summary();
+  assert.equal(f.q(recentQuick+' b'),null);
+  assert.equal(f.q(recentQuick+' span').textContent,text);
+  f.click(recentQuick+' span');
+  const intended=f.block('focus').intendedGoal;
+  assert.ok(intended.id);assert.notEqual(intended.id,'prior');
+  assert.equal(intended.text,text);
+  assert.deepEqual(choices(f),[{...intended,done:false,pace,trackedMs:0}]);
+  assert.match(f.q('#paceResume').textContent,/Revisit Figure 4/);
+  assert.deepEqual(f.summary(),summary);assert.deepEqual(ledger(f),[]);
+  assert.deepEqual(f.state().days[yesterday],history);
+  const loaded=await restore(t,f);
+  assert.deepEqual(loaded.block('focus').intendedGoal,intended);
+  loaded.click('#minimalGoal');assert.equal(loaded.q(recentDialog),null);
+  loaded.click('#minimalGoalClear');loaded.click(quickDirection(intended.id));
+  assert.deepEqual(goalOrder(loaded),[intended.id]);
+  await finish(loaded);
+  assert.deepEqual(goalInfo(loaded).selectedIds,[intended.id]);
+  assert.deepEqual(ledger(loaded),[]);
+  await answer(loaded);
+  assert.equal(choices(loaded)[0].trackedMs,25*MINUTE);
+  assert.equal(choices(loaded,yesterday)[0].trackedMs,20*MINUTE);
+  assert.equal(ledger(loaded).length,1);
+  assert.doesNotMatch(JSON.stringify(loaded.summary()),/private|Revisit Figure/);
+});
+
+test('recent suggestions leave today’s order intact, collapse duplicates and expose overflow in the picker',async t=>{
+  const f=await fixture(t);seed(f);
+  withHistory(f,{
+    '2026-12-08':[{id:'figure',text:'Finish   the FIGURE',done:false},{id:'x',text:'Outline',done:false,pace:{label:'shallow'}}],
+    '2026-12-07':[{id:'x',text:'outline',done:false,pace:{label:'deep'}},{id:'y',text:'Run model',done:false}]
+  });
+  assert.deepEqual([...f.document.querySelectorAll('#minimalGoalQuick [data-direction-goal]')].map(n=>n.dataset.directionGoal),goalOrder(f));
+  assert.equal(f.document.querySelectorAll(recentQuick).length,1);
+  f.click('#minimalGoalAll');
+  assert.deepEqual([...f.document.querySelectorAll(recentDialog+' span')].map(n=>n.textContent),['Outline','Run model']);
+  f.click(recentDialog);
+  assert.equal(choices(f).at(-1).pace.label,'shallow');
+  f.click('[data-mini-block="next"]');f.click(recentQuick);
+  assert.equal(f.block('next').intendedGoal.text,'Run model');
+  assert.equal(choices(f).length,5);
+  assert.equal(f.block('focus').intendedGoal.text,'Outline');
+});
+
+test('recent suggestions skip gaps and archived goals and refresh on changes of year and block date',async t=>{
+  const f=await fixture(t,{now:new Date('2027-01-01T12:00:00').getTime()});seed(f,{goals:[]});
+  withHistory(f,{'2026-12-30':GOALS,'2026-12-29':[{id:'old',text:'Before the window',done:false}]});
+  assert.equal(f.q(recentQuick+' small').textContent,'2 days ago');
+  assert.equal(f.document.querySelectorAll(recentQuick).length,3);
+  assert.ok(!f.state().days['2026-12-31']);
+  f.eval("removeGoal('2026-12-30','figure');window.MetronGoals.renderDirection()");
+  assert.equal(f.q(recentQuick+' span').textContent,GOALS[1].text);
+  f.eval("setDate('2026-12-31');window.MetronGoals.renderDirection()");
+  assert.equal(f.q(recentQuick+' small').textContent,'30 Dec');
+  assert.equal(f.document.querySelectorAll(recentQuick).length,3);
+});
+
+test('recent goals respect the daily limit and reject stale suggestions after a source edit',async t=>{
+  const f=await fixture(t);seed(f,{goals:[]});
+  withHistory(f,{'2026-12-08':GOALS});
+  f.click('#minimalGoal');
+  f.eval("saveGoal('2026-12-08',{id:'figure',text:'Replacement'})");
+  f.click(recentDialog);
+  assert.ok(!f.block('focus').intendedGoal);assert.deepEqual(goalOrder(f),[]);
+  assert.equal(f.q('#minimalGoalError').hidden,false);
+  f.click('#minimalGoalCancel');
+  seed(f,{goals:Array.from({length:50},(_,i)=>({id:'goal'+i,text:'Task '+i,done:false}))});
+  assert.equal(f.q(recentQuick),null);
+  f.click('#minimalGoalAll');assert.equal(f.q(recentDialog),null);
+  assert.equal(f.document.querySelectorAll('#minimalGoalChoices [data-direction-goal]').length,50);
+});
+
+test('recent goals roll back together with the direction on a failed local save',async t=>{
+  const f=await fixture(t);seed(f,{goals:[],selectedId:'rest'});
+  withHistory(f,{'2026-12-08':GOALS});
+  const before=f.w.localStorage.getItem('metron.local.record');
+  f.storage.fail=true;f.click(recentQuick);
+  assert.equal(f.q('#minimalGoalError').hidden,false);
+  assert.ok(!f.block('next').intendedGoal);assert.ok(!f.block('rest').intendedGoal);
+  assert.deepEqual(goalOrder(f),[]);
+  assert.equal(f.w.localStorage.getItem('metron.local.record'),before);
+});
+
 test('Something else appends a checklist goal to the focus date and reuses an existing name on the next block', async t => {
   const f=await fixture(t);seed(f,{goals:[]});
   f.click('#libraryShortcut');f.click('#goalTomorrow');f.eval('setView("daily")');

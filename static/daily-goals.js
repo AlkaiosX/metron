@@ -65,6 +65,10 @@
     setNewGoal('minimalGoal');
     if (goalDialog.open) goalDialog.close();
     picker = null;
+    $g('minimalGoalChoices').replaceChildren();
+    quick.replaceChildren();
+    quickKey = '';
+    quickContext = null;
     message();
     return false;
   }
@@ -84,14 +88,21 @@
       aria-pressed="${chosen}" title="${E(goal.text)}"><span>${E(goal.text)}</span>${goal.pace?.target ? '<small>' + (goal.trackedMs>=goal.pace.target*60000 ? 'Target reached' : E(duration(goal.pace.target*60000-goal.trackedMs))+' left') + '</small>' : ''}${goal.done ? '<small>Done</small>' : ''}${mark}</button>`;
   }
 
+  function recentButton({source, goal}, index) {
+    const when = currentDate !== dateKey() ? prettyDate(source, {day:'numeric', month:'short'})
+      : source === shiftDate(currentDate, -1) ? 'Yesterday' : '2 days ago';
+    const action = `${goal.text} · ${when}. Add to Plan and select for this block`;
+    return `<button type="button" class="direction-option direction-recent" data-recent-goal="${index}"
+      aria-label="${E(action)}" title="${E(action)}"><span>${E(goal.text)}</span><small>${E(when)}</small></button>`;
+  }
+
   function renderDirection() {
     checkDraftOwner();
     const block = directionTarget();
     window.MetronPace?.resume(block?.intendedGoal);
     if (goalDialog.open && (picker?.owner !== state || picker.date !== currentDate || picker.block !== block)) goalDialog.close();
-    quickContext = block ? { owner: state, date: currentDate, block } : null;
     $g('minimalDirection').hidden = !block;
-    if (!block) { quickKey = ''; return; }
+    if (!block) { quickKey = ''; quickContext = null; quick.replaceChildren(); return; }
     const selected = block.intendedGoal;
     const goals = goalChoices(currentDate);
     const next = block !== getSelected();
@@ -103,15 +114,21 @@
     button.classList.toggle('empty', !selected);
     button.title = (selected ? 'Change goal for ' : 'Choose a goal for ') + block.title;
     button.setAttribute('aria-label', selected ? `Change main goal for ${block.title}. ${title}` : `Choose a main goal for ${block.title}`);
-    const key = JSON.stringify([currentDate, block.id, selected?.id, goals]);
+    // Keep today's first three choices. Fill spare slots with recent goals and
+    // always leave room for one suggestion if today's list already fills them.
+    const limit = 3;
+    const recent = selected ? [] : recentGoalChoices(currentDate);
+    const preview = recent.slice(0, Math.max(1, limit - goals.length));
+    quickContext = { owner: state, date: currentDate, block, recent: preview };
+    const key = JSON.stringify([currentDate, dateKey(), block.id, selected?.id, goals, preview, recent.length]);
     if (key === quickKey) return;
     quickKey = key;
     quick.hidden = !!selected;
     if (selected) { quick.replaceChildren(); return; }
-    // Keep the timer close even with a long checklist. All goals stay available in order.
-    const limit = 3;
+    const more = goals.length > limit || recent.length > preview.length;
     quick.innerHTML = goals.slice(0, limit).map(goal => directionButton(goal)).join('')
-      + (goals.length > limit ? `<button type="button" class="direction-option direction-more" id="minimalGoalAll">All ${goals.length} goals</button>` : '')
+      + preview.map(recentButton).join('')
+      + (more ? `<button type="button" class="direction-option direction-more" id="minimalGoalAll">${recent.length ? 'More goals' : 'All ' + goals.length + ' goals'}</button>` : '')
       + `<button type="button" class="direction-option direction-other" id="minimalGoalQuickOther">${icon('plus')}Something else</button>`;
   }
 
@@ -132,10 +149,13 @@
     checkDraftOwner();
     const block = directionTarget();
     if (!block || goalDialog.open) return;
-    picker = { owner: state, date: currentDate, block };
+    const recent = recentGoalChoices(currentDate);
+    picker = { owner: state, date: currentDate, block, recent };
     const goals = goalChoices(currentDate);
     $g('minimalGoalBlock').textContent = `Choose one main goal for “${block.title}”.`;
-    $g('minimalGoalChoices').innerHTML = goals.map(goal => directionButton(goal, block.intendedGoal?.id)).join('');
+    const list = $g('minimalGoalChoices');
+    list.innerHTML = goals.map(goal => directionButton(goal, block.intendedGoal?.id)).join('')
+      + (recent.length ? '<p class="direction-recent-heading">Select a recent goal to add it to Plan.</p>' + recent.map(recentButton).join('') : '');
     $g('minimalGoalClear').hidden = !block.intendedGoal;
     setNewGoal('minimalGoal');
     $g('minimalGoalForm').hidden = true;
@@ -143,8 +163,8 @@
     $g('minimalGoalOther').setAttribute('aria-expanded', 'false');
     directionError();
     goalDialog.showModal();
-    if (custom || !goals.length) showCustomGoal();
-    else ($g('minimalGoalChoices').querySelector('[aria-pressed=true]') || $g('minimalGoalChoices').firstElementChild).focus();
+    if (custom || (!goals.length && !recent.length)) showCustomGoal();
+    else (list.querySelector('[aria-pressed=true]') || list.querySelector('button')).focus();
   }
 
   function setDirection(choice, context) {
@@ -167,16 +187,19 @@
     $g('minimalGoal').focus({ preventScroll: true });
   }
   $g('minimalGoal').addEventListener('click', () => openDirection());
-  quick.addEventListener('click', event => {
+  function pickDirection(event, context) {
     const button = event.target.closest('button');
     if (!button) return;
     if (button.dataset.directionGoal) {
-      setDirection({ id: button.dataset.directionGoal }, quickContext);
+      setDirection({ id: button.dataset.directionGoal }, context);
+    } else if (button.hasAttribute('data-recent-goal')) {
+      const recent = context?.recent[Number(button.dataset.recentGoal)];
+      if (recent) setDirection({ recent }, context);
     } else openDirection(button.id === 'minimalGoalQuickOther');
-  });
+  }
+  quick.addEventListener('click', event => pickDirection(event, quickContext));
   $g('minimalGoalChoices').addEventListener('click', event => {
-    const button = event.target.closest('[data-direction-goal]');
-    if (button) setDirection({ id: button.dataset.directionGoal }, picker);
+    if (goalDialog.open) pickDirection(event, picker);
   });
   $g('minimalGoalOther').addEventListener('click', showCustomGoal);
   $g('minimalGoalClear').addEventListener('click', () => setDirection({ id: null }, picker));
@@ -196,7 +219,7 @@
   $g('minimalGoalRecovery').addEventListener('click', () => $g('cloudOpen')?.click());
   for (const id of ['minimalGoalCancel', 'minimalGoalClose']) $g(id).addEventListener('click', () => goalDialog.close());
   goalDialog.addEventListener('close', () => {
-    if (!goalDialog.open) { picker = null; setNewGoal('minimalGoal'); }
+    if (!goalDialog.open) { picker = null; $g('minimalGoalChoices').replaceChildren(); setNewGoal('minimalGoal'); }
   });
 
   function timeLabel(ms) {

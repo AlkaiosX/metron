@@ -20,6 +20,8 @@ Open **Profiles** or use the shortcut in **Focus** or **Plan** to choose Balance
 
 Before a focus block, pick one main goal under **Today’s direction**. Tap one of the first three goals, open the full list, or choose **Something else** to write a new goal. This also adds it to the day's checklist. Tap your selection to change or clear it. During a break you can choose a goal for the next focus block.
 
+Focus also suggests goals from the two calendar days before the block, with unfinished goals first. Select a dated suggestion to add it to that day’s Plan and set the block’s direction in one tap. The work type, minimum and target carry over. The new goal starts unchecked with zero time. A title already in the day’s Plan takes precedence. Viewing a suggestion makes no changes.
+
 At the end, confirm what you actually worked on. Your planned goal starts selected if it is still on the list and you recorded time. Change it, select several goals or clear the selection. **Great**, **OK** or **Not good** saves the check-in. If the bell rang over a minute ago, account for the extra time in this same form. Your first rating counts even if you choose how to record the extra time afterwards.
 
 Recorded focus is shared equally across your final selection. For example, 25 minutes across two goals gives each 12 minutes 30 seconds. Breaks and pauses are excluded. Completing goals remains a separate choice in Plan.
