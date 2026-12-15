@@ -521,6 +521,36 @@ body.minimal-home{--sidebar:90px;--bg:#f9faf8;background:#f9faf8;color:#253c31}
 @media(max-width:700px){.direction-option{min-height:42px;padding:8px 10px;font-size:12px}#minimalDirection{margin-bottom:16px}}
 @media(min-width:701px) and (max-height:770px){#minimalDirection{margin-bottom:12px}.direction-quick{margin-top:8px}.direction-quick .direction-option{min-height:34px;padding:6px 9px;font-size:12px}}
 
+/* Each picker row has two independent targets. The dismiss control never
+   selects a direction or starts a block. */
+.direction-pair{display:flex;align-items:stretch;min-width:0}
+.direction-pair .direction-option{flex:1 1 auto;border-radius:10px 0 0 10px}
+.goal-dismiss{display:inline-flex;align-items:center;justify-content:center;flex:none;width:40px;min-height:38px;border:1px solid #d5e0d2;border-left:0;border-radius:0 10px 10px 0;background:transparent;color:#60745a;cursor:pointer;padding:0}
+.goal-dismiss svg{width:15px;height:15px;pointer-events:none}
+.direction-quick .direction-pair{max-width:48%}
+.direction-quick .direction-pair .direction-option{max-width:none;flex-direction:column;gap:1px;padding:5px 10px}
+.direction-pair .direction-option small{white-space:nowrap}
+#minimalGoalChoices .direction-option{flex-wrap:wrap}
+#minimalGoalChoices .direction-pair .direction-option span{flex-basis:7em}
+.goal-checklist .goal-item:has(.goal-carry-heading){position:relative;padding-top:46px}
+.goal-carry-heading{position:absolute;top:17px;left:0;line-height:18px;font-size:13px;font-weight:600;color:#556b4e}
+.goal-checklist.goal-reordering .goal-carry-heading{visibility:hidden}
+.goal-since{display:block;color:#63765c;font-size:11px;font-weight:500;line-height:1.55;margin-top:2px}
+#goalEarlier{margin:20px 0 6px;padding-top:18px;border-top:1px solid #e4ebdf}
+#goalEarlier h3{margin:0;color:#41583c;font-size:15px;line-height:1.4;font-weight:600}
+#goalEarlier p{margin:3px 0 10px;color:#60745a;font-size:13px;line-height:1.5}
+#goalEarlierList{list-style:none;padding:0;margin:0}
+#goalEarlierList li{display:flex;gap:12px;align-items:center;padding:5px 0;border-bottom:1px solid #edf0e9;color:#41583c;font-size:14px}
+#goalEarlierList span{flex:1;min-width:0;overflow-wrap:anywhere}
+#goalEarlierList small{white-space:nowrap;color:#60745a}
+#goalEarlierList .goal-dismiss{border:0;border-radius:10px}
+.goal-dismiss:hover,.goal-dismiss:focus-visible{background:#fff1e9;color:#97432b}
+#goalEarlierList .goal-dismiss:focus-visible{outline:2px solid #537248;outline-offset:1px}
+@media(max-width:700px){
+ .direction-quick .direction-pair{max-width:100%}
+ .goal-dismiss{min-height:44px;width:44px}
+}
+
 </style><style>
 .activity-panel{margin:0 0 24px;padding:24px;border:1px solid #dfe6d9;border-radius:18px;background:#fff}.activity-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:20px}.activity-heading h2{margin:5px 0 7px;font-size:23px;font-weight:600;color:#3e5535}.activity-heading p{margin:0;color:#7a8772;font-size:13px;line-height:1.6}.activity-status{flex:none;padding:7px 10px;border-radius:99px;background:#f0f3ed;color:#6b7b62;font-size:11px;font-weight:600;white-space:nowrap}.activity-status[data-state=recording]{background:#e8f2df;color:#4f713b}.activity-status[data-state=setup-needed],.activity-status[data-state=unavailable]{background:#f6f1e8;color:#8a724a}.activity-toolbar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:23px 0 10px}.activity-toolbar label{display:flex;align-items:center;gap:9px;font-size:12px;color:#6b7a61}.activity-toolbar input,.activity-toolbar select{max-width:100%;padding:8px 10px;border:1px solid #d7e1cf;border-radius:9px;background:#fbfcf9;color:#3c5132;font:inherit;min-height:38px}.activity-toolbar select{max-width:330px}.activity-block-filter{margin-left:auto;min-width:0}.activity-toolbar .text-btn{font-size:12px}.activity-connection{font-size:12px;line-height:1.6;color:#78866e;margin:12px 0 20px}.activity-report-summary{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:12px;padding:12px 0;border-top:1px solid #edf0e9}.activity-report-summary strong{font-weight:600;color:#4d6342}.activity-report-summary span{color:#819074}.activity-bars{list-style:none;padding:0!important;margin:7px 0 15px!important;display:grid;gap:14px}.activity-bar-label{display:flex;justify-content:space-between;gap:14px;font-size:13px;line-height:1.5;margin-bottom:6px;color:#4c6043}.activity-bar-label>span{min-width:0;overflow-wrap:anywhere}.activity-bar-label strong{flex:none;font-size:12px;font-weight:500;white-space:nowrap;font-variant-numeric:tabular-nums}.activity-bar-label small{font-weight:400;color:#8c9783;font-size:11px}.activity-bar-track{height:9px;border-radius:99px;background:#edf1e8;overflow:hidden}.activity-bar-track>span{display:block;height:100%;border-radius:inherit;background:#86a572;max-width:100%}.activity-kind-site .activity-bar-track>span{background:#789b8c}.activity-kind-idle .activity-bar-track>span,.activity-kind-locked .activity-bar-track>span{background:#b4ad96}.activity-kind-unavailable .activity-bar-track>span,.activity-kind-excluded .activity-bar-track>span{background:repeating-linear-gradient(45deg,#c7cdbf,#c7cdbf 5px,#e1e6da 5px,#e1e6da 10px)}.activity-coverage,.activity-note{font-size:11px;line-height:1.65;color:#7d8973;margin:10px 0}.activity-empty{padding:24px 18px;background:#f7f9f3;border:1px dashed #dce5d2;border-radius:12px;font-size:13px;line-height:1.7;color:#809173}.activity-actions{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-top:18px;padding-top:14px;border-top:1px solid #edf0e9}.activity-actions .text-btn{font-size:12px}.activity-error{font-size:12px;line-height:1.6;color:#994f3d;margin:12px 0 0}.activity-completion{margin:18px 0;border:1px solid #dbe5d2;border-radius:12px;background:#fafcf7;padding:12px 15px;text-align:left}.activity-completion>summary{cursor:pointer;color:#668156;font-size:12px;font-weight:600}.activity-completion .activity-report-summary{margin-top:12px}.activity-completion .activity-bar-label{font-size:12px}.activity-completion .activity-bars{gap:11px}.activity-completion .activity-empty{padding:12px;font-size:12px}.activity-setup{max-width:630px;width:calc(100% - 32px);max-height:85vh;border:1px solid #dbe5d1;border-radius:18px;color:#536647}.activity-setup .modal-body{font-size:13px;line-height:1.8}.activity-setup-steps{padding-left:22px;display:grid;gap:13px}.activity-setup a{color:#4d7847;text-underline-offset:3px}.activity-panel [hidden],.activity-completion[hidden]{display:none!important}.activity-panel :is(button,input,select):focus-visible,.activity-setup :is(button,a):focus-visible{outline:2px solid #6f8a5d;outline-offset:3px}@media(max-width:600px){.activity-panel{padding:20px 16px}.activity-heading{flex-direction:column;gap:12px}.activity-heading h2{font-size:22px}.activity-toolbar{gap:12px}.activity-block-filter{margin-left:0;flex-basis:100%}.activity-toolbar select{flex:1;min-width:0;max-width:100%}.activity-actions{gap:12px 17px}.activity-bar-label{font-size:12px}.activity-bar-label strong{font-size:11px}.activity-report-summary{font-size:11px}.activity-completion{padding:12px}.activity-setup{max-height:90vh}}
 
@@ -845,6 +875,11 @@ body.minimal-home{--sidebar:90px;--bg:#f9faf8;background:#f9faf8;color:#253c31}
   <div class="goal-empty" id="goalPlanEmpty"><span data-icon="check-badge"></span><h3>Give the day a direction.</h3><p>Start with one small, specific goal. You can add more as you go.</p></div>
   <p id="goalOverflow" class="goal-plan-error" role="status" hidden></p>
   <p class="goal-plan-hint">Unchecked goals move to the next day. Tick a goal to finish it. See daily and total time in Progress.</p>
+  <section id="goalEarlier" aria-labelledby="goalEarlierHeading" hidden>
+    <h3 id="goalEarlierHeading">Earlier goals</h3>
+    <p>These are still suggested in Focus. Hide one to keep it in its original plan only.</p>
+    <ul id="goalEarlierList"></ul>
+  </section>
   <details class="goal-logged-history" id="goalRemovedHistory" hidden><summary>Previously logged goals</summary><p>These goals were removed from the checklist. Their recorded time is kept.</p><ul id="goalRemovedList"></ul></details>
 </section><div class="tool-view-intro"><div><h1>Make a little room for progress.</h1><p>Choose your goals for today or tomorrow.</p></div></div>
 <div class="sr-only" id="dateHeading"></div>
@@ -2563,25 +2598,71 @@ function goalChoices(date){
  for(const session of day?.goalSessions||[])for(const goal of session.goals)totals.set(goal.id,(totals.get(goal.id)||0)+goal.ms);
  return (day?.priorities||[]).map(goal=>({...goal,trackedMs:totals.get(goal.id)||0}));
 }
-// Focus suggestions are read-only. Never create missing days or offer old IDs for time allocation.
-function recentGoalChoices(date){
- const current=state.days[date]?.priorities;
- if(!current||current.length>=50)return [];
- const title=goal=>goal.text.trim().normalize('NFC').replace(/\s+/gu,' ').toLowerCase();
- const seen=new Set(current.map(title)),open=[],finished=[];
- for(const offset of [-1,-2]){
-  const source=shiftDate(date,offset);
-  const goals=state.days[source]?.priorities||[];
-  // Prefer an open item within one day, but take settings from the most recent day.
-  for(const done of [false,true])for(const goal of goals){
-   if(!!goal.done!==done)continue;
-   const key=title(goal);
-   if(!key||seen.has(key))continue;
-   seen.add(key);
-   (done?finished:open).push({source,goal});
+// The checklist can be reordered explicitly. Otherwise put today's additions
+// first, including on upgrade when older entries already precede new ones.
+function planOrder(day,items){
+ return day?.customGoalOrder ? items : [...items.filter(g=>!g.origin),...items.filter(g=>g.origin)];
+}
+function planGoalChoices(date){
+ return planOrder(state.days[date],goalChoices(date));
+}
+const goalTitleKey=text=>text.trim().normalize('NFC').replace(/\s+/gu,' ').toLowerCase();
+// Explicitly retyping a same-day name can reuse its settings without
+// creating a duplicate. Prefer an open copy when both exist.
+function typedGoalMatch(date,text){
+ const key=goalTitleKey(text);
+ const matches=key&&state.days[date]?.priorities.filter(g=>goalTitleKey(g.text)===key);
+ return matches ? matches.find(g=>!g.done)||matches[0] : undefined;
+}
+function earlierGoalDays(date){
+ return [shiftDate(date,-1),shiftDate(date,-2)];
+}
+// Dismissals are scoped to the previous two dates. Store only date/ID pairs,
+// never titles or a permanent blacklist which might hide a new task.
+function dismissedRefs(raw,date){
+ if(!Array.isArray(raw))return {};
+ const days=earlierGoalDays(date);
+ const refs=raw.slice(0,100).filter(x=>typeof x==='string'&&x[10]===':'&&days.includes(x.slice(0,10))&&goalId(x.slice(11)));
+ return refs.length?{dismissedGoals:[...new Set(refs)]}:{};
+}
+function dismissEarlierCopies(date,goal){
+ const refs=new Set(state.days[date]?.dismissedGoals);
+ const names=new Set([goalTitleKey(goal.text)]),origins=new Set([goal.origin]);
+ for(const source of earlierGoalDays(date)){
+  for(const item of state.days[source]?.priorities||[]){
+   const ref=source+':'+item.id,origin=item.origin||ref,key=goalTitleKey(item.text);
+   if(names.has(key)||origins.has(origin)){
+    refs.add(ref);origins.add(origin);names.add(key);
+   }
   }
  }
- return open.concat(finished);
+ return dismissedRefs([...refs],date);
+}
+// Never create a date while browsing. A checked, renamed or dismissed goal
+// still shadows its older copies so they cannot return as suggestions.
+function recentGoalChoices(date){
+ const day=state.days[date];
+ if(!day||day.priorities.length>=50)return [];
+ const names=new Set(day.priorities.map(g=>goalTitleKey(g.text)));
+ const origins=new Set(day.priorities.map(g=>g.origin).filter(Boolean));
+ const [yesterday,prior]=earlierGoalDays(date),open=[];
+ const hidden=new Set([...(day.dismissedGoals||[]),...(state.days[yesterday]?.dismissedGoals||[])]);
+ for(const source of [yesterday,prior]){
+  const goals=state.days[source]?.priorities||[];
+  for(const done of [false,true])for(const goal of goals){
+   if(!!goal.done!==done)continue;
+   const key=goalTitleKey(goal.text),ref=source+':'+goal.id,origin=goal.origin||ref;
+   if(!done&&key&&!names.has(key)&&!origins.has(origin)&&!hidden.has(ref))open.push({source,goal});
+   names.add(key);origins.add(origin);
+  }
+ }
+ return open;
+}
+function hideRecentGoal(date,recent){
+ if(!validDate(date)||!recent||!recentGoalChoices(date).some(r=>r.source===recent.source&&r.goal===recent.goal))
+  return {ok:false,message:'The earlier goals changed. Review the list and try again.'};
+ if(ThesisCloud.locked||ThesisCloud.pending||saveBlocked)return {ok:false,message:'Review local saving before changing goals.'};
+ return commitGoalList(date,state.days[date].priorities,'Suggestion hidden.',null,null,dismissEarlierCopies(date,recent.goal));
 }
 function goalFeedbackInfo(item){
  const marker=item?.block?.completionFeedback,day=state.days[item?.date];
@@ -2612,8 +2693,8 @@ function buildGoalSession(item,goalIds){
  if(intended)session.intendedGoal=intended;
  return session;
 }
-function commitGoalList(date,priorities,message,id,directionBlock=null){
- const owner=state,oldDay=state.days[date],nextDay={...(oldDay||freshDay(state,[])),priorities};
+function commitGoalList(date,priorities,message,id,directionBlock=null,changes={}){
+ const owner=state,oldDay=state.days[date],nextDay={...(oldDay||freshDay(state,[])),...changes,priorities};
  // A custom goal and the block that references it must survive or roll back together.
  if(directionBlock){
   const goal=priorities.find(g=>g.id===id);
@@ -2637,9 +2718,9 @@ function commitGoalList(date,priorities,message,id,directionBlock=null){
   }
   nextDay.blocks=oldDay.blocks.map(block=>{
    if(block.intendedGoal?.id!==id||block.done||runningFor(block,date)||
-      block.remainingMs!==block.minutes*60000||goal?.text===block.intendedGoal.text)return block;
+      block.remainingMs!==block.minutes*60000||(!goal?.done&&goal?.text===block.intendedGoal.text))return block;
    const updated={...block};
-   if(goal)updated.intendedGoal=goalSnapshot(goal);
+   if(goal&&!goal.done)updated.intendedGoal=goalSnapshot(goal);
    else delete updated.intendedGoal;
    return updated;
   });
@@ -2669,7 +2750,7 @@ function saveGoal(date,change,directionBlock=null){
  if(!editing&&goals.length>=50)return fail('This day already has 50 goals. Remove one before adding another.');
  if(!editing&&change.label!==undefined&&!['auto','deep','shallow','unknown'].includes(change.label))return fail('Choose a valid work type.');
  const prefs=MetronPaceCore.goalPrefs(editing?old.pace:change);
- const goal={...prefs,id:old?.id||uid(),text,done:Object.hasOwn(change,'done')?change.done:old?.done||false,...MetronPaceCore.goalOrigin(old?.origin,date)};
+ const goal={...prefs,id:old?.id||uid(),text,done:Object.hasOwn(change,'done')?change.done:old?.done||false,...MetronPaceCore.goalOrigin(editing?old.origin:change.origin,date)};
  if(old&&old.text===goal.text&&old.done===goal.done)return {ok:true,message:'Goal is already saved.',id:goal.id};
  return commitGoalList(date,editing?goals.map(item=>item.id===goal.id?goal:item):[...goals,goal],editing?'Goal updated.':'Goal added.',goal.id,directionBlock);
 }
@@ -2681,24 +2762,25 @@ function chooseBlockGoal(date,block,{id,text,label,recent}){
   const match=recentGoalChoices(date).find(row=>row.source===recent.source&&row.goal===recent.goal);
   if(!match)return {ok:false,message:'The recent goals changed. Reopen the list to choose again.'};
   const prefs=match.goal.pace;
-  return saveGoal(date,{text:match.goal.text,label:prefs?.label,min:prefs?.min,target:prefs?.target},block);
+  return saveGoal(date,{text:match.goal.text,origin:match.goal.origin||match.source+':'+match.goal.id,label:prefs?.label,min:prefs?.min,target:prefs?.target},block);
  }
  if(text!==undefined){
   const name=cleanText(text,300).trim();
   if(!name)return {ok:false,message:'Enter a goal first.'};
-  const key=name.normalize().toLowerCase();
-  const match=goals.find(g=>g.text.trim().normalize().toLowerCase()===key);
+  const match=typedGoalMatch(date,name);
   if(!match)return saveGoal(date,{text:name,label},block);
   id=match.id;
  }
+ if(text===undefined&&id!==null&&!goals.some(g=>g.id===id&&!g.done))return {ok:false,message:'Choose an open goal from this plan.'};
  return commitGoalList(date,goals,'Direction saved.',id,block);
 }
 function removeGoal(date,id){
  if(!validDate(date)||!goalId(id))return {ok:false,message:'Choose a valid goal.'};
  if(ThesisCloud.locked||ThesisCloud.pending||saveBlocked)return {ok:false,message:'Review local saving before changing goals.'};
  const goals=state.days[date]?.priorities||[];
- if(!goals.some(goal=>goal.id===id))return {ok:false,message:'This goal is no longer on this day’s list.'};
- return commitGoalList(date,goals.filter(goal=>goal.id!==id),'Goal removed. Its recorded time is kept.',id);
+ const removed=goals.find(goal=>goal.id===id);
+ if(!removed)return {ok:false,message:'This goal is no longer on this day’s list.'};
+ return commitGoalList(date,goals.filter(goal=>goal.id!==id),'Goal removed. Its recorded time is kept.',id,null,dismissEarlierCopies(date,removed));
 }
 function reorderGoals(date,orderedIds,expectedIds){
  const fail=message=>({ok:false,message});
@@ -2706,14 +2788,14 @@ function reorderGoals(date,orderedIds,expectedIds){
  orderedIds=Array.from(orderedIds);expectedIds=Array.from(expectedIds);
  if(orderedIds.some(id=>!goalId(id))||expectedIds.some(id=>!goalId(id)))return fail('Choose a valid goal order.');
  if(ThesisCloud.locked||ThesisCloud.pending||saveBlocked)return fail('Review local saving before changing goals.');
- const goals=state.days[date]?.priorities||[],currentIds=goals.map(goal=>goal.id);
+ const day=state.days[date],goals=planOrder(day,day?.priorities||[]),currentIds=goals.map(goal=>goal.id);
  // A drop belongs to the exact list that was picked up. Never overwrite an
  // intervening reorder or lose a goal added while that gesture was in progress.
  if(expectedIds.length!==goals.length||currentIds.some((id,index)=>id!==expectedIds[index]))return fail('The goal list changed. Review its current order and try again.');
  const byId=new Map(goals.map(goal=>[goal.id,goal]));
  if(orderedIds.length!==goals.length||new Set(orderedIds).size!==orderedIds.length||orderedIds.some(id=>!byId.has(id)))return fail('Reorder the existing goals without adding or removing any.');
  if(currentIds.every((id,index)=>id===orderedIds[index]))return {ok:true,message:'Goal order is already saved.'};
- return commitGoalList(date,orderedIds.map(id=>byId.get(id)),'Goal order saved.');
+ return commitGoalList(date,orderedIds.map(id=>byId.get(id)),'Goal order saved.',null,null,{customGoalOrder:true});
 }
 /* A return record is created by a real countdown completion, never inferred
    from old completed blocks. Its timing snapshot survives reloads unchanged. */
@@ -2758,6 +2840,7 @@ function normalizeState(raw){
   }
   out.days[key]={care:{anchorMs:finiteNumber(d.care?.anchorMs,-1e9,1e12,0),breakId:cleanText(d.care?.breakId,100)||null},priorities:normalizePriorities(d.priorities,key),goalSessions:normalizeGoalSessions(d.goalSessions,Date.now(),key),
   ...(d.goalCarry===true?{goalCarry:true}:{}),
+  ...(d.customGoalOrder===true?{customGoalOrder:true}:{}),...dismissedRefs(d.dismissedGoals,key),
   ...(Number.isInteger(d.goalOverflow)&&d.goalOverflow>0&&d.goalOverflow<=100000?{goalOverflow:d.goalOverflow}:{}),
   workLog:MetronBreakTimeCore.normalizeWorkLog(d.workLog,key),quickChecks:normalizeQuickChecks(d.quickChecks),timelineStart:validTime(d.timelineStart)?d.timelineStart:(out.routine.time||'09:00'),deliverable:cleanText(d.deliverable,600),section:cleanText(d.section,180),doneMeans:cleanText(d.doneMeans,300),deliverableDone:d.deliverableDone===true&&!!cleanText(d.deliverable,600).trim(),progress:cleanText(d.progress,4000),blocker:cleanText(d.blocker,4000),nextAction:cleanText(d.nextAction,2000),habit:normalizeHabit(d.habit,out.routine.entryMinutes,key),timeGoalMinutes:normalizeTimeGoal(d.timeGoalMinutes),manualSessions:normalizeManualSessions(d.manualSessions,key),breakLog:MetronBreakTimeCore.normalizeLog(d.breakLog,key),replannedBlocks,blocks,selectedId:blocks.some(b=>b.id===d.selectedId)?d.selectedId:(blocks.find(b=>!b.done)||blocks[0])?.id||null};
  freezeWorkedSchedule(out.days[key],key,out);
@@ -5552,7 +5635,7 @@ ThesisCloud.attach({
 
   // Plan can be showing a different date. Always follow the focus timer's day.
   const goalDialog = $g('minimalGoalDialog'), quick = $g('minimalGoalQuick');
-  let picker = null, quickContext = null, quickKey = '';
+  let picker = null, quickContext = null, quickKey = '', earlierContext = null;
   const labels = { deep: 'Deep', shallow: 'Shallow', unknown: 'Unlabelled' };
 
   // Keep the suggestion inside the Auto option. A manual choice survives typing.
@@ -5569,14 +5652,13 @@ ThesisCloud.attach({
     hint.classList.toggle('sr-only', !mixed);
     if (prefix === 'minimalGoal') {
       // Only Focus reuses an exact match. Plan permits independent goals with the same title.
-      const key = text.normalize().toLowerCase();
-      const match = key && state.days[currentDate]?.priorities.find(g => g.text.trim().normalize().toLowerCase() === key);
+      const match = typedGoalMatch(currentDate, text);
       if (picker) picker.matchId = match?.id;
       select.hidden = !!match;
       hint.classList.toggle('sr-only', !match && !mixed);
       if (match) {
         const type = labels[match.pace?.label] || labels[MetronGoalLabels.classify(match.text).label];
-        status = 'Already in Goals · Keeps its current type (' + type + ').';
+        status = (match.done ? 'Already completed' : 'Already in Goals') + ' · Keeps its current type (' + type + ').';
       }
       const submit = $g('minimalGoalForm').querySelector('button[type=submit]');
       const action = match ? 'Select existing goal' : 'Add to goals & select';
@@ -5608,6 +5690,9 @@ ThesisCloud.attach({
     quick.replaceChildren();
     quickKey = '';
     quickContext = null;
+    earlierContext = null;
+    $g('goalEarlier').hidden = true;
+    $g('goalEarlierList').replaceChildren();
     message();
     return false;
   }
@@ -5620,19 +5705,33 @@ ThesisCloud.attach({
     return next && FOCUS_TYPES.has(next.type) ? next : null;
   }
 
-  function directionButton(goal, selectedId) {
+  function originalDate(goal, date) {
+    const source = goal.origin.slice(0, 10);
+    return prettyDate(source, {day:'numeric', month:'short', ...(source.slice(0,4) === date.slice(0,4) ? {} : {year:'numeric'})});
+  }
+
+  function dismissButton(goal, index) {
+    const suggestion = index !== undefined;
+    const label = (suggestion ? 'Hide suggestion' : 'Remove from Plan') + ' · ' + goal.text;
+    const attr = suggestion ? `data-hide-recent="${index}"` : `data-remove-direction="${E(goal.id)}"`;
+    return `<button type="button" class="goal-dismiss" ${attr} aria-label="${E(label)}" title="${E(label)}">${icon('x')}</button>`;
+  }
+
+  function directionButton(goal, selectedId, compact = false) {
     const chosen = goal.id === selectedId;
     const mark = chosen ? icon('check') : '';
-    return `<button type="button" class="direction-option" data-direction-goal="${E(goal.id)}"
-      aria-pressed="${chosen}" title="${E(goal.text)}"><span>${E(goal.text)}</span>${goal.pace?.target ? '<small>' + (goal.trackedMs>=goal.pace.target*60000 ? 'Target reached' : E(duration(goal.pace.target*60000-goal.trackedMs))+' left') + '</small>' : ''}${goal.done ? '<small>Done</small>' : ''}${mark}</button>`;
+    const choice = `<button type="button" class="direction-option" data-direction-goal="${E(goal.id)}"
+      aria-pressed="${chosen}" title="${E(goal.text)}"><span>${E(goal.text)}</span>${goal.pace?.target ? '<small>' + (goal.trackedMs>=goal.pace.target*60000 ? 'Target reached' : E(duration(goal.pace.target*60000-goal.trackedMs))+' left') + '</small>' : ''}${goal.origin ? '<small>From ' + E(originalDate(goal, currentDate)) + '</small>' : ''}${mark}</button>`;
+    if (compact && !goal.origin) return choice;
+    return `<div class="direction-pair">${choice}${dismissButton(goal)}</div>`;
   }
 
   function recentButton({source, goal}, index) {
     const when = currentDate !== dateKey() ? prettyDate(source, {day:'numeric', month:'short'})
       : source === shiftDate(currentDate, -1) ? 'Yesterday' : '2 days ago';
     const action = `${goal.text} · ${when}. Add to Plan and select for this block`;
-    return `<button type="button" class="direction-option direction-recent" data-recent-goal="${index}"
-      aria-label="${E(action)}" title="${E(action)}"><span>${E(goal.text)}</span><small>${E(when)}</small></button>`;
+    return `<div class="direction-pair"><button type="button" class="direction-option direction-recent" data-recent-goal="${index}"
+      aria-label="${E(action)}" title="${E(action)}"><span>${E(goal.text)}</span><small>${E(when)}</small></button>${dismissButton(goal, index)}</div>`;
   }
 
   function renderDirection() {
@@ -5643,7 +5742,7 @@ ThesisCloud.attach({
     $g('minimalDirection').hidden = !block;
     if (!block) { quickKey = ''; quickContext = null; quick.replaceChildren(); return; }
     const selected = block.intendedGoal;
-    const goals = goalChoices(currentDate);
+    const goals = planGoalChoices(currentDate).filter(g => !g.done);
     const next = block !== getSelected();
     const label = next ? 'NEXT FOCUS' : currentDate === dateKey() ? 'TODAY’S DIRECTION' : 'BLOCK DIRECTION';
     minimalSetText('minimalDirectionLabel', label);
@@ -5658,14 +5757,14 @@ ThesisCloud.attach({
     const limit = 3;
     const recent = selected ? [] : recentGoalChoices(currentDate);
     const preview = recent.slice(0, Math.max(1, limit - goals.length));
-    quickContext = { owner: state, date: currentDate, block, recent: preview };
+    quickContext = { owner: state, date: currentDate, block, recent: preview, goals };
     const key = JSON.stringify([currentDate, dateKey(), block.id, selected?.id, goals, preview, recent.length]);
     if (key === quickKey) return;
     quickKey = key;
     quick.hidden = !!selected;
     if (selected) { quick.replaceChildren(); return; }
     const more = goals.length > limit || recent.length > preview.length;
-    quick.innerHTML = goals.slice(0, limit).map(goal => directionButton(goal)).join('')
+    quick.innerHTML = goals.slice(0, limit).map(goal => directionButton(goal, null, true)).join('')
       + preview.map(recentButton).join('')
       + (more ? `<button type="button" class="direction-option direction-more" id="minimalGoalAll">${recent.length ? 'More goals' : 'All ' + goals.length + ' goals'}</button>` : '')
       + `<button type="button" class="direction-option direction-other" id="minimalGoalQuickOther">${icon('plus')}Something else</button>`;
@@ -5684,25 +5783,30 @@ ThesisCloud.attach({
     $g('minimalGoalInput').focus();
   }
 
+  function fillDirection(block) {
+    const recent = recentGoalChoices(currentDate);
+    const goals = planGoalChoices(currentDate).filter(g => !g.done);
+    picker = { owner: state, date: currentDate, block, recent, goals };
+    $g('minimalGoalBlock').textContent = `Choose one main goal for “${block.title}”.`;
+    const list = $g('minimalGoalChoices');
+    list.innerHTML = goals.map(goal => directionButton(goal, block.intendedGoal?.id)).join('')
+      + (recent.length ? '<p class="direction-recent-heading">Earlier goals · Select to add to Plan</p>' + recent.map(recentButton).join('') : '');
+    $g('minimalGoalClear').hidden = !block.intendedGoal;
+    return list;
+  }
+
   function openDirection(custom = false) {
     checkDraftOwner();
     const block = directionTarget();
     if (!block || goalDialog.open) return;
-    const recent = recentGoalChoices(currentDate);
-    picker = { owner: state, date: currentDate, block, recent };
-    const goals = goalChoices(currentDate);
-    $g('minimalGoalBlock').textContent = `Choose one main goal for “${block.title}”.`;
-    const list = $g('minimalGoalChoices');
-    list.innerHTML = goals.map(goal => directionButton(goal, block.intendedGoal?.id)).join('')
-      + (recent.length ? '<p class="direction-recent-heading">Select a recent goal to add it to Plan.</p>' + recent.map(recentButton).join('') : '');
-    $g('minimalGoalClear').hidden = !block.intendedGoal;
+    const list = fillDirection(block);
     setNewGoal('minimalGoal');
     $g('minimalGoalForm').hidden = true;
     $g('minimalGoalOther').hidden = false;
     $g('minimalGoalOther').setAttribute('aria-expanded', 'false');
     directionError();
     goalDialog.showModal();
-    if (custom || (!goals.length && !recent.length)) showCustomGoal();
+    if (custom || (!picker.goals.length && !picker.recent.length)) showCustomGoal();
     else (list.querySelector('[aria-pressed=true]') || list.querySelector('button')).focus();
   }
 
@@ -5726,10 +5830,67 @@ ThesisCloud.attach({
     $g('minimalGoal').focus({ preventScroll: true });
   }
   $g('minimalGoal').addEventListener('click', () => openDirection());
+  function removalMessage(date, goal) {
+    const started = state.days[date].blocks.some(b => b.intendedGoal?.id === goal.id && !b.done &&
+      (runningFor(b, date) || b.remainingMs !== b.minutes * 60000));
+    return goal.text + '\n' + (started
+      ? 'This block has started. You won’t be able to assign its time to this goal. Previously recorded time will stay.'
+      : 'Remove this goal from the plan? Its recorded time and earlier plans will stay.');
+  }
+
+  // Keep selection and removal on separate buttons. The confirmation can
+  // outlive the original block, day, edit draft or even the entire workspace.
+  async function dismissChoice(button, context, fromPlan = false) {
+    if (!context) return;
+    const { owner, date, block } = context;
+    const modal = goalDialog.open;
+    const id = button.dataset.removeDirection;
+    const recent = id ? null : context.recent[Number(button.dataset.hideRecent)];
+    const snapshot = id ? context.goals.find(g => g.id === id) : recent?.goal;
+    const original = id && owner.days[date]?.priorities.find(g => g.id === id);
+    const report = text => {
+      if (fromPlan) message(text, true);
+      else if (goalDialog.open) directionError(text);
+      else toast(text);
+    };
+    const valid = () => owner === state && !document.hidden &&
+      (fromPlan ? currentView === 'plan' && selectedDate === date && date === dateKey()
+        : currentView === 'daily' && currentDate === date && directionTarget() === block &&
+          !pendingBlockFeedback() && (modal ? goalDialog.open && picker === context : !goalDialog.open)) &&
+      (!id || (original && !original.done && original.text === snapshot?.text &&
+        state.days[date].priorities.includes(original)));
+    if (!snapshot || !valid()) return;
+    if (id && draftFor(date).editId === id) {
+      report('Save or cancel your edit in Plan before removing this goal.');
+      return;
+    }
+    const question = id ? removalMessage(date, snapshot)
+      : snapshot.text + '\nHide this suggestion in Plan and Focus? Its original plan and recorded time will stay.';
+    if (!await confirmAction(id ? 'Remove goal?' : 'Hide suggestion?', question, id ? 'Remove' : 'Hide')) return;
+    if (!valid() || (id && draftFor(date).editId === id)) return;
+    const result = id ? removeGoal(date, id) : hideRecentGoal(date, recent);
+    if (!result.ok) { report(result.message); return; }
+    if (modal) {
+      // Removing the intended goal can replace an unstarted block in place.
+      const list = fillDirection(directionTarget());
+      directionError();
+      if (!$g('minimalGoalForm').hidden) showWorkType('minimalGoal');
+      (list.querySelector('[aria-pressed=true]') || list.querySelector('[data-direction-goal],[data-recent-goal]') ||
+        ($g('minimalGoalForm').hidden ? $g('minimalGoalOther') : $g('minimalGoalInput'))).focus({preventScroll:true});
+    }
+    if (fromPlan) message();
+    render(true);
+    if (fromPlan) ($g('goalEarlierList').querySelector('button') || $g('priorityInput')).focus({preventScroll:true});
+    else if (!modal) $g('minimalGoal').focus({preventScroll:true});
+    toast(result.message);
+  }
+
   function pickDirection(event, context) {
     const button = event.target.closest('button');
     if (!button) return;
-    if (button.dataset.directionGoal) {
+    if (button.hasAttribute('data-hide-recent') || button.hasAttribute('data-remove-direction')) {
+      dismissChoice(button, context);
+    } else if (button.dataset.directionGoal) {
       setDirection({ id: button.dataset.directionGoal }, context);
     } else if (button.hasAttribute('data-recent-goal')) {
       const recent = context?.recent[Number(button.dataset.recentGoal)];
@@ -5798,7 +5959,7 @@ ThesisCloud.attach({
       .find(node => node.dataset.reorderGoal === id)?.focus({ preventScroll: true });
   }
 
-  function reorderCurrent(move, choices = goalChoices(move.date)) {
+  function reorderCurrent(move, choices = planGoalChoices(move.date)) {
     return move.owner === state && move.date === selectedDate && !draftFor(move.date).editId
       && move.baseline === JSON.stringify(choices) && !ThesisCloud.pending && !ThesisCloud.locked && !saveBlocked
       && currentView === 'plan' && !document.hidden && !document.querySelector('dialog[open]');
@@ -5922,7 +6083,7 @@ ThesisCloud.attach({
   function render(force = false) {
     renderDirection();
     window.MetronPace?.changed();
-    const choices = goalChoices(selectedDate), draft = draftFor(selectedDate), removed = removedGoals(choices);
+    const choices = planGoalChoices(selectedDate), draft = draftFor(selectedDate), removed = removedGoals(choices);
     if (reorder && !reorderCurrent(reorder, choices)) {
       const text = reorderFailure();
       releaseReorder(); force = true;
@@ -5952,7 +6113,9 @@ ThesisCloud.attach({
     // Timer refreshes may update the heading, but must leave a live preview and
     // its pointer capture in place until the interaction ends.
     if (reorder) return;
-    const nextSignature = JSON.stringify([selectedDate, choices, removed, draft.editId]);
+    const earlier = selectedDate === today ? recentGoalChoices(selectedDate) : [];
+    earlierContext = { owner: state, date: selectedDate, recent: earlier };
+    const nextSignature = JSON.stringify([selectedDate, choices, removed, earlier, draft.editId]);
     if (force || nextSignature !== signature) {
       captureDraft();
       signature = nextSignature;
@@ -5962,15 +6125,21 @@ ThesisCloud.attach({
         : document.activeElement?.hasAttribute('data-edit-goal') ? 'edit'
         : document.activeElement?.hasAttribute('data-remove-priority') ? 'remove'
         : document.activeElement?.hasAttribute('data-reorder-goal') ? 'reorder' : '';
+      const firstCarried = state.days[selectedDate]?.customGoalOrder ? -1 : choices.findIndex(g => g.origin);
       $g('priorityList').innerHTML = choices.map((goal, index) => {
-        if (goal.id === draft.editId) return `<li class="goal-item goal-editing" data-goal-id="${E(goal.id)}"><form id="goalEditForm" class="goal-edit-form"><label class="sr-only" for="goalEditText">Edit goal</label><input id="goalEditText" maxlength="300" required type="text" autocomplete="off"><div><button type="submit" class="btn primary">Save</button><button type="button" class="btn" id="goalEditCancel">Cancel</button></div></form></li>`;
-        return `<li class="goal-item ${goal.done ? 'priority-done' : ''}" data-goal-id="${E(goal.id)}"><button type="button" class="icon-btn goal-reorder-handle" data-reorder-goal="${E(goal.id)}" aria-label="Reorder goal: ${E(goal.text)}. Position ${index + 1} of ${choices.length}." aria-describedby="goalReorderHint" aria-keyshortcuts="ArrowUp ArrowDown Home End" aria-disabled="${!!draft.editId || choices.length < 2}" title="${draft.editId ? 'Save or cancel your edit before reordering' : 'Drag to reorder · arrow keys also work'}">${icon('grip')}</button><label><input type="checkbox" data-priority-check="${E(goal.id)}" ${goal.done ? 'checked' : ''} aria-label="Mark ${E(goal.text)} as ${goal.done ? 'incomplete' : 'complete'}"><span>${E(goal.text)}</span></label>${window.MetronPace?.badge(goal) || ''}<span class="goal-tracked-time" aria-label="${E(timeLabel(goal.trackedMs))} of recorded focus">${E(timeLabel(goal.trackedMs))}</span><div class="goal-row-actions"><button type="button" class="icon-btn" data-edit-goal="${E(goal.id)}" aria-label="Edit goal: ${E(goal.text)}" title="Edit goal">${icon('edit')}</button><button type="button" class="icon-btn" data-remove-priority="${E(goal.id)}" aria-label="Remove goal: ${E(goal.text)}" title="Remove goal">${icon('x')}</button></div></li>`;
+        const heading = index === firstCarried ? '<strong class="goal-carry-heading">Carried over</strong>' : '';
+        const since = goal.origin ? `<small class="goal-since">From ${E(originalDate(goal, selectedDate))}</small>` : '';
+        if (goal.id === draft.editId) return `<li class="goal-item goal-editing" data-goal-id="${E(goal.id)}">${heading}<form id="goalEditForm" class="goal-edit-form"><label class="sr-only" for="goalEditText">Edit goal</label><input id="goalEditText" maxlength="300" required type="text" autocomplete="off"><div><button type="submit" class="btn primary">Save</button><button type="button" class="btn" id="goalEditCancel">Cancel</button></div></form></li>`;
+        return `<li class="goal-item ${goal.done ? 'priority-done' : ''}" data-goal-id="${E(goal.id)}">${heading}<button type="button" class="icon-btn goal-reorder-handle" data-reorder-goal="${E(goal.id)}" aria-label="Reorder goal: ${E(goal.text)}. Position ${index + 1} of ${choices.length}." aria-describedby="goalReorderHint" aria-keyshortcuts="ArrowUp ArrowDown Home End" aria-disabled="${!!draft.editId || choices.length < 2}" title="${draft.editId ? 'Save or cancel your edit before reordering' : 'Drag to reorder · arrow keys also work'}">${icon('grip')}</button><label><input type="checkbox" data-priority-check="${E(goal.id)}" ${goal.done ? 'checked' : ''} aria-label="Mark ${E(goal.text)} as ${goal.done ? 'incomplete' : 'complete'}"><span>${E(goal.text)}${since}</span></label>${window.MetronPace?.badge(goal) || ''}<span class="goal-tracked-time" aria-label="${E(timeLabel(goal.trackedMs))} of recorded focus">${E(timeLabel(goal.trackedMs))}</span><div class="goal-row-actions"><button type="button" class="icon-btn" data-edit-goal="${E(goal.id)}" aria-label="Edit goal: ${E(goal.text)}" title="Edit goal">${icon('edit')}</button><button type="button" class="icon-btn" data-remove-priority="${E(goal.id)}" aria-label="Remove goal: ${E(goal.text)}" title="Remove goal">${icon('x')}</button></div></li>`;
       }).join('');
       if ($g('goalEditText')) $g('goalEditText').value = draft.editText;
       if (focusedId && focusedAction) {
         const attr = { check: 'data-priority-check', edit: 'data-edit-goal', remove: 'data-remove-priority', reorder: 'data-reorder-goal' }[focusedAction];
         [...$g('priorityList').querySelectorAll(`[${attr}]`)].find(n => n.getAttribute(attr) === focusedId)?.focus({ preventScroll: true });
       }
+      $g('goalEarlier').hidden = !earlier.length;
+      $g('goalEarlierList').innerHTML = earlier.map(({goal,source}, index) =>
+        `<li><span>${E(goal.text)}</span><small>${E(prettyDate(source,{day:'numeric',month:'short'}))}</small>${dismissButton(goal,index)}</li>`).join('');
       $g('goalRemovedList').innerHTML = removed.map(goal => `<li><span>${E(goal.text)}</span><span>${E(timeLabel(goal.trackedMs))}</span></li>`).join('');
       $g('goalRemovedHistory').hidden = !removed.length;
     }
@@ -6029,7 +6198,7 @@ ThesisCloud.attach({
     if (!handle || event.button !== 0 || event.isPrimary === false || reorder) return;
     event.preventDefault();
     if (!canReorder()) return;
-    const choices = goalChoices(selectedDate), id = handle.dataset.reorderGoal;
+    const choices = planGoalChoices(selectedDate), id = handle.dataset.reorderGoal;
     const goal = choices.find(item => item.id === id);
     if (!goal || choices.length < 2) return;
     captureDraft(); message();
@@ -6092,7 +6261,7 @@ ThesisCloud.attach({
     const id = handle.dataset.reorderGoal;
     cancelReorder('');
     if (!canReorder()) return;
-    const choices = goalChoices(selectedDate), ids = choices.map(goal => goal.id), from = ids.indexOf(id);
+    const choices = planGoalChoices(selectedDate), ids = choices.map(goal => goal.id), from = ids.indexOf(id);
     if (from < 0) return;
     const to = event.key === 'Home' ? 0 : event.key === 'End' ? ids.length - 1
       : Math.max(0, Math.min(ids.length - 1, from + (event.key === 'ArrowUp' ? -1 : 1)));
@@ -6103,6 +6272,10 @@ ThesisCloud.attach({
     saveOrder({ owner: state, date: selectedDate, id, text: choices[from].text, ids, baseline: JSON.stringify(choices) }, orderedIds);
   });
 
+  $g('goalEarlierList').addEventListener('click', event => {
+    const button = event.target.closest('[data-hide-recent]');
+    if (button) dismissChoice(button, earlierContext, true);
+  });
   $g('priorityList').addEventListener('change', event => {
     const id = event.target.dataset.priorityCheck;
     if (!id) return;
@@ -6143,7 +6316,7 @@ ThesisCloud.attach({
         $g('goalEditText')?.focus();
         return;
       }
-      const goal = goalChoices(selectedDate).find(g => g.id === edit);
+      const goal = planGoalChoices(selectedDate).find(g => g.id === edit);
       if (!goal) return;
       draft.editId = goal.id; draft.editText = goal.text; draft.editBaseline = goal.text;
       $g('goalEditForm')?.remove();
@@ -6151,11 +6324,11 @@ ThesisCloud.attach({
     }
     const id = button.dataset.removePriority;
     if (!id) return;
-    const date = selectedDate, owner = state, goal = goalChoices(date).find(g => g.id === id);
+    const date = selectedDate, owner = state, goal = owner.days[date]?.priorities.find(g => g.id === id);
     if (!goal) return;
-    const question = goal.trackedMs > 0 ? `${goal.text}\nIts recorded focus time will stay in this day's history.` : goal.text;
+    const question = removalMessage(date, goal);
     if (!await confirmAction('Remove this goal?', question, 'Remove')) return;
-    if (owner !== state || date !== selectedDate) { message('The workspace changed. Review the goal and try again.'); return; }
+    if (owner !== state || date !== selectedDate || !owner.days[date]?.priorities.includes(goal)) { message('The workspace changed. Review the goal and try again.'); return; }
     if (saved(removeGoal(date, id))) { render(true); $g('priorityInput').focus(); }
   });
   $g('notesGoalsLink')?.addEventListener('click', () => { selectDate(currentDate); setView('plan'); $g('priorityInput').focus(); });

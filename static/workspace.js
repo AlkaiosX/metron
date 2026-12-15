@@ -179,25 +179,71 @@ function goalChoices(date){
  for(const session of day?.goalSessions||[])for(const goal of session.goals)totals.set(goal.id,(totals.get(goal.id)||0)+goal.ms);
  return (day?.priorities||[]).map(goal=>({...goal,trackedMs:totals.get(goal.id)||0}));
 }
-// Focus suggestions are read-only. Never create missing days or offer old IDs for time allocation.
-function recentGoalChoices(date){
- const current=state.days[date]?.priorities;
- if(!current||current.length>=50)return [];
- const title=goal=>goal.text.trim().normalize('NFC').replace(/\s+/gu,' ').toLowerCase();
- const seen=new Set(current.map(title)),open=[],finished=[];
- for(const offset of [-1,-2]){
-  const source=shiftDate(date,offset);
-  const goals=state.days[source]?.priorities||[];
-  // Prefer an open item within one day, but take settings from the most recent day.
-  for(const done of [false,true])for(const goal of goals){
-   if(!!goal.done!==done)continue;
-   const key=title(goal);
-   if(!key||seen.has(key))continue;
-   seen.add(key);
-   (done?finished:open).push({source,goal});
+// The checklist can be reordered explicitly. Otherwise put today's additions
+// first, including on upgrade when older entries already precede new ones.
+function planOrder(day,items){
+ return day?.customGoalOrder ? items : [...items.filter(g=>!g.origin),...items.filter(g=>g.origin)];
+}
+function planGoalChoices(date){
+ return planOrder(state.days[date],goalChoices(date));
+}
+const goalTitleKey=text=>text.trim().normalize('NFC').replace(/\s+/gu,' ').toLowerCase();
+// Explicitly retyping a same-day name can reuse its settings without
+// creating a duplicate. Prefer an open copy when both exist.
+function typedGoalMatch(date,text){
+ const key=goalTitleKey(text);
+ const matches=key&&state.days[date]?.priorities.filter(g=>goalTitleKey(g.text)===key);
+ return matches ? matches.find(g=>!g.done)||matches[0] : undefined;
+}
+function earlierGoalDays(date){
+ return [shiftDate(date,-1),shiftDate(date,-2)];
+}
+// Dismissals are scoped to the previous two dates. Store only date/ID pairs,
+// never titles or a permanent blacklist which might hide a new task.
+function dismissedRefs(raw,date){
+ if(!Array.isArray(raw))return {};
+ const days=earlierGoalDays(date);
+ const refs=raw.slice(0,100).filter(x=>typeof x==='string'&&x[10]===':'&&days.includes(x.slice(0,10))&&goalId(x.slice(11)));
+ return refs.length?{dismissedGoals:[...new Set(refs)]}:{};
+}
+function dismissEarlierCopies(date,goal){
+ const refs=new Set(state.days[date]?.dismissedGoals);
+ const names=new Set([goalTitleKey(goal.text)]),origins=new Set([goal.origin]);
+ for(const source of earlierGoalDays(date)){
+  for(const item of state.days[source]?.priorities||[]){
+   const ref=source+':'+item.id,origin=item.origin||ref,key=goalTitleKey(item.text);
+   if(names.has(key)||origins.has(origin)){
+    refs.add(ref);origins.add(origin);names.add(key);
+   }
   }
  }
- return open.concat(finished);
+ return dismissedRefs([...refs],date);
+}
+// Never create a date while browsing. A checked, renamed or dismissed goal
+// still shadows its older copies so they cannot return as suggestions.
+function recentGoalChoices(date){
+ const day=state.days[date];
+ if(!day||day.priorities.length>=50)return [];
+ const names=new Set(day.priorities.map(g=>goalTitleKey(g.text)));
+ const origins=new Set(day.priorities.map(g=>g.origin).filter(Boolean));
+ const [yesterday,prior]=earlierGoalDays(date),open=[];
+ const hidden=new Set([...(day.dismissedGoals||[]),...(state.days[yesterday]?.dismissedGoals||[])]);
+ for(const source of [yesterday,prior]){
+  const goals=state.days[source]?.priorities||[];
+  for(const done of [false,true])for(const goal of goals){
+   if(!!goal.done!==done)continue;
+   const key=goalTitleKey(goal.text),ref=source+':'+goal.id,origin=goal.origin||ref;
+   if(!done&&key&&!names.has(key)&&!origins.has(origin)&&!hidden.has(ref))open.push({source,goal});
+   names.add(key);origins.add(origin);
+  }
+ }
+ return open;
+}
+function hideRecentGoal(date,recent){
+ if(!validDate(date)||!recent||!recentGoalChoices(date).some(r=>r.source===recent.source&&r.goal===recent.goal))
+  return {ok:false,message:'The earlier goals changed. Review the list and try again.'};
+ if(ThesisCloud.locked||ThesisCloud.pending||saveBlocked)return {ok:false,message:'Review local saving before changing goals.'};
+ return commitGoalList(date,state.days[date].priorities,'Suggestion hidden.',null,null,dismissEarlierCopies(date,recent.goal));
 }
 function goalFeedbackInfo(item){
  const marker=item?.block?.completionFeedback,day=state.days[item?.date];
@@ -228,8 +274,8 @@ function buildGoalSession(item,goalIds){
  if(intended)session.intendedGoal=intended;
  return session;
 }
-function commitGoalList(date,priorities,message,id,directionBlock=null){
- const owner=state,oldDay=state.days[date],nextDay={...(oldDay||freshDay(state,[])),priorities};
+function commitGoalList(date,priorities,message,id,directionBlock=null,changes={}){
+ const owner=state,oldDay=state.days[date],nextDay={...(oldDay||freshDay(state,[])),...changes,priorities};
  // A custom goal and the block that references it must survive or roll back together.
  if(directionBlock){
   const goal=priorities.find(g=>g.id===id);
@@ -253,9 +299,9 @@ function commitGoalList(date,priorities,message,id,directionBlock=null){
   }
   nextDay.blocks=oldDay.blocks.map(block=>{
    if(block.intendedGoal?.id!==id||block.done||runningFor(block,date)||
-      block.remainingMs!==block.minutes*60000||goal?.text===block.intendedGoal.text)return block;
+      block.remainingMs!==block.minutes*60000||(!goal?.done&&goal?.text===block.intendedGoal.text))return block;
    const updated={...block};
-   if(goal)updated.intendedGoal=goalSnapshot(goal);
+   if(goal&&!goal.done)updated.intendedGoal=goalSnapshot(goal);
    else delete updated.intendedGoal;
    return updated;
   });
@@ -285,7 +331,7 @@ function saveGoal(date,change,directionBlock=null){
  if(!editing&&goals.length>=50)return fail('This day already has 50 goals. Remove one before adding another.');
  if(!editing&&change.label!==undefined&&!['auto','deep','shallow','unknown'].includes(change.label))return fail('Choose a valid work type.');
  const prefs=MetronPaceCore.goalPrefs(editing?old.pace:change);
- const goal={...prefs,id:old?.id||uid(),text,done:Object.hasOwn(change,'done')?change.done:old?.done||false,...MetronPaceCore.goalOrigin(old?.origin,date)};
+ const goal={...prefs,id:old?.id||uid(),text,done:Object.hasOwn(change,'done')?change.done:old?.done||false,...MetronPaceCore.goalOrigin(editing?old.origin:change.origin,date)};
  if(old&&old.text===goal.text&&old.done===goal.done)return {ok:true,message:'Goal is already saved.',id:goal.id};
  return commitGoalList(date,editing?goals.map(item=>item.id===goal.id?goal:item):[...goals,goal],editing?'Goal updated.':'Goal added.',goal.id,directionBlock);
 }
@@ -297,24 +343,25 @@ function chooseBlockGoal(date,block,{id,text,label,recent}){
   const match=recentGoalChoices(date).find(row=>row.source===recent.source&&row.goal===recent.goal);
   if(!match)return {ok:false,message:'The recent goals changed. Reopen the list to choose again.'};
   const prefs=match.goal.pace;
-  return saveGoal(date,{text:match.goal.text,label:prefs?.label,min:prefs?.min,target:prefs?.target},block);
+  return saveGoal(date,{text:match.goal.text,origin:match.goal.origin||match.source+':'+match.goal.id,label:prefs?.label,min:prefs?.min,target:prefs?.target},block);
  }
  if(text!==undefined){
   const name=cleanText(text,300).trim();
   if(!name)return {ok:false,message:'Enter a goal first.'};
-  const key=name.normalize().toLowerCase();
-  const match=goals.find(g=>g.text.trim().normalize().toLowerCase()===key);
+  const match=typedGoalMatch(date,name);
   if(!match)return saveGoal(date,{text:name,label},block);
   id=match.id;
  }
+ if(text===undefined&&id!==null&&!goals.some(g=>g.id===id&&!g.done))return {ok:false,message:'Choose an open goal from this plan.'};
  return commitGoalList(date,goals,'Direction saved.',id,block);
 }
 function removeGoal(date,id){
  if(!validDate(date)||!goalId(id))return {ok:false,message:'Choose a valid goal.'};
  if(ThesisCloud.locked||ThesisCloud.pending||saveBlocked)return {ok:false,message:'Review local saving before changing goals.'};
  const goals=state.days[date]?.priorities||[];
- if(!goals.some(goal=>goal.id===id))return {ok:false,message:'This goal is no longer on this day’s list.'};
- return commitGoalList(date,goals.filter(goal=>goal.id!==id),'Goal removed. Its recorded time is kept.',id);
+ const removed=goals.find(goal=>goal.id===id);
+ if(!removed)return {ok:false,message:'This goal is no longer on this day’s list.'};
+ return commitGoalList(date,goals.filter(goal=>goal.id!==id),'Goal removed. Its recorded time is kept.',id,null,dismissEarlierCopies(date,removed));
 }
 function reorderGoals(date,orderedIds,expectedIds){
  const fail=message=>({ok:false,message});
@@ -322,14 +369,14 @@ function reorderGoals(date,orderedIds,expectedIds){
  orderedIds=Array.from(orderedIds);expectedIds=Array.from(expectedIds);
  if(orderedIds.some(id=>!goalId(id))||expectedIds.some(id=>!goalId(id)))return fail('Choose a valid goal order.');
  if(ThesisCloud.locked||ThesisCloud.pending||saveBlocked)return fail('Review local saving before changing goals.');
- const goals=state.days[date]?.priorities||[],currentIds=goals.map(goal=>goal.id);
+ const day=state.days[date],goals=planOrder(day,day?.priorities||[]),currentIds=goals.map(goal=>goal.id);
  // A drop belongs to the exact list that was picked up. Never overwrite an
  // intervening reorder or lose a goal added while that gesture was in progress.
  if(expectedIds.length!==goals.length||currentIds.some((id,index)=>id!==expectedIds[index]))return fail('The goal list changed. Review its current order and try again.');
  const byId=new Map(goals.map(goal=>[goal.id,goal]));
  if(orderedIds.length!==goals.length||new Set(orderedIds).size!==orderedIds.length||orderedIds.some(id=>!byId.has(id)))return fail('Reorder the existing goals without adding or removing any.');
  if(currentIds.every((id,index)=>id===orderedIds[index]))return {ok:true,message:'Goal order is already saved.'};
- return commitGoalList(date,orderedIds.map(id=>byId.get(id)),'Goal order saved.');
+ return commitGoalList(date,orderedIds.map(id=>byId.get(id)),'Goal order saved.',null,null,{customGoalOrder:true});
 }
 /* A return record is created by a real countdown completion, never inferred
    from old completed blocks. Its timing snapshot survives reloads unchanged. */
@@ -374,6 +421,7 @@ function normalizeState(raw){
   }
   out.days[key]={care:{anchorMs:finiteNumber(d.care?.anchorMs,-1e9,1e12,0),breakId:cleanText(d.care?.breakId,100)||null},priorities:normalizePriorities(d.priorities,key),goalSessions:normalizeGoalSessions(d.goalSessions,Date.now(),key),
   ...(d.goalCarry===true?{goalCarry:true}:{}),
+  ...(d.customGoalOrder===true?{customGoalOrder:true}:{}),...dismissedRefs(d.dismissedGoals,key),
   ...(Number.isInteger(d.goalOverflow)&&d.goalOverflow>0&&d.goalOverflow<=100000?{goalOverflow:d.goalOverflow}:{}),
   workLog:MetronBreakTimeCore.normalizeWorkLog(d.workLog,key),quickChecks:normalizeQuickChecks(d.quickChecks),timelineStart:validTime(d.timelineStart)?d.timelineStart:(out.routine.time||'09:00'),deliverable:cleanText(d.deliverable,600),section:cleanText(d.section,180),doneMeans:cleanText(d.doneMeans,300),deliverableDone:d.deliverableDone===true&&!!cleanText(d.deliverable,600).trim(),progress:cleanText(d.progress,4000),blocker:cleanText(d.blocker,4000),nextAction:cleanText(d.nextAction,2000),habit:normalizeHabit(d.habit,out.routine.entryMinutes,key),timeGoalMinutes:normalizeTimeGoal(d.timeGoalMinutes),manualSessions:normalizeManualSessions(d.manualSessions,key),breakLog:MetronBreakTimeCore.normalizeLog(d.breakLog,key),replannedBlocks,blocks,selectedId:blocks.some(b=>b.id===d.selectedId)?d.selectedId:(blocks.find(b=>!b.done)||blocks[0])?.id||null};
  freezeWorkedSchedule(out.days[key],key,out);

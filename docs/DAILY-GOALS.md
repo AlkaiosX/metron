@@ -2,40 +2,42 @@
 
 ## Planning
 
-**Plan** starts with a manually written checklist. **Today**, **Tomorrow**, and the date picker select the checklist being edited. This selection is independent of the focus timer's day: writing tomorrow's goals does not pause, move, or restart today's work. Creating a checklist for a previously unopened day does not create timer blocks.
+Use **Today**, **Tomorrow** or the date picker in **Plan** to choose a checklist. Planning another day leaves the current timer running. Creating a checklist for a previously unopened day does not create timer blocks.
 
-Add, edit, complete, reopen, or remove goals. Each day supports 50 goals with up to 300 characters each. Existing `day.priorities` entries retain their IDs, text and completion state and appear in Plan. Notes and the day's overall direction stay in Notes. Quick plans, work/break rhythms, the calendar and detailed editors remain available under **Focus schedule**; its heading shows its own schedule date.
+Each day supports 50 goals of up to 300 characters each. New goals and goals you planned in advance appear first. **Carried over** shows unfinished goals below them with their original dates. Metron brings them forward once at local midnight or when you reopen the app. Tick a goal off to stop it carrying over. Reaching a time target alone leaves it open.
 
-Goals stay on the day chosen by the user. There is no automatic rollover or automatic completion. A completed checkbox means the user considers that goal finished; it is separate from time recorded and from the daily time percentage.
+## Clear old goals from Plan or Focus
+
+Today's Plan also shows **Earlier goals** below the checklist. These are open suggestions from the previous two calendar days. In **Today’s direction**, the quick choices show **×** beside carried goals and earlier suggestions. Open the full list to find **×** beside any open goal.
+
+- **Checklist goal**, including a carried goal — tap **×** and confirm to remove it from the day's Plan. This stops automatic carry and hides matching earlier suggestions. Recorded time stays in Progress.
+- **Earlier suggestion** — tap **×** to hide it in both Plan and Focus without changing the earlier checklist. Select the suggestion in Focus instead to add it to the day's Plan and choose it for the block.
+
+You can always add a goal again in Plan or through **Something else** in Focus.
 
 ## Set the priority order
 
-Drag a goal by its handle to move it higher or lower in the checklist. The top
-of the list represents the user's highest priorities. Mouse and touch gestures
-use the same handle; the rest of the row keeps its normal checkbox, editing and
-page-scrolling behavior. With the handle focused, the up/down arrow keys move
-that goal one position and keep keyboard focus on it. Home and End move it to
-the top or bottom of the list.
+Drag a goal by its handle with a mouse or touch. With the handle focused, the
+up/down arrow keys move that goal one position. Home and End move it to the
+top or bottom of the list.
 
-The saved order is specific to the selected day and survives reloads and
-workspace backups. New goals are appended to the list; completing a goal does
-not move it automatically. The next block feedback picker follows this order.
+Your chosen order takes precedence over the default grouping for that day.
+It survives reloads and workspace backups. The next block feedback picker follows this order.
 Reordering preserves goal identities, completion checks and all recorded time
 allocations, and does not change or pause a running timer.
 
-Dragging previews the order and saves only when the goal is dropped. Escape or
-a cancelled gesture restores the saved order. Save or cancel a goal's text edit
-before dragging. If the day, workspace or list changes during a gesture, the
-stale reorder is cancelled rather than replacing that newer list. Failed saves
-restore the prior order and leave local-saving recovery available.
+Drop a goal to save its position or press Escape to cancel. Finish editing the
+goal before dragging. If the day, workspace or list changes during a drag, Metron
+cancels the move. Failed saves restore the prior order and leave local-saving
+recovery available.
 
 ## At the start of a focus block
 
 **Today’s direction** uses the focus date, even while Plan is showing another day.
-The first three goals appear above the timer in priority order. Open the question
-or **All goals** to see the full list, including completed goals. Selecting a
-button immediately sets one main goal. Select the title to change it or use
-**Clear selection** to leave the goal open. During a break the label **Next focus**
+Only open goals appear as choices. Tap a quick choice above the timer or open
+the question to see the full list. Tap a goal to set it as your direction.
+Select the title to change it or use **Clear selection** to leave the block
+without a main goal. During a break the label **Next focus**
 identifies the upcoming focus block when it is next in the plan.
 
 **Something else** adds a goal and selects it in one save. Matching text reuses
@@ -67,7 +69,7 @@ you decide. See [return timing](FOCUS-RETURN.md).
 
 The allocation uses actual focus recorded during this run of the block. It excludes paused time, breaks, time spent answering feedback, tiny-start time and separately logged untimed work. Post-bell time is also excluded unless the user explicitly chooses **Count as work** in the check-in. That confirmation adds the frozen interval to this block’s goal allocation: 25 minutes on the timer plus 10 confirmed minutes gives 35 minutes, or 17 minutes 30 seconds each for two goals. Completing an unfinished block early allocates only its observed focus. Marking an untouched block Done still allows a rating but allocates no time.
 
-Goal selection never marks a goal complete. Completed goals remain selectable if the user did further work on them. Selecting goals does not add to or change the app's recorded focus totals, schedule, break accounting, time guide or Friends totals: it labels part of the focus already recorded.
+At check-in you can still select completed goals if you did more work on them. Your selection labels time already recorded. It leaves completion checks, focus totals, the schedule, breaks, the time guide and Friends totals unchanged.
 
 ## Accounting and history
 

@@ -16,21 +16,19 @@ Open **Profiles** or use the shortcut in **Focus** or **Plan** to choose Balance
 
 ## Daily goals
 
-**Plan** is your checklist for today or tomorrow. Write your own goals, edit them, and tick them off when finished. Planning tomorrow does not pause today's timer. Existing priorities are kept and now appear in this checklist. Work blocks and quick plans remain under **Focus schedule**.
+**Plan** shows new goals and goals you planned in advance first. **Carried over** lists unfinished goals below them with their original dates. Drag a goal by its handle to set your own order for the day. Planning tomorrow leaves today's timer running.
 
-When a new local day begins, unfinished goals carry over once. If Metron was closed, this happens when you reopen it. Goals already planned for the new day keep their settings and position. Each new copy keeps the work type, minimum and target, and starts with zero minutes. Ticking a goal off ends the automatic carry. Reaching a time target alone keeps it open.
+Unfinished goals carry over once at local midnight or when you reopen Metron. Each new copy keeps the work type, minimum and target and starts with zero minutes. Tick a goal off when you finish it to stop it carrying over. Reaching a time target alone keeps it open.
 
 Open **Progress → Goal consistency** to compare each goal's time on a chosen day with **All time** across weeks. Use **Time for** to change the day. Select a mark in the weekly grid to open that day's Plan. Only work confirmed at check-in counts.
 
-Before a focus block, pick one main goal under **Today’s direction**. Tap one of the first three goals, open the full list, or choose **Something else** to write a new goal. This also adds it to the day's checklist. Tap your selection to change or clear it. During a break you can choose a goal for the next focus block.
+Before a block, pick an open goal under **Today’s direction**. Tap a quick choice, open the full list, or choose **Something else** to add and select a goal. To remove a goal from the day's checklist, tap **×** in the full list and confirm. Its recorded time stays in Progress.
 
-Focus also suggests goals from the two calendar days before the block, with unfinished goals first. Select a dated suggestion to add it to that day’s Plan and set the block’s direction in one tap. The work type, minimum and target carry over. The new goal starts unchecked with zero time. A title already in the day’s Plan takes precedence. Viewing a suggestion makes no changes.
+Look under **Earlier goals** below today's checklist for other open goals from the previous two days. Select a suggestion in Focus to add it to Plan and set your direction. Tap **×** beside a suggestion in either view to hide it in both. Earlier plans stay intact, and you can add the goal again anytime.
 
 At the end, confirm what you actually worked on. Your planned goal starts selected if it is still on the list and you recorded time. Change it, select several goals or clear the selection. **Great**, **OK** or **Not good** saves the check-in. If the bell rang over a minute ago, account for the extra time in this same form. Your first rating counts even if you choose how to record the extra time afterwards.
 
 Recorded focus is shared equally across your final selection. For example, 25 minutes across two goals gives each 12 minutes 30 seconds. Breaks and pauses are excluded. Completing goals remains a separate choice in Plan.
-
-Drag a goal by its handle to put the most important items first. The up/down arrow keys also move a focused handle. This order is saved separately for each day and used in the block feedback picker; completion checks and logged time remain attached to the same goals.
 
 Goals and their time history stay on this device and work with optional planner learning turned off. [Daily goal behavior and accounting](docs/DAILY-GOALS.md).
 

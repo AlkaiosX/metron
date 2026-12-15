@@ -70,3 +70,33 @@
 #minimalGoalCancel{margin-left:auto}
 @media(max-width:700px){.direction-option{min-height:42px;padding:8px 10px;font-size:12px}#minimalDirection{margin-bottom:16px}}
 @media(min-width:701px) and (max-height:770px){#minimalDirection{margin-bottom:12px}.direction-quick{margin-top:8px}.direction-quick .direction-option{min-height:34px;padding:6px 9px;font-size:12px}}
+
+/* Each picker row has two independent targets. The dismiss control never
+   selects a direction or starts a block. */
+.direction-pair{display:flex;align-items:stretch;min-width:0}
+.direction-pair .direction-option{flex:1 1 auto;border-radius:10px 0 0 10px}
+.goal-dismiss{display:inline-flex;align-items:center;justify-content:center;flex:none;width:40px;min-height:38px;border:1px solid #d5e0d2;border-left:0;border-radius:0 10px 10px 0;background:transparent;color:#60745a;cursor:pointer;padding:0}
+.goal-dismiss svg{width:15px;height:15px;pointer-events:none}
+.direction-quick .direction-pair{max-width:48%}
+.direction-quick .direction-pair .direction-option{max-width:none;flex-direction:column;gap:1px;padding:5px 10px}
+.direction-pair .direction-option small{white-space:nowrap}
+#minimalGoalChoices .direction-option{flex-wrap:wrap}
+#minimalGoalChoices .direction-pair .direction-option span{flex-basis:7em}
+.goal-checklist .goal-item:has(.goal-carry-heading){position:relative;padding-top:46px}
+.goal-carry-heading{position:absolute;top:17px;left:0;line-height:18px;font-size:13px;font-weight:600;color:#556b4e}
+.goal-checklist.goal-reordering .goal-carry-heading{visibility:hidden}
+.goal-since{display:block;color:#63765c;font-size:11px;font-weight:500;line-height:1.55;margin-top:2px}
+#goalEarlier{margin:20px 0 6px;padding-top:18px;border-top:1px solid #e4ebdf}
+#goalEarlier h3{margin:0;color:#41583c;font-size:15px;line-height:1.4;font-weight:600}
+#goalEarlier p{margin:3px 0 10px;color:#60745a;font-size:13px;line-height:1.5}
+#goalEarlierList{list-style:none;padding:0;margin:0}
+#goalEarlierList li{display:flex;gap:12px;align-items:center;padding:5px 0;border-bottom:1px solid #edf0e9;color:#41583c;font-size:14px}
+#goalEarlierList span{flex:1;min-width:0;overflow-wrap:anywhere}
+#goalEarlierList small{white-space:nowrap;color:#60745a}
+#goalEarlierList .goal-dismiss{border:0;border-radius:10px}
+.goal-dismiss:hover,.goal-dismiss:focus-visible{background:#fff1e9;color:#97432b}
+#goalEarlierList .goal-dismiss:focus-visible{outline:2px solid #537248;outline-offset:1px}
+@media(max-width:700px){
+ .direction-quick .direction-pair{max-width:100%}
+ .goal-dismiss{min-height:44px;width:44px}
+}

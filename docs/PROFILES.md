@@ -13,7 +13,7 @@ The profile next to the Focus timer also opens from Plan. Hover or focus the thr
 ## From intention to actual work
 
 1. Add a title in Plan or Focus. Set Deep, Shallow or Unlabelled immediately or keep Auto. Conflicting recognised tasks trigger a suggestion to split them. The label opens its explanation and optional override. You can set minimum and target minutes, or just leave them blank. A manual label applies to the goal on that date and copies made with Plan ahead. Labels describe work by title and cannot measure attention. See [the keyword list and its limits](GOAL-LABELS.md).
-2. In Focus, select a goal. Buttons show remaining time for timed goals. The next-step reminder can come from the earlier entry of a carried goal. Each date has its own checklist and time record.
+2. In **Today’s direction**, select an open goal. Buttons show remaining time for timed goals. A carried goal can show the next step you left on an earlier day. Each date has its own checklist and time record.
 3. At the end, confirm the actual goals. Multiple goals split recorded time equally. You can leave a next step of up to 240 characters for one checked goal or clear the previous reminder. A rating saves the selection and text in the same check-in. Time on a goal never ticks it off automatically.
    For older entries without a carry link, a reminder requires a unique matching name at both ends. The same day uses the individual goal ID.
 4. **Plan ahead** in Calendar or Plan repeats a schedule, copies just the goals or shifts future schedules. It previews affected days and warns about work outside configured profile hours. Read [limits and undo](WEEK-PLAN.md).
@@ -21,7 +21,9 @@ The profile next to the Focus timer also opens from Plan. Hover or focus the thr
 
 ## What carries forward
 
-The checklist rolls forward at local midnight or on reopening. Viewing tomorrow in advance leaves it editable. Existing goals stay first, and open items with matching titles reuse planned entries one for one. The new date keeps its own settings if already planned. New copies inherit the work type and time targets. Removing a copy keeps its logged work and prevents another automatic copy on reload. A goal ticked off on the current day stops carrying forward. Separately scheduled future goals remain on their chosen dates.
+At local midnight or on reopening, Metron brings unfinished goals into Plan. New and preplanned goals appear first, followed by **Carried over** with each goal's original date. Drag to set your own order. Matching titles reuse planned entries one for one and keep that day's settings. New copies inherit the work type and time targets.
+
+Ticking off a goal or confirming its removal stops automatic carry and preserves logged time. Separately scheduled future goals stay on their chosen dates. Today's Plan lists other open goals from the previous two days under **Earlier goals**. Tap **×** beside a suggestion in Plan or Focus to hide it in both views and keep earlier plans intact. [Managing old goals](DAILY-GOALS.md#clear-old-goals-from-plan-or-focus)
 
 When you return after a gap, Metron brings open items into the current day without creating missed dates. If the day reaches 50 items, a notice tells you how many stayed in earlier plans. On the first upgrade, the last saved checklist with goals supplies the open items.
 

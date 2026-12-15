@@ -13,7 +13,7 @@
 
   // Plan can be showing a different date. Always follow the focus timer's day.
   const goalDialog = $g('minimalGoalDialog'), quick = $g('minimalGoalQuick');
-  let picker = null, quickContext = null, quickKey = '';
+  let picker = null, quickContext = null, quickKey = '', earlierContext = null;
   const labels = { deep: 'Deep', shallow: 'Shallow', unknown: 'Unlabelled' };
 
   // Keep the suggestion inside the Auto option. A manual choice survives typing.
@@ -30,14 +30,13 @@
     hint.classList.toggle('sr-only', !mixed);
     if (prefix === 'minimalGoal') {
       // Only Focus reuses an exact match. Plan permits independent goals with the same title.
-      const key = text.normalize().toLowerCase();
-      const match = key && state.days[currentDate]?.priorities.find(g => g.text.trim().normalize().toLowerCase() === key);
+      const match = typedGoalMatch(currentDate, text);
       if (picker) picker.matchId = match?.id;
       select.hidden = !!match;
       hint.classList.toggle('sr-only', !match && !mixed);
       if (match) {
         const type = labels[match.pace?.label] || labels[MetronGoalLabels.classify(match.text).label];
-        status = 'Already in Goals · Keeps its current type (' + type + ').';
+        status = (match.done ? 'Already completed' : 'Already in Goals') + ' · Keeps its current type (' + type + ').';
       }
       const submit = $g('minimalGoalForm').querySelector('button[type=submit]');
       const action = match ? 'Select existing goal' : 'Add to goals & select';
@@ -69,6 +68,9 @@
     quick.replaceChildren();
     quickKey = '';
     quickContext = null;
+    earlierContext = null;
+    $g('goalEarlier').hidden = true;
+    $g('goalEarlierList').replaceChildren();
     message();
     return false;
   }
@@ -81,19 +83,33 @@
     return next && FOCUS_TYPES.has(next.type) ? next : null;
   }
 
-  function directionButton(goal, selectedId) {
+  function originalDate(goal, date) {
+    const source = goal.origin.slice(0, 10);
+    return prettyDate(source, {day:'numeric', month:'short', ...(source.slice(0,4) === date.slice(0,4) ? {} : {year:'numeric'})});
+  }
+
+  function dismissButton(goal, index) {
+    const suggestion = index !== undefined;
+    const label = (suggestion ? 'Hide suggestion' : 'Remove from Plan') + ' · ' + goal.text;
+    const attr = suggestion ? `data-hide-recent="${index}"` : `data-remove-direction="${E(goal.id)}"`;
+    return `<button type="button" class="goal-dismiss" ${attr} aria-label="${E(label)}" title="${E(label)}">${icon('x')}</button>`;
+  }
+
+  function directionButton(goal, selectedId, compact = false) {
     const chosen = goal.id === selectedId;
     const mark = chosen ? icon('check') : '';
-    return `<button type="button" class="direction-option" data-direction-goal="${E(goal.id)}"
-      aria-pressed="${chosen}" title="${E(goal.text)}"><span>${E(goal.text)}</span>${goal.pace?.target ? '<small>' + (goal.trackedMs>=goal.pace.target*60000 ? 'Target reached' : E(duration(goal.pace.target*60000-goal.trackedMs))+' left') + '</small>' : ''}${goal.done ? '<small>Done</small>' : ''}${mark}</button>`;
+    const choice = `<button type="button" class="direction-option" data-direction-goal="${E(goal.id)}"
+      aria-pressed="${chosen}" title="${E(goal.text)}"><span>${E(goal.text)}</span>${goal.pace?.target ? '<small>' + (goal.trackedMs>=goal.pace.target*60000 ? 'Target reached' : E(duration(goal.pace.target*60000-goal.trackedMs))+' left') + '</small>' : ''}${goal.origin ? '<small>From ' + E(originalDate(goal, currentDate)) + '</small>' : ''}${mark}</button>`;
+    if (compact && !goal.origin) return choice;
+    return `<div class="direction-pair">${choice}${dismissButton(goal)}</div>`;
   }
 
   function recentButton({source, goal}, index) {
     const when = currentDate !== dateKey() ? prettyDate(source, {day:'numeric', month:'short'})
       : source === shiftDate(currentDate, -1) ? 'Yesterday' : '2 days ago';
     const action = `${goal.text} · ${when}. Add to Plan and select for this block`;
-    return `<button type="button" class="direction-option direction-recent" data-recent-goal="${index}"
-      aria-label="${E(action)}" title="${E(action)}"><span>${E(goal.text)}</span><small>${E(when)}</small></button>`;
+    return `<div class="direction-pair"><button type="button" class="direction-option direction-recent" data-recent-goal="${index}"
+      aria-label="${E(action)}" title="${E(action)}"><span>${E(goal.text)}</span><small>${E(when)}</small></button>${dismissButton(goal, index)}</div>`;
   }
 
   function renderDirection() {
@@ -104,7 +120,7 @@
     $g('minimalDirection').hidden = !block;
     if (!block) { quickKey = ''; quickContext = null; quick.replaceChildren(); return; }
     const selected = block.intendedGoal;
-    const goals = goalChoices(currentDate);
+    const goals = planGoalChoices(currentDate).filter(g => !g.done);
     const next = block !== getSelected();
     const label = next ? 'NEXT FOCUS' : currentDate === dateKey() ? 'TODAY’S DIRECTION' : 'BLOCK DIRECTION';
     minimalSetText('minimalDirectionLabel', label);
@@ -119,14 +135,14 @@
     const limit = 3;
     const recent = selected ? [] : recentGoalChoices(currentDate);
     const preview = recent.slice(0, Math.max(1, limit - goals.length));
-    quickContext = { owner: state, date: currentDate, block, recent: preview };
+    quickContext = { owner: state, date: currentDate, block, recent: preview, goals };
     const key = JSON.stringify([currentDate, dateKey(), block.id, selected?.id, goals, preview, recent.length]);
     if (key === quickKey) return;
     quickKey = key;
     quick.hidden = !!selected;
     if (selected) { quick.replaceChildren(); return; }
     const more = goals.length > limit || recent.length > preview.length;
-    quick.innerHTML = goals.slice(0, limit).map(goal => directionButton(goal)).join('')
+    quick.innerHTML = goals.slice(0, limit).map(goal => directionButton(goal, null, true)).join('')
       + preview.map(recentButton).join('')
       + (more ? `<button type="button" class="direction-option direction-more" id="minimalGoalAll">${recent.length ? 'More goals' : 'All ' + goals.length + ' goals'}</button>` : '')
       + `<button type="button" class="direction-option direction-other" id="minimalGoalQuickOther">${icon('plus')}Something else</button>`;
@@ -145,25 +161,30 @@
     $g('minimalGoalInput').focus();
   }
 
+  function fillDirection(block) {
+    const recent = recentGoalChoices(currentDate);
+    const goals = planGoalChoices(currentDate).filter(g => !g.done);
+    picker = { owner: state, date: currentDate, block, recent, goals };
+    $g('minimalGoalBlock').textContent = `Choose one main goal for “${block.title}”.`;
+    const list = $g('minimalGoalChoices');
+    list.innerHTML = goals.map(goal => directionButton(goal, block.intendedGoal?.id)).join('')
+      + (recent.length ? '<p class="direction-recent-heading">Earlier goals · Select to add to Plan</p>' + recent.map(recentButton).join('') : '');
+    $g('minimalGoalClear').hidden = !block.intendedGoal;
+    return list;
+  }
+
   function openDirection(custom = false) {
     checkDraftOwner();
     const block = directionTarget();
     if (!block || goalDialog.open) return;
-    const recent = recentGoalChoices(currentDate);
-    picker = { owner: state, date: currentDate, block, recent };
-    const goals = goalChoices(currentDate);
-    $g('minimalGoalBlock').textContent = `Choose one main goal for “${block.title}”.`;
-    const list = $g('minimalGoalChoices');
-    list.innerHTML = goals.map(goal => directionButton(goal, block.intendedGoal?.id)).join('')
-      + (recent.length ? '<p class="direction-recent-heading">Select a recent goal to add it to Plan.</p>' + recent.map(recentButton).join('') : '');
-    $g('minimalGoalClear').hidden = !block.intendedGoal;
+    const list = fillDirection(block);
     setNewGoal('minimalGoal');
     $g('minimalGoalForm').hidden = true;
     $g('minimalGoalOther').hidden = false;
     $g('minimalGoalOther').setAttribute('aria-expanded', 'false');
     directionError();
     goalDialog.showModal();
-    if (custom || (!goals.length && !recent.length)) showCustomGoal();
+    if (custom || (!picker.goals.length && !picker.recent.length)) showCustomGoal();
     else (list.querySelector('[aria-pressed=true]') || list.querySelector('button')).focus();
   }
 
@@ -187,10 +208,67 @@
     $g('minimalGoal').focus({ preventScroll: true });
   }
   $g('minimalGoal').addEventListener('click', () => openDirection());
+  function removalMessage(date, goal) {
+    const started = state.days[date].blocks.some(b => b.intendedGoal?.id === goal.id && !b.done &&
+      (runningFor(b, date) || b.remainingMs !== b.minutes * 60000));
+    return goal.text + '\n' + (started
+      ? 'This block has started. You won’t be able to assign its time to this goal. Previously recorded time will stay.'
+      : 'Remove this goal from the plan? Its recorded time and earlier plans will stay.');
+  }
+
+  // Keep selection and removal on separate buttons. The confirmation can
+  // outlive the original block, day, edit draft or even the entire workspace.
+  async function dismissChoice(button, context, fromPlan = false) {
+    if (!context) return;
+    const { owner, date, block } = context;
+    const modal = goalDialog.open;
+    const id = button.dataset.removeDirection;
+    const recent = id ? null : context.recent[Number(button.dataset.hideRecent)];
+    const snapshot = id ? context.goals.find(g => g.id === id) : recent?.goal;
+    const original = id && owner.days[date]?.priorities.find(g => g.id === id);
+    const report = text => {
+      if (fromPlan) message(text, true);
+      else if (goalDialog.open) directionError(text);
+      else toast(text);
+    };
+    const valid = () => owner === state && !document.hidden &&
+      (fromPlan ? currentView === 'plan' && selectedDate === date && date === dateKey()
+        : currentView === 'daily' && currentDate === date && directionTarget() === block &&
+          !pendingBlockFeedback() && (modal ? goalDialog.open && picker === context : !goalDialog.open)) &&
+      (!id || (original && !original.done && original.text === snapshot?.text &&
+        state.days[date].priorities.includes(original)));
+    if (!snapshot || !valid()) return;
+    if (id && draftFor(date).editId === id) {
+      report('Save or cancel your edit in Plan before removing this goal.');
+      return;
+    }
+    const question = id ? removalMessage(date, snapshot)
+      : snapshot.text + '\nHide this suggestion in Plan and Focus? Its original plan and recorded time will stay.';
+    if (!await confirmAction(id ? 'Remove goal?' : 'Hide suggestion?', question, id ? 'Remove' : 'Hide')) return;
+    if (!valid() || (id && draftFor(date).editId === id)) return;
+    const result = id ? removeGoal(date, id) : hideRecentGoal(date, recent);
+    if (!result.ok) { report(result.message); return; }
+    if (modal) {
+      // Removing the intended goal can replace an unstarted block in place.
+      const list = fillDirection(directionTarget());
+      directionError();
+      if (!$g('minimalGoalForm').hidden) showWorkType('minimalGoal');
+      (list.querySelector('[aria-pressed=true]') || list.querySelector('[data-direction-goal],[data-recent-goal]') ||
+        ($g('minimalGoalForm').hidden ? $g('minimalGoalOther') : $g('minimalGoalInput'))).focus({preventScroll:true});
+    }
+    if (fromPlan) message();
+    render(true);
+    if (fromPlan) ($g('goalEarlierList').querySelector('button') || $g('priorityInput')).focus({preventScroll:true});
+    else if (!modal) $g('minimalGoal').focus({preventScroll:true});
+    toast(result.message);
+  }
+
   function pickDirection(event, context) {
     const button = event.target.closest('button');
     if (!button) return;
-    if (button.dataset.directionGoal) {
+    if (button.hasAttribute('data-hide-recent') || button.hasAttribute('data-remove-direction')) {
+      dismissChoice(button, context);
+    } else if (button.dataset.directionGoal) {
       setDirection({ id: button.dataset.directionGoal }, context);
     } else if (button.hasAttribute('data-recent-goal')) {
       const recent = context?.recent[Number(button.dataset.recentGoal)];
@@ -259,7 +337,7 @@
       .find(node => node.dataset.reorderGoal === id)?.focus({ preventScroll: true });
   }
 
-  function reorderCurrent(move, choices = goalChoices(move.date)) {
+  function reorderCurrent(move, choices = planGoalChoices(move.date)) {
     return move.owner === state && move.date === selectedDate && !draftFor(move.date).editId
       && move.baseline === JSON.stringify(choices) && !ThesisCloud.pending && !ThesisCloud.locked && !saveBlocked
       && currentView === 'plan' && !document.hidden && !document.querySelector('dialog[open]');
@@ -383,7 +461,7 @@
   function render(force = false) {
     renderDirection();
     window.MetronPace?.changed();
-    const choices = goalChoices(selectedDate), draft = draftFor(selectedDate), removed = removedGoals(choices);
+    const choices = planGoalChoices(selectedDate), draft = draftFor(selectedDate), removed = removedGoals(choices);
     if (reorder && !reorderCurrent(reorder, choices)) {
       const text = reorderFailure();
       releaseReorder(); force = true;
@@ -413,7 +491,9 @@
     // Timer refreshes may update the heading, but must leave a live preview and
     // its pointer capture in place until the interaction ends.
     if (reorder) return;
-    const nextSignature = JSON.stringify([selectedDate, choices, removed, draft.editId]);
+    const earlier = selectedDate === today ? recentGoalChoices(selectedDate) : [];
+    earlierContext = { owner: state, date: selectedDate, recent: earlier };
+    const nextSignature = JSON.stringify([selectedDate, choices, removed, earlier, draft.editId]);
     if (force || nextSignature !== signature) {
       captureDraft();
       signature = nextSignature;
@@ -423,15 +503,21 @@
         : document.activeElement?.hasAttribute('data-edit-goal') ? 'edit'
         : document.activeElement?.hasAttribute('data-remove-priority') ? 'remove'
         : document.activeElement?.hasAttribute('data-reorder-goal') ? 'reorder' : '';
+      const firstCarried = state.days[selectedDate]?.customGoalOrder ? -1 : choices.findIndex(g => g.origin);
       $g('priorityList').innerHTML = choices.map((goal, index) => {
-        if (goal.id === draft.editId) return `<li class="goal-item goal-editing" data-goal-id="${E(goal.id)}"><form id="goalEditForm" class="goal-edit-form"><label class="sr-only" for="goalEditText">Edit goal</label><input id="goalEditText" maxlength="300" required type="text" autocomplete="off"><div><button type="submit" class="btn primary">Save</button><button type="button" class="btn" id="goalEditCancel">Cancel</button></div></form></li>`;
-        return `<li class="goal-item ${goal.done ? 'priority-done' : ''}" data-goal-id="${E(goal.id)}"><button type="button" class="icon-btn goal-reorder-handle" data-reorder-goal="${E(goal.id)}" aria-label="Reorder goal: ${E(goal.text)}. Position ${index + 1} of ${choices.length}." aria-describedby="goalReorderHint" aria-keyshortcuts="ArrowUp ArrowDown Home End" aria-disabled="${!!draft.editId || choices.length < 2}" title="${draft.editId ? 'Save or cancel your edit before reordering' : 'Drag to reorder · arrow keys also work'}">${icon('grip')}</button><label><input type="checkbox" data-priority-check="${E(goal.id)}" ${goal.done ? 'checked' : ''} aria-label="Mark ${E(goal.text)} as ${goal.done ? 'incomplete' : 'complete'}"><span>${E(goal.text)}</span></label>${window.MetronPace?.badge(goal) || ''}<span class="goal-tracked-time" aria-label="${E(timeLabel(goal.trackedMs))} of recorded focus">${E(timeLabel(goal.trackedMs))}</span><div class="goal-row-actions"><button type="button" class="icon-btn" data-edit-goal="${E(goal.id)}" aria-label="Edit goal: ${E(goal.text)}" title="Edit goal">${icon('edit')}</button><button type="button" class="icon-btn" data-remove-priority="${E(goal.id)}" aria-label="Remove goal: ${E(goal.text)}" title="Remove goal">${icon('x')}</button></div></li>`;
+        const heading = index === firstCarried ? '<strong class="goal-carry-heading">Carried over</strong>' : '';
+        const since = goal.origin ? `<small class="goal-since">From ${E(originalDate(goal, selectedDate))}</small>` : '';
+        if (goal.id === draft.editId) return `<li class="goal-item goal-editing" data-goal-id="${E(goal.id)}">${heading}<form id="goalEditForm" class="goal-edit-form"><label class="sr-only" for="goalEditText">Edit goal</label><input id="goalEditText" maxlength="300" required type="text" autocomplete="off"><div><button type="submit" class="btn primary">Save</button><button type="button" class="btn" id="goalEditCancel">Cancel</button></div></form></li>`;
+        return `<li class="goal-item ${goal.done ? 'priority-done' : ''}" data-goal-id="${E(goal.id)}">${heading}<button type="button" class="icon-btn goal-reorder-handle" data-reorder-goal="${E(goal.id)}" aria-label="Reorder goal: ${E(goal.text)}. Position ${index + 1} of ${choices.length}." aria-describedby="goalReorderHint" aria-keyshortcuts="ArrowUp ArrowDown Home End" aria-disabled="${!!draft.editId || choices.length < 2}" title="${draft.editId ? 'Save or cancel your edit before reordering' : 'Drag to reorder · arrow keys also work'}">${icon('grip')}</button><label><input type="checkbox" data-priority-check="${E(goal.id)}" ${goal.done ? 'checked' : ''} aria-label="Mark ${E(goal.text)} as ${goal.done ? 'incomplete' : 'complete'}"><span>${E(goal.text)}${since}</span></label>${window.MetronPace?.badge(goal) || ''}<span class="goal-tracked-time" aria-label="${E(timeLabel(goal.trackedMs))} of recorded focus">${E(timeLabel(goal.trackedMs))}</span><div class="goal-row-actions"><button type="button" class="icon-btn" data-edit-goal="${E(goal.id)}" aria-label="Edit goal: ${E(goal.text)}" title="Edit goal">${icon('edit')}</button><button type="button" class="icon-btn" data-remove-priority="${E(goal.id)}" aria-label="Remove goal: ${E(goal.text)}" title="Remove goal">${icon('x')}</button></div></li>`;
       }).join('');
       if ($g('goalEditText')) $g('goalEditText').value = draft.editText;
       if (focusedId && focusedAction) {
         const attr = { check: 'data-priority-check', edit: 'data-edit-goal', remove: 'data-remove-priority', reorder: 'data-reorder-goal' }[focusedAction];
         [...$g('priorityList').querySelectorAll(`[${attr}]`)].find(n => n.getAttribute(attr) === focusedId)?.focus({ preventScroll: true });
       }
+      $g('goalEarlier').hidden = !earlier.length;
+      $g('goalEarlierList').innerHTML = earlier.map(({goal,source}, index) =>
+        `<li><span>${E(goal.text)}</span><small>${E(prettyDate(source,{day:'numeric',month:'short'}))}</small>${dismissButton(goal,index)}</li>`).join('');
       $g('goalRemovedList').innerHTML = removed.map(goal => `<li><span>${E(goal.text)}</span><span>${E(timeLabel(goal.trackedMs))}</span></li>`).join('');
       $g('goalRemovedHistory').hidden = !removed.length;
     }
@@ -490,7 +576,7 @@
     if (!handle || event.button !== 0 || event.isPrimary === false || reorder) return;
     event.preventDefault();
     if (!canReorder()) return;
-    const choices = goalChoices(selectedDate), id = handle.dataset.reorderGoal;
+    const choices = planGoalChoices(selectedDate), id = handle.dataset.reorderGoal;
     const goal = choices.find(item => item.id === id);
     if (!goal || choices.length < 2) return;
     captureDraft(); message();
@@ -553,7 +639,7 @@
     const id = handle.dataset.reorderGoal;
     cancelReorder('');
     if (!canReorder()) return;
-    const choices = goalChoices(selectedDate), ids = choices.map(goal => goal.id), from = ids.indexOf(id);
+    const choices = planGoalChoices(selectedDate), ids = choices.map(goal => goal.id), from = ids.indexOf(id);
     if (from < 0) return;
     const to = event.key === 'Home' ? 0 : event.key === 'End' ? ids.length - 1
       : Math.max(0, Math.min(ids.length - 1, from + (event.key === 'ArrowUp' ? -1 : 1)));
@@ -564,6 +650,10 @@
     saveOrder({ owner: state, date: selectedDate, id, text: choices[from].text, ids, baseline: JSON.stringify(choices) }, orderedIds);
   });
 
+  $g('goalEarlierList').addEventListener('click', event => {
+    const button = event.target.closest('[data-hide-recent]');
+    if (button) dismissChoice(button, earlierContext, true);
+  });
   $g('priorityList').addEventListener('change', event => {
     const id = event.target.dataset.priorityCheck;
     if (!id) return;
@@ -604,7 +694,7 @@
         $g('goalEditText')?.focus();
         return;
       }
-      const goal = goalChoices(selectedDate).find(g => g.id === edit);
+      const goal = planGoalChoices(selectedDate).find(g => g.id === edit);
       if (!goal) return;
       draft.editId = goal.id; draft.editText = goal.text; draft.editBaseline = goal.text;
       $g('goalEditForm')?.remove();
@@ -612,11 +702,11 @@
     }
     const id = button.dataset.removePriority;
     if (!id) return;
-    const date = selectedDate, owner = state, goal = goalChoices(date).find(g => g.id === id);
+    const date = selectedDate, owner = state, goal = owner.days[date]?.priorities.find(g => g.id === id);
     if (!goal) return;
-    const question = goal.trackedMs > 0 ? `${goal.text}\nIts recorded focus time will stay in this day's history.` : goal.text;
+    const question = removalMessage(date, goal);
     if (!await confirmAction('Remove this goal?', question, 'Remove')) return;
-    if (owner !== state || date !== selectedDate) { message('The workspace changed. Review the goal and try again.'); return; }
+    if (owner !== state || date !== selectedDate || !owner.days[date]?.priorities.includes(goal)) { message('The workspace changed. Review the goal and try again.'); return; }
     if (saved(removeGoal(date, id))) { render(true); $g('priorityInput').focus(); }
   });
   $g('notesGoalsLink')?.addEventListener('click', () => { selectDate(currentDate); setView('plan'); $g('priorityInput').focus(); });
