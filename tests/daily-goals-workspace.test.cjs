@@ -321,6 +321,89 @@ function progressRows(f, keys = [DAY,TOMORROW]) {
   return plain(f.eval(`MetronPaceCore.consistency(state.days,${JSON.stringify(keys)},dateKey())`));
 }
 
+function fullRecord(f,count=2000){
+  const copy=f.saved(),days=copy.data.days;
+  for(let offset=1;offset<count;offset++){
+    const date=new Date(Date.UTC(2026,11,9-offset)).toISOString().slice(0,10);
+    days[date]={blocks:[],deliverable:'Saved '+date};
+  }
+  // Old backups may predate automatic carry. The selected historical day
+  // must never become a synthetic rollover target just because today is full.
+  delete days[DAY].goalCarry;
+  return JSON.stringify(copy);
+}
+const nextNoon=new Date(TOMORROW+'T12:00:00').getTime();
+function assertHistoryVisible(f,original){
+  const expected=JSON.parse(original).data.days, visible=f.state().days;
+  assert.equal(f.eval('saveBlocked'),false);
+  assert.equal(f.eval('currentDate'),DAY);
+  assert.deepEqual(Object.keys(visible).sort(),Object.keys(expected).sort());
+  assert.equal(visible[DAY].goalCarry,undefined);
+  assert.deepEqual(visible[DAY].priorities,expected[DAY].priorities);
+  for(const [date,day] of Object.entries(expected))assert.equal(visible[date].deliverable,day.deliverable);
+  assert.equal(f.q('#workspaceNotice').hidden,false);
+  assert.match(f.q('#workspaceNoticeText').textContent,/2,000-day history/);
+  assert.equal(f.q('#noticeToday').hidden,true);
+}
+test('Full history opens an existing date, preserves every day and never writes an unreadable 2,001st day on reload',async t=>{
+  const f=await fixture(t);seed(f);
+  const record=fullRecord(f),g=await fixture(t,{record,now:nextNoon});
+  assertHistoryVisible(g,record);
+  const before=g.saved();
+  assert.equal(Object.keys(before.data.days).length,2000);
+  change(g,'#datePicker',TOMORROW);
+  assert.equal(g.q('#datePicker').value,DAY);assert.equal(g.eval('currentDate'),DAY);
+  assert.equal(g.eval("saveGoal(dateKey(),{text:'New task'}).ok"),false);
+  assert.deepEqual(g.saved(),before);
+  const h=await restore(t,g);assertHistoryVisible(h,record);
+  h.eval("setDate('2026-12-08')");
+  assert.equal(h.eval("getDay().deliverable"),'Saved 2026-12-08');
+});
+test('Restoring or refreshing a complete history when today is absent preserves all 2,000 dates',async t=>{
+  const f=await fixture(t);seed(f);
+  const record=fullRecord(f),backup=JSON.parse(record).data;
+  const g=await fixture(t,{now:nextNoon});
+  const text=JSON.stringify(backup);
+  g.w.upload={files:[{size:text.length,name:'history.json',text:async()=>text}],value:'history.json'};
+  const pending=g.eval('importWorkspace({target:window.upload})');
+  await until(()=>g.q('#confirmDialog').open,'confirm complete restore');
+  g.click('#confirmAccept');await pending;
+  assertHistoryVisible(g,record);assertHistoryVisible(await restore(t,g),record);
+  const h=await fixture(t,{now:nextNoon});
+  storageEvent(h,JSON.stringify({data:backup,revision:h.saved().revision+1}));
+  assertHistoryVisible(h,record);
+  h.eval('save()');assertHistoryVisible(await restore(t,h),record);
+});
+test('The 2,000th day can carry open goals once, while a later midnight cannot create a new date',async t=>{
+  const f=await fixture(t);seed(f);
+  const g=await fixture(t,{record:fullRecord(f,1999),now:nextNoon});
+  assert.equal(g.eval('currentDate'),TOMORROW);
+  assert.deepEqual(choices(g,TOMORROW).map(goal=>goal.text),GOALS.slice(0,2).map(goal=>goal.text));
+  assert.equal(Object.keys(g.saved().data.days).length,2000);
+  const before=g.saved().data.days;
+  g.advance(24*60*MINUTE);
+  assert.deepEqual(g.saved().data.days,before);
+  assert.match(g.q('#workspaceNoticeText').textContent,/2,000-day history/);
+  assert.equal(g.q('#workspaceNotice').hidden,false);
+  const h=await restore(t,g);
+  assert.equal(h.eval('currentDate'),TOMORROW);
+  // On first reload a fresh block gains explicit zero timer fields.
+  const normalized=plain(g.eval("normalizeState(JSON.parse(localStorage.getItem('metron.local.record')).data).days"));
+  assert.deepEqual(h.saved().data.days,normalized);
+});
+test('Local persistence refuses a snapshot outside the restore limit and recovers after rollback',async t=>{
+  const f=await fixture(t);seed(f);
+  const original=f.saved();
+  f.w.tooMany=JSON.parse(fullRecord(f,2001)).data;
+  assert.throws(()=>f.eval('normalizeState(window.tooMany)'),/too many days/);
+  f.eval('ThesisCloud.queue(window.tooMany)');
+  assert.equal(f.eval('ThesisCloud.cacheOK'),false);
+  assert.deepEqual(f.saved(),original);
+  f.eval('ThesisCloud.queue(state)');
+  assert.equal(f.eval('ThesisCloud.cacheOK'),true);
+  assert.deepEqual(f.saved().data,original.data);
+});
+
 test('carry only unchecked goals on opening the next day, keeping settings local and starting at zero',async t=>{
   const f=await fixture(t);
   const text='Draft <em>private</em> "results"',pace={label:'deep',min:10,target:25};

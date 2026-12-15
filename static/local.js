@@ -12,8 +12,11 @@
   }
   function download(data,suffix){const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='metron-'+suffix+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
   function show(){status();for(const id of ['cloudConflictActions','cloudRecovery','cloudReauth']){const x=document.getElementById(id);if(x)x.hidden=true;}const dialog=document.getElementById('cloudDialog');if(!dialog.open)dialog.showModal();}
+  const maxHistoryDays=2000;
   function queue(data){
-   if(JSON.stringify(data)===JSON.stringify(current)){status();return;}
+   // A write that cannot be reopened must not replace the last valid record.
+   if(data?.days&&Object.keys(data.days).length>maxHistoryDays){ok=false;status();return;}
+   if(ok&&JSON.stringify(data)===JSON.stringify(current)){status();return;}
    let saved;try{saved=readRecord();}catch(_){ok=false;}if(corrupt!==null){current=JSON.parse(JSON.stringify(data));status();return;}
    if(saved&&saved.revision!==revision&&JSON.stringify(saved.data)!==JSON.stringify(data)){current=JSON.parse(JSON.stringify(data));conflict=saved;show();return;}
    current=JSON.parse(JSON.stringify(data));if(conflict)return;
@@ -44,6 +47,6 @@
    window.addEventListener('beforeunload',e=>{if(!ok||conflict||corrupt!==null){e.preventDefault();e.returnValue='';}});
    status();
   }
-  return {user:boot.user,initialData:current,queue,attach,status,download,flush:async()=>ok&&!conflict,poll:async()=>{},get cacheOK(){return ok;},get pending(){return !ok||!!conflict;},get locked(){return false;},local:true};
+  return {user:boot.user,maxHistoryDays,initialData:current,queue,attach,status,download,flush:async()=>ok&&!conflict,poll:async()=>{},get cacheOK(){return ok;},get pending(){return !ok||!!conflict;},get locked(){return false;},local:true};
  };
 })();

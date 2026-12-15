@@ -148,6 +148,7 @@
   if(x.owner!==state||x.fingerprint!==fingerprint(x.date)){error('The calendar or feedback changed while this preview was open. Go back and regenerate; nothing has been overwritten.');return;}
   const issues=P.validatePlan(x.plan,x.occupied,{dayStart:Math.max(view.profile.dayStart,targetNotBefore(x.date)),dayEnd:view.profile.dayEnd});
   if(issues.length){error(issues.join(' '));return;}
+  if(historyFullFor(x.date)){error(HISTORY_FULL);return;}
   const old=state.days[x.date],keepIds=new Set(x.occupied.flatMap(a=>a.blockIds)),remaining=(old?.blocks||[]).filter(b=>keepIds.has(b.id)),newActivities=[],newBlocks=[];
   for(const a of x.plan){const activity=D.activity({...a,id:uid(),plannerSource:'assistant'});if(!activity){error('An activity is invalid. Check its title and times.');return;}const bs=D.segments(activity).map(spec=>({...freshBlock(spec),activityId:activity.id,startMinute:activity.start+spec.offset}));newActivities.push(activity);newBlocks.push(...bs);}
   if(remaining.length+newBlocks.length>D.MAX_BLOCKS){error('This rhythm would exceed 160 intervals. Use longer rounds or fewer activities.');return;}

@@ -982,8 +982,11 @@ body.minimal-home{--sidebar:90px;--bg:#f9faf8;background:#f9faf8;color:#253c31}
   }
   function download(data,suffix){const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='metron-'+suffix+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
   function show(){status();for(const id of ['cloudConflictActions','cloudRecovery','cloudReauth']){const x=document.getElementById(id);if(x)x.hidden=true;}const dialog=document.getElementById('cloudDialog');if(!dialog.open)dialog.showModal();}
+  const maxHistoryDays=2000;
   function queue(data){
-   if(JSON.stringify(data)===JSON.stringify(current)){status();return;}
+   // A write that cannot be reopened must not replace the last valid record.
+   if(data?.days&&Object.keys(data.days).length>maxHistoryDays){ok=false;status();return;}
+   if(ok&&JSON.stringify(data)===JSON.stringify(current)){status();return;}
    let saved;try{saved=readRecord();}catch(_){ok=false;}if(corrupt!==null){current=JSON.parse(JSON.stringify(data));status();return;}
    if(saved&&saved.revision!==revision&&JSON.stringify(saved.data)!==JSON.stringify(data)){current=JSON.parse(JSON.stringify(data));conflict=saved;show();return;}
    current=JSON.parse(JSON.stringify(data));if(conflict)return;
@@ -1014,7 +1017,7 @@ body.minimal-home{--sidebar:90px;--bg:#f9faf8;background:#f9faf8;color:#253c31}
    window.addEventListener('beforeunload',e=>{if(!ok||conflict||corrupt!==null){e.preventDefault();e.returnValue='';}});
    status();
   }
-  return {user:boot.user,initialData:current,queue,attach,status,download,flush:async()=>ok&&!conflict,poll:async()=>{},get cacheOK(){return ok;},get pending(){return !ok||!!conflict;},get locked(){return false;},local:true};
+  return {user:boot.user,maxHistoryDays,initialData:current,queue,attach,status,download,flush:async()=>ok&&!conflict,poll:async()=>{},get cacheOK(){return ok;},get pending(){return !ok||!!conflict;},get locked(){return false;},local:true};
  };
 })();
 
@@ -2397,6 +2400,8 @@ const BREAK_RETENTION_MS=180*86400000;
 const FEEDBACK_NOTE_LIMIT=1000;
 const MAX_REPLANNED_BLOCKS=500;
 const MAX_GOAL_SESSIONS=2000;
+const MAX_HISTORY_DAYS=ThesisCloud.maxHistoryDays??2000;
+const HISTORY_FULL='The 2,000-day history is full. Open a saved date or export your history before starting a new workspace.';
 const ICONS={menu:'<path d="M4 6h16M4 12h16M4 18h16"/>','phone-off':'<path d="M8 3h8a2 2 0 0 1 2 2v10M6 9v10a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2M10 17h4M3 3l18 18"/>',layers:'<path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5"/>',logo:'<path d="M5 5h5v14H5zM14 5h5v6h-5zM14 15h5v4h-5z" fill="currentColor" stroke="none"/>',sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>',calendar:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 11h18m-13 4h2m4 0h2"/>',database:'<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v7c0 4 16 4 16 0V5M4 12v7c0 4 16 4 16 0v-7"/>',plus:'<path d="M12 5v14M5 12h14"/>',check:'<path d="m5 12 4 4L19 6"/>',circle:'<circle cx="12" cy="12" r="8"/>',edit:'<path d="m15 5 4 4M4 20l5-1L20 8a2.8 2.8 0 0 0-4-4L5 15l-1 5Z"/>','chevron-left':'<path d="m14 6-6 6 6 6"/>','chevron-right':'<path d="m9 6 6 6-6 6"/>',play:'<path d="m8 5 11 7-11 7V5Z" fill="currentColor" stroke="none"/>',pause:'<path d="M7 5h3v14H7zm7 0h3v14h-3z" fill="currentColor" stroke="none"/>',reset:'<path d="M4 10a8 8 0 1 1 1 9M4 4v6h6"/>',expand:'<path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/>',collapse:'<path d="M3 8h5V3m8 0v5h5M8 21v-5H3m18 0h-5v5"/>',coffee:'<path d="M4 8h13v7a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V8Zm13 1h2a3 3 0 0 1 0 6h-2M7 2v3m4-3v3m4-3v3"/>',compass:'<circle cx="12" cy="12" r="9"/><path d="m16 8-2 6-6 2 2-6 6-2Z"/>',copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M15 8V4H4v11h4"/>',archive:'<rect x="3" y="3" width="18" height="5" rx="1"/><path d="M5 8v13h14V8m-10 4h6"/>',x:'<path d="m6 6 12 12M6 18 18 6"/>',trash:'<path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/>',up:'<path d="M12 20V4m-6 6 6-6 6 6"/>',down:'<path d="M12 4v16m-6-6 6 6 6-6"/>',download:'<path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/>',upload:'<path d="M12 16V4m-5 5 5-5 5 5M4 16v5h16v-5"/>'};
 Object.assign(ICONS,{"leaf": "<path d=\"M20 3C12 3 4 6 4 13c0 5 7 7 11 3 3-3 4-8 5-13Z\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M3 22c2-8 6-11 12-15\" stroke=\"currentColor\"/><path d=\"M7 16c2-4 4-6 8-9\" stroke=\"#f8faf8\" stroke-width=\"1\"/>", "grid": "<rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"1.3\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"1.3\"/><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1.3\"/><rect x=\"14\" y=\"14\" width=\"7\" height=\"7\" rx=\"1.3\"/>", "habit": "<path d=\"m4 13 5 5L20 5\"/><path d=\"M20 12a8 8 0 1 1-8-8\"/>", "chart": "<rect x=\"4\" y=\"13\" width=\"3\" height=\"8\" rx=\"1\"/><rect x=\"10.5\" y=\"8\" width=\"3\" height=\"13\" rx=\"1\"/><rect x=\"17\" y=\"3\" width=\"3\" height=\"18\" rx=\"1\"/>", "note": "<path d=\"M14 3H5v18h14V8l-5-5Zm0 0v5h5M8 12h8m-8 4h6\"/>", "book": "<path d=\"M12 5v15M3 4h5a5 5 0 0 1 4 2 5 5 0 0 1 4-2h5v15h-5a5 5 0 0 0-4 2 5 5 0 0 0-4-2H3V4Z\"/>", "clock": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7v5h4\"/>", "flame": "<path d=\"M13 2s1 5-3 8c0-3-2-4-2-4s-5 6-4 11c1 7 15 7 16-1 1-4-2-8-4-10 0 4-2 6-2 6s2-6-1-10Z\" fill=\"currentColor\" stroke=\"none\"/>", "check-badge": "<circle cx=\"12\" cy=\"12\" r=\"9\" fill=\"currentColor\" stroke=\"none\"/><path d=\"m8 12 3 3 5-6\" stroke=\"white\" stroke-width=\"2\"/>", "search": "<circle cx=\"10.5\" cy=\"10.5\" r=\"6.5\"/><path d=\"m16 16 5 5\"/>", "settings": "<path d=\"m9 3 1-1h4l1 3 3 1 3 2-1 3v3l1 3-3 2-3 1-1 2h-4l-1-3-3-1-3-2 1-3v-3L3 7l3-2 3-1Z\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>", "more": "<circle cx=\"5\" cy=\"12\" r=\"1\" fill=\"currentColor\"/><circle cx=\"12\" cy=\"12\" r=\"1\" fill=\"currentColor\"/><circle cx=\"19\" cy=\"12\" r=\"1\" fill=\"currentColor\"/>", "grip": "<path d=\"M8 5h.01M8 10h.01M8 15h.01M8 20h.01M14 5h.01M14 10h.01M14 15h.01M14 20h.01\" stroke-width=\"2.5\"/>", "info": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 11v6m0-10v.1\"/>", "chevron-down": "<path d=\"m6 9 6 6 6-6\"/>", "code": "<path d=\"m8 7-5 5 5 5m8-10 5 5-5 5M14 4l-4 16\"/>"});
 Object.assign(ICONS,{
@@ -2655,7 +2660,7 @@ function saveGoal(date,change,directionBlock=null){
  const fail=message=>({ok:false,message});
  if(!validDate(date)||!change||typeof change!=='object'||Array.isArray(change))return fail('Choose a valid day and enter a goal.');
  if(ThesisCloud.locked||ThesisCloud.pending||saveBlocked)return fail('Review local saving before changing goals.');
- if(!state.days[date]&&Object.keys(state.days).length>=2000)return fail('This workspace has reached its daily-history limit.');
+ if(historyFullFor(date))return fail(HISTORY_FULL);
  const goals=state.days[date]?.priorities||[],editing=Object.hasOwn(change,'id'),old=editing?goals.find(goal=>goal.id===change.id):null;
  if(editing&&!old)return fail('This goal is no longer on this day’s list.');
  const text=Object.hasOwn(change,'text')?cleanText(change.text,300).trim():old?.text||'';
@@ -2734,7 +2739,7 @@ function normalizeState(raw){
  const out=freshState();out.pace=MetronPaceCore.normalize(raw.pace);out.assistant=MetronPlannerEngine.normalize(raw.assistant);out.planner=MetronCore.normalizePlanner(raw.planner);out.routine=normalizeRoutine(raw.routine);out.ui=normalizeWorkspaceUI(raw.ui);
  function spec(b){if(!b||typeof b!=='object')throw new Error('Invalid block in backup.');return {title:cleanText(b.title,120).trim()||'Untitled block',type:Object.hasOwn(TYPE_LABELS,b.type)?b.type:'writing',minutes:Math.round(finiteNumber(b.minutes,1,720,45)),output:cleanText(b.output,500),entryAction:cleanText(b.entryAction,240)};}
  if(Array.isArray(raw.template)&&raw.template.length<=MetronCore.MAX_BLOCKS)out.template=raw.template.map(spec);
- const dayKeys=Object.keys(raw.days);if(dayKeys.length>2000)throw new Error('This backup contains too many days.');
+ const dayKeys=Object.keys(raw.days);if(dayKeys.length>MAX_HISTORY_DAYS)throw new Error('This backup contains too many days.');
  for(const key of dayKeys){
   if(!validDate(key))continue;const d=raw.days[key];if(!d||typeof d!=='object'||!Array.isArray(d.blocks)||d.blocks.length>MetronCore.MAX_BLOCKS)throw new Error('Invalid daily plan in backup.');
   const ids=new Set();
@@ -2780,18 +2785,33 @@ function normalizeState(raw){
 let storageOK=true,loadWarning='',saveBlocked=false,recoveryRaw='';let state;
 try { state=ThesisCloud.initialData?normalizeState(ThesisCloud.initialData):freshState(); }
 catch(error) { state=freshState(); saveBlocked=true; recoveryRaw=JSON.stringify(ThesisCloud.initialData); loadWarning='Saved workspace could not be read. Export the recovery copy before replacing it.'; }
-let currentDate=dateKey(),weekStart=monday(currentDate),currentView='daily',editId=null,pendingMove=0,carryAction='',toastTimeout,audioContext;
+// An automatically created day must always fit in a backup that can be reopened.
+// When history is full, select an existing day without modifying any past goals.
+function historyFullFor(key,owner=state){
+ return !owner.days[key]&&Object.keys(owner.days).length>=MAX_HISTORY_DAYS;
+}
+function availableDate(requested){
+ if(!historyFullFor(requested))return requested;
+ const today=dateKey(),keys=Object.keys(state.days).sort();
+ return [state.timer?.date,state.entryTimer?.date,today].find(k=>state.days[k])||
+  keys.findLast(k=>k<today)||keys[0];
+}
+let currentDate=availableDate(dateKey()),weekStart=monday(currentDate),currentView='daily',editId=null,pendingMove=0,carryAction='',toastTimeout,audioContext;
 let editDate=null,sequenceDate=null,sequenceSubmitting=false,lastWallDate=dateKey(),observedWallDate=dateKey();
 let expandedBlockId=null,segmentAnchor=monday(currentDate),segmentAnchorDate=currentDate,captureTag='idea',draggedBlockId=null;
 // Initialise reminder bookkeeping with the day. A first timer tick must not
 // look like a workspace edit while an import or a reorder is awaiting confirmation.
 function freshDay(target=state,blocks=target.template.map(freshBlock)){return {care:{anchorMs:0,breakId:null},priorities:[],goalSessions:[],workLog:[],quickChecks:[],timelineStart:target.routine.time||'09:00',deliverable:'',section:'',doneMeans:'',deliverableDone:false,progress:'',blocker:'',nextAction:'',habit:freshHabit(target.routine.entryMinutes),timeGoalMinutes:target.routine.timeGoalMinutes,manualSessions:[],breakLog:[],replannedBlocks:[],blocks,selectedId:blocks[0]?.id||null};}
-function getDay(key=currentDate){if(!state.days[key])state.days[key]=freshDay();return state.days[key];}
+function getDay(key=currentDate){
+ if(historyFullFor(key))throw new RangeError(HISTORY_FULL);
+ if(!state.days[key])state.days[key]=freshDay();
+ return state.days[key];
+}
 // Only the wall clock can advance a checklist. Previewing a date, drawing the
 // calendar, or normalising a backup must never start a new day.
 function prepareGoalDay(date){
  const current=state.days[date];
- if(current?.goalCarry||(!current&&Object.keys(state.days).length>=2000))return false;
+ if(current?.goalCarry||historyFullFor(date))return false;
  const update=MetronPaceCore.carryGoals(state.days,date,uid);
  if(!update)return false;
  state.days[date]={...(current||freshDay()),...update};
@@ -3036,7 +3056,7 @@ function resolveFocusReturnWork(info){
   // previously answered goal allocation may need to grow in the same commit.
   draft.days[info.date]=structuredClone(state.days[info.date]);
   for(const date of [...new Set(records.map(record=>record.date))]){
-   if(!draft.days[date]&&Object.keys(draft.days).length>=2000)throw Error('This workspace has reached its daily-history limit.');
+   if(historyFullFor(date,draft))throw Error(HISTORY_FULL);
    const result=reflowWorkRecords(draft.days[date]||freshDay(draft,[]),date,records.filter(record=>record.date===date),draft);
    draft.days[date]=result.day;conflict=conflict||result.conflicts.length>0||result.overflow;
   }
@@ -3083,7 +3103,7 @@ function resolveFocusReturn(choice,token){
   }
   const records=focusReturnRecords(info,choice,creditedMs);
   for(const date of [...new Set(records.map(r=>r.date))]){
-   if(!draft.days[date]&&Object.keys(draft.days).length>=2000)throw Error('This workspace has reached its daily-history limit.');
+   if(historyFullFor(date,draft))throw Error(HISTORY_FULL);
    const result=reflowBreakRecords(draft.days[date]||freshDay(draft,[]),date,records.filter(r=>r.date===date),draft);
    draft.days[date]=result.day;conflict=conflict||result.conflicts.length>0||result.overflow;
   }
@@ -3240,6 +3260,7 @@ function commitBreakTransition(nextFlow,resume=null,message='',habitUpdate=null,
  const owner=state,oldFlow=state.breakFlow,oldTimer=state.timer,oldEntry=state.entryTimer,oldActivity=state.activity,oldDays=new Map(),now=Date.now();let scheduleConflict=false;
  try{
   for(const date of [...new Set(timeRecords.map(r=>r.date))]){
+   if(historyFullFor(date))throw Error(HISTORY_FULL);
    const oldDay=state.days[date];oldDays.set(date,oldDay);
    const result=reflowBreakRecords(oldDay||freshDay(state,[]),date,timeRecords.filter(r=>r.date===date));
    state.days[date]=result.day;scheduleConflict=scheduleConflict||result.conflicts.length>0||result.overflow;
@@ -3616,7 +3637,13 @@ function bindSessionSound(){
  renderSoundControls();
 }
 function pauseTimer(quiet=false){if(!state.timer)return;const finished=settleTimer({forcePause:true});save();if(finished&&!quiet)toast(`Finished: ${finished.title}`);}
-function setDate(key){if(validDate(key)&&key!==currentDate){pauseEntry();if($('entryDialog').open)closeEntry();}if(!validDate(key)){toast('Choose a valid date.');return;}if(state.timer&&key!==currentDate){pauseTimer(true);toast('Timer paused. Each day keeps its own plan and progress.');}currentDate=key;calendarMonth=key.slice(0,7)+'-01';weekStart=monday(key);getDay();save();renderDaily();renderTimer();renderWorkspaceNotice();}
+function setDate(key){
+ if(historyFullFor(key)){
+  $('datePicker').value=currentDate;
+  if($('uxDate'))$('uxDate').value=currentDate;
+  toast(HISTORY_FULL);return;
+ }
+ if(validDate(key)&&key!==currentDate){pauseEntry();if($('entryDialog').open)closeEntry();}if(!validDate(key)){toast('Choose a valid date.');return;}if(state.timer&&key!==currentDate){pauseTimer(true);toast('Timer paused. Each day keeps its own plan and progress.');}currentDate=key;calendarMonth=key.slice(0,7)+'-01';weekStart=monday(key);getDay();save();renderDaily();renderTimer();renderWorkspaceNotice();}
 function setView(view){
  const item=MINIMAL_VIEWS.find(x=>x[0]===view);if(!item)return;
  if(view!=='daily'&&document.body.classList.contains('focus-mode'))toggleFocus();
@@ -3853,7 +3880,7 @@ async function importWorkspace(event){
   // observations deleted earlier. Old queued batches remain retired. Reloads
   // and cross-tab application continue to preserve their saved epoch.
   imported.activity.epoch=uid();
-  window.MetronWeekPlan?.lock?.();window.MetronPace?.lock?.();state=imported;saveBlocked=false;recoveryRaw='';systemDirty=false;editId=null;expandedBlockId=null;currentDate=dateKey();calendarMonth=currentDate.slice(0,7)+'-01';weekStart=monday(currentDate);getDay();prepareGoalDay(currentDate);
+  window.MetronWeekPlan?.lock?.();window.MetronPace?.lock?.();state=imported;saveBlocked=false;recoveryRaw='';systemDirty=false;editId=null;expandedBlockId=null;currentDate=availableDate(dateKey());calendarMonth=currentDate.slice(0,7)+'-01';weekStart=monday(currentDate);getDay();prepareGoalDay(dateKey());
   try{save();}catch(_){storageOK=false;}
   if(state!==imported||!storageOK||breakSaveBlocked()){
    if(state===imported){
@@ -4062,7 +4089,7 @@ function saveSystem(event){
  for(const [id,key]of [['habitIdentity','identity'],['habitCue','cue'],['habitTime','time'],['habitLocation','location'],['habitAction','action'],['habitEnjoyment','enjoyment'],['habitReward','reward']])r[key]=$(id).value.trim();
  r.entryMinutes=Number($('habitMinutes').value)===1?1:2;r.prep=[$('habitPrep1').value.trim(),$('habitPrep2').value.trim()];
  if(JSON.stringify(scheduleDays())!==JSON.stringify(days)){r.schedule=r.schedule.filter(x=>x.from!==dateKey());r.schedule.push({from:dateKey(),days});r.schedule.sort((a,b)=>a.from.localeCompare(b.from));}
- const h=getHabit(dateKey());if(!h.entryTrackedMs&&!h.confirmedAt){h.entryMinutes=r.entryMinutes;h.remainingMs=r.entryMinutes*60000;}
+ const h=historyFullFor(dateKey())?null:getHabit(dateKey());if(h&&!h.entryTrackedMs&&!h.confirmedAt){h.entryMinutes=r.entryMinutes;h.remainingMs=r.entryMinutes*60000;}
  systemDirty=false;save();$('systemError').hidden=true;setDate(dateKey());setView('daily');window.scrollTo({top:0,behavior:'smooth'});toast('System saved. Your full focus blocks are unchanged.');
 }
 function bindHabits(){
@@ -4709,6 +4736,11 @@ function reorderWithAnchors(d,from,to) {
 function renderWorkspaceNotice() {
  const notice=$('workspaceNotice');
  if(saveBlocked){notice.hidden=false;$('workspaceNoticeText').textContent='Saved data could not be read. The original has not been overwritten. Export the recovery copy, then import a valid backup or clear this workspace.';$('recoverOriginal').hidden=false;$('noticeToday').hidden=true;return;}
+ if(historyFullFor(dateKey())){
+  notice.hidden=false;$('recoverOriginal').hidden=true;$('noticeToday').hidden=true;
+  $('workspaceNoticeText').textContent=HISTORY_FULL+' Viewing '+prettyDate(currentDate,{day:'numeric',month:'short',year:'numeric'})+'.';
+  return;
+ }
  const changed=currentDate<dateKey()&&(state.timer?.date===currentDate||currentDate===lastWallDate);
  notice.hidden=!changed;$('recoverOriginal').hidden=true;$('noticeToday').hidden=!changed;
  if(changed)$('workspaceNoticeText').textContent='A new day has started. This plan keeps its recorded time. Going to today pauses any running timer.';
@@ -4889,7 +4921,7 @@ for(const id of ['blockDialog','dataDialog'])$(id).addEventListener('click',e=>{
 document.addEventListener('keydown',e=>{if(document.querySelector('dialog[open]'))return;if(e.key==='Escape'&&document.body.classList.contains('focus-mode')){e.preventDefault();toggleFocus();return;}if(e.code==='Space'&&document.body.classList.contains('focus-mode')&&!e.target.closest('input,textarea,select,[contenteditable="true"]')){e.preventDefault();if(!e.repeat)toggleTimer();}});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick();});
 
-bindHabits();bindUpgrades();bindDesignFive();bindSage();bindRefinements();getDay();bindMinimalHome();bindSessionSound();const recovered=settleTimer();settleEntry();saveGoalDay(currentDate,true);renderDaily();setInterval(tick,1000);if(loadWarning)setTimeout(()=>toast(loadWarning),300);else if(recovered)setTimeout(()=>toast(`Completed while away: ${recovered.title}`),300);else if(activeAlarmInfo()&&state.ui.endSoundEnabled)setTimeout(()=>toast('Timer restored. Click once in the page to enable its end chime.'),300);
+bindHabits();bindUpgrades();bindDesignFive();bindSage();bindRefinements();getDay();bindMinimalHome();bindSessionSound();const recovered=settleTimer();settleEntry();saveGoalDay(dateKey(),true);renderDaily();setInterval(tick,1000);if(loadWarning)setTimeout(()=>toast(loadWarning),300);else if(recovered)setTimeout(()=>toast(`Completed while away: ${recovered.title}`),300);else if(activeAlarmInfo()&&state.ui.endSoundEnabled)setTimeout(()=>toast('Timer restored. Click once in the page to enable its end chime.'),300);
 
 // Cross-device replacements use the existing normalizer and renderers. Drafts
 // remain local until explicitly saved; a remote read never closes an active editor.
@@ -4907,6 +4939,9 @@ ThesisCloud.attach({
   window.MetronWeekPlan?.lock?.();window.MetronPace?.lock?.();state=updated;saveBlocked=false;recoveryRaw='';entryContext=null;editId=null;expandedBlockId=null;
   const newAlarm=activeAlarmInfo();remoteAlarmTimer=!!newAlarm&&localAlarm?.key!==newAlarm.key;
   if(!newAlarm)clearSessionNotice();
+  if(historyFullFor(currentDate)){
+   currentDate=availableDate(currentDate);calendarMonth=currentDate.slice(0,7)+'-01';weekStart=monday(currentDate);
+  }
   getDay();
   if(currentView==='weekly')renderWeekly();else if(currentView==='system')renderSystem();else renderDaily();
   renderTimer();tickEntryUI();renderWorkspaceNotice();syncSessionAlarm();renderSoundControls();window.MetronGoals?.changed();window.Metron?.refresh();window.MetronFriends?.changed();window.MetronCompletionFeedback?.changed();window.MetronBreakControls?.changed();window.MetronFocusReturn?.changed();window.MetronActivity?.changed();
@@ -5296,6 +5331,7 @@ ThesisCloud.attach({
   if(x.owner!==state||x.fingerprint!==fingerprint(x.date)){error('The calendar or feedback changed while this preview was open. Go back and regenerate; nothing has been overwritten.');return;}
   const issues=P.validatePlan(x.plan,x.occupied,{dayStart:Math.max(view.profile.dayStart,targetNotBefore(x.date)),dayEnd:view.profile.dayEnd});
   if(issues.length){error(issues.join(' '));return;}
+  if(historyFullFor(x.date)){error(HISTORY_FULL);return;}
   const old=state.days[x.date],keepIds=new Set(x.occupied.flatMap(a=>a.blockIds)),remaining=(old?.blocks||[]).filter(b=>keepIds.has(b.id)),newActivities=[],newBlocks=[];
   for(const a of x.plan){const activity=D.activity({...a,id:uid(),plannerSource:'assistant'});if(!activity){error('An activity is invalid. Check its title and times.');return;}const bs=D.segments(activity).map(spec=>({...freshBlock(spec),activityId:activity.id,startMinute:activity.start+spec.offset}));newActivities.push(activity);newBlocks.push(...bs);}
   if(remaining.length+newBlocks.length>D.MAX_BLOCKS){error('This rhythm would exceed 160 intervals. Use longer rounds or fewer activities.');return;}
