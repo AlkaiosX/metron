@@ -6,7 +6,7 @@ const P = require('../static/planner-engine.js');
 const Q = require('../static/quick-plan-core.js');
 
 const defaults = { preset: 'balanced', minutes: 120,
-  slow: { work: 10, step: 5, max: 40, rest: 5, long: 15, every: 4 }, used: false };
+  slow: { introBreak: 2, work: 10, step: 5, max: 40, rest: 5, long: 15, every: 4 }, used: false };
 const asActivity = (session, overrides = {}) => ({ id: 'quick-group',
   title: session.title, category: 'work', start: 540, duration: session.duration,
   rhythm: session.rhythm, workType: 'writing', plannerSource: 'quick', ...overrides });
@@ -131,33 +131,69 @@ test('Pomodoro quick plans preserve the existing 25/5 rhythm and fourth long bre
   assert.deepEqual(three.segments, D.segments(asActivity(three, { start: 0 })));
 });
 
-test('Start slow plans complete cycles and leave honest free time inside the requested horizon', () => {
-  const two = Q.makeSession({ preset: 'slow', minutes: 120 });
-  assert.equal(two.duration, 100);
-  assert.equal(two.freeMinutes, 20);
-  assert.equal(two.focusMinutes, 70);
-  assert.equal(two.breakMinutes, 30);
-  assert.equal(two.rhythm.id, 'progressive');
-  assert.deepEqual(two.segments.map(s => s.minutes), [10, 5, 15, 5, 20, 5, 25, 15]);
+test('Start slow opens with one goal, two breaks and a warm-up, then fits whole regular rounds', () => {
+  for (const introBreak of [2,3,4,5]) {
+    const two = Q.makeSession({ preset: 'slow', minutes: 120, slow:{ introBreak } });
+    assert.equal(two.duration, 112 + introBreak);
+    assert.equal(two.freeMinutes, 8 - introBreak);
+    assert.equal(two.focusMinutes, 77);
+    assert.equal(two.breakMinutes, 35 + introBreak);
+    assert.equal(two.rhythm.id, 'progressive');
+    assert.deepEqual(two.segments.map(s => s.minutes), [2, introBreak, 5, 5, 10, 5, 15, 5, 20, 5, 25, 15]);
+    assert.deepEqual(two.segments.slice(0,4).map(s => [s.title,s.type,s.offset]), [
+      ['Write today’s goal','planning',0], ['Break','break',2],
+      ['Warm-up','writing',2+introBreak], ['Break','break',7+introBreak]
+    ]);
+    assert.equal(two.segments[4].title, 'Start slow · focus 1');
+    assert.equal(two.segments.at(-1).title, 'Long break · Start slow');
+    const three = Q.makeSession({ preset: 'slow', minutes: 180, slow:{ introBreak } });
+    assert.equal(three.duration, 147 + introBreak);
+    assert.equal(three.freeMinutes, 33 - introBreak);
+    assert.equal(three.focusMinutes, 107);
+    assert.equal(three.breakMinutes, 40 + introBreak);
+    assert.deepEqual(workParts(three).map(s => s.minutes), [2, 5, 10, 15, 20, 25, 30]);
+    assert.equal(three.segments.at(-1).type, 'break');
+    for (const session of [two,three]) {
+      assert.deepEqual(session.segments, D.segments(asActivity(session)));
+      assert.equal(P.focusMinutes(asActivity(session)), session.focusMinutes);
+    }
+  }
+});
 
-  const three = Q.makeSession({ preset: 'slow', minutes: 180 });
-  assert.equal(three.duration, 175);
-  assert.equal(three.freeMinutes, 5);
-  assert.equal(three.focusMinutes, 135);
-  assert.equal(three.breakMinutes, 40);
-  assert.deepEqual(workParts(three).map(s => s.minutes), [10, 15, 20, 25, 30, 35]);
-  assert.equal(three.segments.at(-1).type, 'break');
+test('older progressive activities retain the exact original calendar, new plans use the gentle start', () => {
+  const old = { id:'progressive', work:10, step:5, max:40, rest:5, long:15, every:4 };
+  const group = asActivity({ title:'Previously saved', rhythm:old, duration:100 });
+  const calendar = D.normalizePlanner({days:{ '2026-12-07':[group] }});
+  const restored = calendar.days['2026-12-07'][0];
+  assert.deepEqual(D.segments(restored).map(s => s.minutes), [10,5,15,5,20,5,25,15]);
+  assert.equal(P.focusMinutes(restored), 70);
+  assert.equal(restored.rhythm.introBreak, undefined);
+  for (const introBreak of [undefined, null, 0, 1, 2.5, 6, '4', Infinity, {}, 'invalid']) {
+    const slow = { ...old, introBreak };
+    assert.deepEqual(Q.makeSession({preset:'slow', slow}).segments.slice(0,4).map(s=>s.minutes), [2,2,5,5]);
+    assert.equal(D.rhythm(slow).introBreak, undefined);
+  }
+});
+
+test('shortened activities stop at the exact minute throughout the opening steps', () => {
+  const session = Q.makeSession({preset:'slow', slow:{introBreak:5}});
+  for (let duration=1; duration<=session.duration; duration++) {
+    const a=asActivity(session,{duration}), parts=D.segments(a);
+    const expected=session.segments.filter(s=>s.offset<duration).map(s=>({...s,minutes:Math.min(duration-s.offset,s.minutes)}));
+    assert.deepEqual(parts,expected);
+    assert.equal(P.focusMinutes(a),focusTotal(expected));
+  }
 });
 
 for (const every of [3, 4, 5]) {
   test(`progressive long breaks occur every ${every} completed work periods`, () => {
     const session = Q.makeSession({ preset: 'slow', minutes: 180,
       slow: { work: 3, step: 1, max: 8, rest: 2, long: 7, every } });
-    const rounds = session.segments.length / 2;
+    const regular = session.segments.slice(4), rounds = regular.length / 2;
     assert.ok(rounds >= every * 2, 'exercise more than one long-break boundary');
-    let offset = 0;
+    let offset = 14;
     for (let i = 0; i < rounds; i++) {
-      const work = session.segments[i * 2], rest = session.segments[i * 2 + 1];
+      const work = regular[i * 2], rest = regular[i * 2 + 1];
       assert.equal(work.minutes, Math.min(8, 3 + i));
       assert.equal(work.offset, offset);
       assert.equal(work.type, 'writing');
@@ -179,9 +215,9 @@ test('progressive work increases to its cap and never adds a shorter final focus
   const session = Q.makeSession({ preset: 'slow', minutes: 120,
     slow: { start: 5, step: 10, max: 23, rest: 2, long: 8, every: 3 } });
   const work = workParts(session).map(s => s.minutes);
-  assert.deepEqual(work, [5, 15, 23, 23, 23]);
-  assert.equal(session.duration, 105);
-  assert.equal(session.freeMinutes, 15);
+  assert.deepEqual(work, [2, 5, 5, 15, 23, 23, 23]);
+  assert.equal(session.duration, 119);
+  assert.equal(session.freeMinutes, 1);
   assert.equal(session.rhythm.work, 5, 'start is accepted as an initial-work alias');
   assert.equal(session.segments.at(-1).minutes, 2);
 });
@@ -205,8 +241,8 @@ test('planner totals agree with actual interval generation for every supported q
 test('arbitrary edited progressive durations retain the same truthful focus calculation', () => {
   const activity = asActivity(Q.makeSession({ preset: 'slow', minutes: 120 }), { duration: 75 });
   const segments = D.segments(activity);
-  assert.deepEqual(segments.map(s => s.minutes), [10, 5, 15, 5, 20, 5, 15]);
-  assert.equal(P.focusMinutes(activity), 60);
+  assert.deepEqual(segments.map(s => s.minutes), [2, 2, 5, 5, 10, 5, 15, 5, 20, 5, 1]);
+  assert.equal(P.focusMinutes(activity), 53);
   assert.equal(P.focusMinutes(activity), focusTotal(segments));
   assert.equal(segments.reduce((n, s) => n + s.minutes, 0), 75);
 });
@@ -232,7 +268,7 @@ test('repeat settings are opt-in to having applied a plan and survive UI prefere
   assert.deepEqual(Q.normalizeSettings(), defaults);
   assert.deepEqual(D.preferences().quickPlan, defaults);
   const settings = { preset: 'slow', minutes: 180, used: true,
-    slow: { work: 12, step: 6, max: 48, rest: 4, long: 16, every: 3 } };
+    slow: { introBreak: 4, work: 12, step: 6, max: 48, rest: 4, long: 16, every: 3 } };
   const preferences = D.preferences({ mode: 'full', quickPlan: settings });
   assert.deepEqual(preferences.quickPlan, settings);
   assert.deepEqual(D.preferences(JSON.parse(JSON.stringify(preferences))).quickPlan, settings);
@@ -248,12 +284,12 @@ test('invalid quick settings cannot bypass numeric bounds or introduce unknown f
 
   const extreme = Q.normalizeSettings({ preset: 'slow', minutes: 180,
     slow: { work: 60, step: 30, max: 1, rest: 30, long: 15, every: 5 } });
-  assert.deepEqual(extreme.slow, { work: 60, step: 30, max: 60, rest: 30, long: 31, every: 5 });
+  assert.deepEqual(extreme.slow, { introBreak: 2, work: 60, step: 30, max: 60, rest: 30, long: 31, every: 5 });
   const { id, name, ...coreSettings } = D.rhythm({ id: 'progressive', ...extreme.slow });
   const { id: plannerId, ...plannerSettings } = P.normalRhythm({ id: 'progressive', ...extreme.slow });
   assert.deepEqual(coreSettings, extreme.slow);
   assert.deepEqual(plannerSettings, extreme.slow);
-  assert.equal(Q.makeSession(extreme).duration, 180);
+  assert.equal(Q.makeSession(extreme).duration, 104);
   assert.deepEqual(Q.normalizeSettings(Q.normalizeSettings(extreme)), extreme);
 });
 

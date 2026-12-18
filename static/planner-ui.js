@@ -3,6 +3,7 @@
 (()=>{
  'use strict';
  const P=MetronPlannerEngine,D=MetronCore,E=escapeHtml;
+ const slowBreak=()=>D.quickPlanSettings(state.ui?.quickPlan).slow.introBreak;
  const thumbs={up:'<path d="M7 10v11H3V10h4Zm0 0 5-8c2 0 2 2 1 6h6c2 0 3 1 2 4l-2 7c0 1-1 2-3 2H7"/>',down:'<path d="M7 14V3H3v11h4Zm0 0 5 8c2 0 2-2 1-6h6c2 0 3-1 2-4l-2-7c0-1-1-2-3-2H7"/>',dash:'<path d="M5 12h14"/>'};
  const glyph=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${thumbs[k]}</svg>`;
  let view=null,feedbackView=null,frame=0,signature='';
@@ -76,7 +77,7 @@
  }
  function generatePreview(mode){
   const occupied=preserved(view.date,mode),notBefore=targetNotBefore(view.date);
-  view.mode=mode;view.preview=P.makePlan(view.profile,view.date,occupied,data(),{notBefore});
+  view.mode=mode;view.preview=P.makePlan(view.profile,view.date,occupied,data(),{notBefore,introBreak:slowBreak()});
   Object.assign(view.preview,{occupied,notBefore,fingerprint:fingerprint(view.date),owner:state,mode,edited:false,replaced:items(view.date).length-occupied.length});
   view.tab='preview';view.dirty=true;render();
  }
@@ -102,6 +103,7 @@
    $('aiBudgetBreakdown').textContent='Enter a valid start time and duration to update the totals.';
    $('aiPreviewUnplaced').innerHTML='';return;
   }
+  P.prepareSlowStart(x.plan,slowBreak());
   const b=P.workBudget(view.profile,x.date,x.occupied,x.plan),time=n=>duration(n*60000);
   $('aiPreviewWork').textContent=`${time(b.totalMinutes)} of ${time(b.targetMinutes)}`;
   $('aiPreviewFocus').textContent=time(b.focusMinutes);
@@ -144,6 +146,7 @@
  function commitPlan(){
   if(!guardProgramBreak(view?.preview?.date))return;
   capturePreview();const x=view.preview;if(!x||ThesisCloud.locked)return;
+  P.prepareSlowStart(x.plan,slowBreak());
   const error=s=>$('aiPreviewError').textContent=s;
   if(x.owner!==state||x.fingerprint!==fingerprint(x.date)){error('The calendar or feedback changed while this preview was open. Go back and regenerate; nothing has been overwritten.');return;}
   const issues=P.validatePlan(x.plan,x.occupied,{dayStart:Math.max(view.profile.dayStart,targetNotBefore(x.date)),dayEnd:view.profile.dayEnd});

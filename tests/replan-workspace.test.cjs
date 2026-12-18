@@ -155,10 +155,10 @@ test('the primary Start slow action replaces and starts its new first block in o
   openNow(f,true);startPlan(f);
   const a=newPlan(f),first=f.day().blocks.find(b=>b.activityId===a.id);
   assert.equal(a.start,637);assert.equal(a.rhythm.id,'progressive');
-  assert.equal(first.minutes,10);
+  assert.equal(first.minutes,2);
   assert.equal(f.state().timer.blockId,first.id);
   assert.equal(f.state().timer.startedAt,START);
-  assert.equal(f.state().timer.deadline,START+10*60000);
+  assert.equal(f.state().timer.deadline,START+2*60000);
   assert.equal(f.day().selectedId,first.id);
   assert.deepEqual(f.saved().data.timer,f.state().timer);
   assert.equal(f.totals().todayMs,before.todayMs);

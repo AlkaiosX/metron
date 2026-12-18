@@ -12,19 +12,8 @@
   const settings=normalizeSettings(raw),slow=settings.preset==='slow';
   const rhythm=D.rhythm(slow?{id:'progressive',...settings.slow}:{id:settings.preset});
   const title=slow?'Start slow':settings.preset==='pomodoro'?'Pomodoro focus':'Balanced focus';
-  let duration=settings.minutes;
-  if(slow){
-   // Keep complete focus/break cycles. Padding with a shortened focus period
-   // would reverse the progression; the remaining horizon is deliberately free.
-   duration=0;let round=0;
-   while(true){
-    const work=Math.min(rhythm.max,rhythm.work+round*rhythm.step);
-    const rest=(round+1)%rhythm.every===0?rhythm.long:rhythm.rest;
-    if(duration+work+rest>settings.minutes)break;
-    duration+=work+rest;round++;
-   }
-  }
-  const segments=D.segments({id:'quick-session',title,category:'work',start:0,duration,rhythm,workType:'writing',plannerSource:'quick'});
+  const segments=D.segments({id:'quick-session',title,category:'work',start:0,duration:settings.minutes,rhythm,workType:'writing',plannerSource:'quick'},{completeRounds:slow});
+  const duration=segments.reduce((sum,s)=>sum+s.minutes,0);
   const focusMinutes=segments.filter(s=>s.type!=='break').reduce((sum,s)=>sum+s.minutes,0);
   return {title,requestedMinutes:settings.minutes,duration,freeMinutes:settings.minutes-duration,focusMinutes,breakMinutes:duration-focusMinutes,segments,rhythm};
  }

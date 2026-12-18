@@ -456,7 +456,7 @@ test('a later progressive work interval records its own length rather than the r
   f.w.MetronQuickPlan.open({preset:'slow',minutes:120});f.click('#qpPlacementAfter');
   f.click('#qpApply');
   const day = f.state().days['2026-12-09'];
-  const later = day.blocks.filter(b=>b.type==='writing')[1];
+  const later = day.blocks.filter(b=>b.type==='writing')[2];
   assert.equal(later.minutes, 15);
   f.eval(`selectBlock(${JSON.stringify(later.id)})`);
   f.click('#minimalToggle'); f.advance(15*60000);

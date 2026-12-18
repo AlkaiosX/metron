@@ -40,7 +40,7 @@ Goals and their time history stay on this device and work with optional planner 
 
 ## Quick plans
 
-Open **Plan → Focus schedule** and choose **Next 2 hours**, **Next 3 hours**, or **Start slow**. Review the suggested free time, then add it. **Same plan again** repeats your last rhythm, and **Add block** adds work, a break or personal time in a short form. The Focus page has the same quick shortcuts. Start slow can increase work duration gradually, with fixed short breaks and a long break every 3, 4 or 5 work blocks. Choose **Start now** to replace unused work with a fresh plan from the current time, or **After my plan** to keep existing blocks and append more. Started work is kept in local history with its exact logged time; a replan pauses the old timer. [How quick plans work](docs/QUICK-PLANS.md). [Changing today’s plan](docs/REPLANNING.md).
+Open **Plan → Focus schedule** and choose **Next 2 hours**, **Next 3 hours**, or **Start slow**. Review the suggested free time, then add it. **Same plan again** repeats your last rhythm, and **Add block** adds work, a break or personal time in a short form. The Focus page has the same quick shortcuts. **Start slow** begins with 2 minutes to write or pick one goal, a 2–5 minute break, a 5-minute warm-up and a 5-minute break. The regular focus rounds then grow from 10 minutes, with a longer break every 3, 4 or 5 rounds. Choose **Start now** to replace unused work with a fresh plan from the current time, or **After my plan** to keep existing blocks and append more. Started work is kept in local history with its exact logged time; a replan pauses the old timer. [How quick plans work](docs/QUICK-PLANS.md). [Changing today’s plan](docs/REPLANNING.md).
 
 ## Open Metron
 

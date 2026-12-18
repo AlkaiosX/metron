@@ -395,6 +395,10 @@ body.minimal-home{--sidebar:90px;--bg:#f9faf8;background:#f9faf8;color:#253c31}
 .qp-placement{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0 0 20px}.qp-placement-choice{display:grid;grid-template-columns:1fr auto;align-items:center;gap:7px 10px;min-height:88px;min-width:0;padding:16px;text-align:left;border:1px solid #ccd9c5;border-radius:13px;background:#fff;color:var(--qp-ink);font:inherit;cursor:pointer}.qp-placement-choice>span{font-size:15px;font-weight:650;line-height:1.3}.qp-placement-choice>strong{font-size:18px;font-weight:650;font-variant-numeric:tabular-nums;line-height:1.3;letter-spacing:-.025em}.qp-placement-choice>small{grid-column:1/-1;font-size:11px;line-height:1.45;color:var(--qp-muted)}.qp-placement-choice[aria-pressed="true"]{border:2px solid #537a45;background:#edf4e5;padding:15px;box-shadow:0 0 0 1px #537a450d}.qp-placement-choice:hover{background:#f1f6eb}.qp-placement-choice[aria-pressed="true"]>span{color:#355c36}.qp-fields.qp-single-field{grid-template-columns:1fr}
 @media(max-width:1050px){.qp-focus-bar{align-items:flex-start}.qp-focus-bar>div:first-child{display:none}.qp-focus-actions{width:100%}.qp-focus-actions .qp-action{flex:1}.qp-choice{padding:17px}.qp-choice strong{font-size:18px}.qp-hub-actions>.qp-muted{margin-left:0}}
 @media(max-width:600px){.qp-hub{padding:18px;margin-bottom:18px}.qp-hub-top{margin-bottom:15px;gap:8px}.qp-hub h2{font-size:23px}.qp-date{font-size:10px;padding:6px 8px}.qp-hub .qp-eyebrow{font-size:8px}.qp-choices{grid-template-columns:1fr;gap:9px}.qp-choice{min-height:90px;padding:16px 17px;display:grid;grid-template-columns:26px 1fr;column-gap:13px;row-gap:3px}.qp-card-icon{grid-row:1/4;align-self:center}.qp-choice strong{font-size:18px;margin:0}.qp-choice>span:not(.qp-card-icon){font-size:11px}.qp-choice small{grid-column:2;margin-top:3px;font-size:10px}.qp-hub-actions .qp-action{flex:1;white-space:nowrap;padding:12px 10px}.qp-hub-actions>.qp-muted{flex-basis:100%;font-size:11px}.qp-focus-bar{padding:12px;margin-bottom:15px}.qp-focus-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px}.qp-focus-actions .qp-action{font-size:11px;padding:11px 8px;min-height:43px}.qp-dialog{max-height:94dvh;width:calc(100vw - 18px);max-width:calc(100vw - 18px);border-radius:17px}.qp-dialog-head{padding:18px}.qp-dialog-head h2{font-size:20px}.qp-body{padding:18px}.qp-fields{gap:10px}.qp-preview{padding:16px}.qp-preview-heading strong{font-size:24px}.qp-preview-heading>span{font-size:11px}.qp-dialog-foot{padding:13px 18px;flex-wrap:wrap}.qp-dialog-foot>span{max-width:none;flex-basis:100%;font-size:10px}.qp-dialog-foot>div{width:100%}.qp-dialog-foot .qp-action{flex:1}.qp-slow-fields{gap:11px}.qp-dialog label{font-size:11px}.qp-dialog select,.qp-dialog input{font-size:12px;padding:9px}.qp-preview .qp-progression{font-size:16px}}
+.qp-intro{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:baseline;gap:8px 12px;margin:14px 0 0;padding:13px 0;border-block:1px solid #d5e0cd;color:#3f6031;font-size:13px;line-height:1.4}
+.qp-intro strong{font-variant-numeric:tabular-nums}
+.qp-intro span:nth-child(3n){font-size:12px;color:#5d7153;text-align:right}
+@media(max-width:420px){.qp-intro{gap:7px;font-size:12px}.qp-intro span:nth-child(3n){font-size:11px}}
 @media(prefers-reduced-motion:reduce){.qp-choice{transition:none}}
 @media(max-width:600px){.qp-placement{gap:9px;margin-bottom:17px}.qp-placement-choice{grid-template-columns:1fr;gap:4px;min-height:98px;padding:13px}.qp-placement-choice[aria-pressed="true"]{padding:12px}.qp-placement-choice>span{font-size:14px}.qp-placement-choice>strong{font-size:20px}.qp-placement-choice>small{font-size:10px}.qp-dialog-foot .qp-action{min-height:46px}}
 
@@ -1242,10 +1246,12 @@ body.minimal-home{--sidebar:90px;--bg:#f9faf8;background:#f9faf8;color:#253c31}
  const validDay=x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x)&&Number(x.slice(0,4))>=1900&&Number(x.slice(0,4))<=2200&&!isNaN(new Date(x+'T12:00:00'))&&new Date(x+'T12:00:00').getDate()===Number(x.slice(-2));
  function progressiveSettings(raw){
   const work=integer(raw?.work??raw?.start,1,60,10),rest=integer(raw?.rest,1,30,5);
-  return {work,step:integer(raw?.step,1,30,5),max:integer(raw?.max,work,180,Math.max(work,40)),rest,long:integer(raw?.long,rest+1,60,Math.max(rest+1,15)),every:[3,4,5].includes(raw?.every)?raw.every:4};
+  // Previously saved activities have no introBreak. Keep their original intervals.
+  const introBreak=integer(raw?.introBreak,2,5,null);
+  return {work,step:integer(raw?.step,1,30,5),max:integer(raw?.max,work,180,Math.max(work,40)),rest,long:integer(raw?.long,rest+1,60,Math.max(rest+1,15)),every:[3,4,5].includes(raw?.every)?raw.every:4,...(introBreak?{introBreak}:{})};
  }
  function quickPlanSettings(raw){
-  return {preset:['balanced','pomodoro','slow'].includes(raw?.preset)?raw.preset:'balanced',minutes:[120,180].includes(raw?.minutes)?raw.minutes:120,slow:progressiveSettings(raw?.slow),used:raw?.used===true};
+  return {preset:['balanced','pomodoro','slow'].includes(raw?.preset)?raw.preset:'balanced',minutes:[120,180].includes(raw?.minutes)?raw.minutes:120,slow:{introBreak:2,...progressiveSettings(raw?.slow)},used:raw?.used===true};
  }
  function rhythm(raw){
   const id=raw&&Object.hasOwn(RHYTHMS,raw.id)?raw.id:raw?.id==='custom'?'custom':'continuous';
@@ -1270,15 +1276,29 @@ body.minimal-home{--sidebar:90px;--bg:#f9faf8;background:#f9faf8;color:#253c31}
  function preferences(raw){
   return {metronVersion:1,mode:raw?.mode==='full'?'full':'minimal',alarmSound:Object.hasOwn(SOUNDS,raw?.alarmSound)?raw.alarmSound:'bell',alarmRepeats:integer(raw?.alarmRepeats,1,3,2),remindersEnabled:raw?.remindersEnabled!==false,reminderInterval:[30,60].includes(raw?.reminderInterval)?raw.reminderInterval:60,reminderMinutes:[1,2,5,10].includes(raw?.reminderMinutes)?raw.reminderMinutes:5,reminderMovement:raw?.reminderMovement!==false,reminderWater:raw?.reminderWater!==false,reminderSound:raw?.reminderSound!==false,quickPlan:quickPlanSettings(raw?.quickPlan)};
  }
- function segments(a){
+ function segments(a,{completeRounds=false}={}){
   a=activity(a);if(!a)throw Error('Invalid activity. Keep the entire block within this day.');
   const r=a.rhythm,out=[];let offset=0,round=0;
   if(a.category!=='work'||r.id==='continuous')return [{minutes:a.duration,offset:0,type:a.category==='work'?a.workType:CATEGORIES[a.category].type,title:a.title}];
+  // The two opening tasks are outside the regular long-break count. Calendar
+  // edits can end anywhere, even partway through the opening sequence.
+  if(r.id==='progressive'&&r.introBreak){
+   for(const [type,length,title] of [
+    ['planning',2,'Write today’s goal'],['break',r.introBreak,'Break'],
+    [a.workType,5,'Warm-up'],['break',5,'Break']
+   ]){
+    const minutes=Math.min(length,a.duration-offset);
+    out.push({minutes,offset,type,title});offset+=minutes;
+    if(offset===a.duration)return out;
+   }
+  }
   while(offset<a.duration){
    round++;const target=r.id==='progressive'?Math.min(r.max,r.work+(round-1)*r.step):r.work,work=Math.min(target,a.duration-offset);
+   const pause=round%r.every===0?r.long:r.rest;
+   if(completeRounds&&offset+target+pause>a.duration)break;
    out.push({minutes:work,offset,type:a.workType,title:a.title+' · focus '+round});offset+=work;
    if(offset>=a.duration)break;
-   const rest=Math.min(round%r.every===0?r.long:r.rest,a.duration-offset);
+   const rest=Math.min(pause,a.duration-offset);
    out.push({minutes:rest,offset,type:'break',title:(round%r.every===0?'Long break':'Break')+' · '+a.title});offset+=rest;
   }
   return out;
@@ -1309,19 +1329,8 @@ body.minimal-home{--sidebar:90px;--bg:#f9faf8;background:#f9faf8;color:#253c31}
   const settings=normalizeSettings(raw),slow=settings.preset==='slow';
   const rhythm=D.rhythm(slow?{id:'progressive',...settings.slow}:{id:settings.preset});
   const title=slow?'Start slow':settings.preset==='pomodoro'?'Pomodoro focus':'Balanced focus';
-  let duration=settings.minutes;
-  if(slow){
-   // Keep complete focus/break cycles. Padding with a shortened focus period
-   // would reverse the progression; the remaining horizon is deliberately free.
-   duration=0;let round=0;
-   while(true){
-    const work=Math.min(rhythm.max,rhythm.work+round*rhythm.step);
-    const rest=(round+1)%rhythm.every===0?rhythm.long:rhythm.rest;
-    if(duration+work+rest>settings.minutes)break;
-    duration+=work+rest;round++;
-   }
-  }
-  const segments=D.segments({id:'quick-session',title,category:'work',start:0,duration,rhythm,workType:'writing',plannerSource:'quick'});
+  const segments=D.segments({id:'quick-session',title,category:'work',start:0,duration:settings.minutes,rhythm,workType:'writing',plannerSource:'quick'},{completeRounds:slow});
+  const duration=segments.reduce((sum,s)=>sum+s.minutes,0);
   const focusMinutes=segments.filter(s=>s.type!=='break').reduce((sum,s)=>sum+s.minutes,0);
   return {title,requestedMinutes:settings.minutes,duration,freeMinutes:settings.minutes-duration,focusMinutes,breakMinutes:duration-focusMinutes,segments,rhythm};
  }
@@ -1405,6 +1414,7 @@ body.minimal-home{--sidebar:90px;--bg:#f9faf8;background:#f9faf8;color:#253c31}
    See docs/PLANNER.md for weights, thresholds, matching and limitations. */
 (function(root){
  'use strict';
+ const D=typeof module!=='undefined'&&module.exports?require('./metron-core.js'):root.MetronCore;
  const VERSION='1.1.1';
  const CFG=Object.freeze({halfLifeDays:28,retentionDays:180,prior:4,minDays:3,minN:4,minEffective:2.5,minContrast:.25,maxRatings:2000,maxExperiments:100,grid:15,sequenceWindow:120});
  const CATS=['work','relax','cooking','exercise','life','other'];
@@ -1438,14 +1448,29 @@ body.minimal-home{--sidebar:90px;--bg:#f9faf8;background:#f9faf8;color:#253c31}
  function normalRhythm(r){
   const known={continuous:[120,0],pomodoro:[25,5],balanced:[50,10],gentle:[15,5],deep:[90,15]};
   if(r?.id==='progressive'){
-   const work=int(r.work??r.start,1,60,10),rest=int(r.rest,1,30,5);
-   return {id:'progressive',work,step:int(r.step,1,30,5),max:int(r.max,work,180,Math.max(work,40)),rest,long:int(r.long,rest+1,60,Math.max(rest+1,15)),every:[3,4,5].includes(r.every)?r.every:4};
+   return {id:'progressive',...D.progressiveSettings(r)};
   }
   const k=Object.hasOwn(known,r?.id)?r.id:r?.id==='custom'?'custom':'balanced';
   return k==='custom'?{id:k,work:int(r.work,1,180,25),rest:int(r.rest,1,60,5),long:int(r.long,1,60,15),every:int(r.every,2,12,4)}:{id:k};
  }
  function rhythmTimes(r){r=normalRhythm(r);const m={continuous:[720,0],pomodoro:[25,5],balanced:[50,10],gentle:[15,5],deep:[90,15]};return ['custom','progressive'].includes(r.id)?[r.work,r.rest]:m[r.id];}
- function focusMinutes(a){if(a.category!=='work')return 0;const r=normalRhythm(a.rhythm),[w,b]=rhythmTimes(r);if(!b)return a.duration;let at=0,total=0,round=0;while(at<a.duration){const target=r.id==='progressive'?Math.min(r.max,w+round*r.step):w,n=Math.min(target,a.duration-at);total+=n;at+=n;round++;if(at>=a.duration)break;const br=r.id==='pomodoro'&&round%4===0?15:['custom','progressive'].includes(r.id)&&round%r.every===0?r.long:b;at+=Math.min(br,a.duration-at);}return total;}
+ function focusMinutes(a){
+  if(a.category!=='work')return 0;
+  const r=normalRhythm(a.rhythm);
+  if(r.id==='progressive'){
+   const parts=D.segments({id:'budget',category:'work',start:0,duration:a.duration,rhythm:r});
+   return parts.reduce((sum,s)=>sum+(s.type==='break'?0:s.minutes),0);
+  }
+  const [w,b]=rhythmTimes(r);if(!b)return a.duration;
+  let at=0,total=0,round=0;
+  while(at<a.duration){
+   const n=Math.min(w,a.duration-at);total+=n;at+=n;round++;
+   if(at>=a.duration)break;
+   const br=r.id==='pomodoro'&&round%4===0?15:r.id==='custom'&&round%r.every===0?r.long:b;
+   at+=Math.min(br,a.duration-at);
+  }
+  return total;
+ }
  // A work budget includes its breaks. Grouped activities already contain theirs;
  // legacy timer breaks are separate rows and belong to the immediately preceding
  // work chain, including a final break. Free gaps and personal rest do not count.
@@ -1558,6 +1583,15 @@ body.minimal-home{--sidebar:90px;--bg:#f9faf8;background:#f9faf8;color:#253c31}
   return [...new Set(issues)];
  }
  function candidateSlots(duration,min,max,busy){const out=[];for(let s=Math.ceil(min/CFG.grid)*CFG.grid;s+duration<=max;s+=CFG.grid)if(!busy.some(b=>overlaps({start:s,duration},b)))out.push(s);return out;}
+ // A single day proposal may split a rhythm into multiple activities. Give
+ // only the earliest Start slow activity the opening tasks, even after edits.
+ function prepareSlowStart(plan,introBreak){
+  const slow=plan.filter(a=>a.category==='work'&&a.rhythm?.id==='progressive').sort((a,b)=>a.start-b.start);
+  for(const [index,a] of slow.entries()){
+   const {introBreak:previous,...rounds}=a.rhythm;
+   a.rhythm=index===0?{...rounds,introBreak:int(introBreak,2,5,2)}:rounds;
+  }
+ }
  function makePlan(profile,date,occupied=[],history={},options={}){
   if(!dayOK(date))throw Error('Choose a valid date.');const p=normalProfile(profile),rows=observations(history,options.now||today()),plan=[],unplaced=[],notes=[],busy=occupied.map(a=>({...a}));
   const cache=new Map();function predict(c){const k=[bin(c.start),c.weekday,lengthBin(c.focusLength),c.previousKnown,c.previous?.kind||'none'].join('|');if(!cache.has(k))cache.set(k,prediction(c,rows));return cache.get(k);}
@@ -1590,6 +1624,7 @@ body.minimal-home{--sidebar:90px;--bg:#f9faf8;background:#f9faf8;color:#253c31}
    add({title:'Focused work',category:'work',kind:'work',start:scored[0].start,duration:d,rhythm:p.rhythm,fixed:false,preferenceId:'',workType:'writing'});remaining-=d;
   }
   plan.sort((a,b)=>a.start-b.start);
+  prepareSlowStart(plan,options.introBreak??p.rhythm.introBreak);
   if(!rows.length)notes.push('Editable template, not a population average or a personalised prediction.');else notes.push('Suggestions use only your opted-in feedback. Patterns are tentative associations.');
   if(!p.workDays.includes(dow))notes.push('This is not one of your selected workdays. No new work was added.');
   if(options.notBefore>p.dayStart)notes.push('Only the remaining part of this day is being planned.');
@@ -1627,7 +1662,7 @@ body.minimal-home{--sidebar:90px;--bg:#f9faf8;background:#f9faf8;color:#253c31}
   return {before:a,after:b,delta,ready,status,caveat:'Before/after observation, not a randomised comparison. Task difficulty, sleep, time and other changes can explain differences.'};
  }
  function fmt(m){return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');}
- const api={VERSION,CFG,CATALOG,KINDS,TAGS,PRESETS,BINS,BIN_LABELS,WEEK,today,dayOK,age,weekday,bin,lengthBin,fmt,normalRhythm,rhythmTimes,focusMinutes,workAccounting,workBudget,normalProfile,context,normalFeedback,normalize,upsert,observations,summary,contrast,analyze,prediction,validatePlan,makePlan,proposeChanges,experimentReport};
+ const api={VERSION,CFG,CATALOG,KINDS,TAGS,PRESETS,BINS,BIN_LABELS,WEEK,today,dayOK,age,weekday,bin,lengthBin,fmt,normalRhythm,rhythmTimes,focusMinutes,workAccounting,workBudget,normalProfile,context,normalFeedback,normalize,upsert,observations,summary,contrast,analyze,prediction,validatePlan,makePlan,prepareSlowStart,proposeChanges,experimentReport};
  root.MetronPlannerEngine=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
 
@@ -5063,16 +5098,24 @@ const MINIMAL_VIEWS=[
 let minimalPlanSignature='';
 function minimalGlyph(type){return ({writing:'edit',analysis:'code',reading:'book',planning:'compass',admin:'note',break:'coffee'})[type]||'clock';}
 function minimalSetText(id,value){const node=$(id);if(node&&node.textContent!==String(value))node.textContent=String(value);}
+function isSlowGoalBlock(block,day=getDay()){
+ if(!block?.activityId||block.type!=='planning')return false;
+ const group=state.planner.days[currentDate]?.find(a=>a.id===block.activityId);
+ return !!group?.rhythm?.introBreak&&day.blocks.find(b=>b.activityId===group.id)===block;
+}
 function renderMinimalPlan(){
  if(!$('minimalPlan'))return;
  const d=getDay(),h=getHabit(),slots=scheduleSlots(d),checked=hasCheckIn(currentDate);
- const recordedBreaks=manualBreakEntries(d).filter(r=>r.kind==='manual'),recordedWork=manualWorkEntries(d).filter(r=>!r.blockId||!d.blocks.some(b=>b.id===r.blockId)),signature=JSON.stringify([currentDate,d.selectedId,d.timelineStart,h.entryMinutes,checked,state.timer?.blockId||null,Math.floor(programDurationMs(d)/60000),recordedBreaks.map(r=>[r.id,r.start,r.end,r.pending]),recordedWork.map(r=>[r.id,r.start,r.end,r.durationMs]),d.blocks.map((b,i)=>[b.id,b.title,b.output,b.type,b.minutes,b.done,b.remainingMs,slots[i].start,slots[i].end,b.startMinute,Math.floor(blockExtraBreakMs(d,b)/60000),b.workExtraMs||0])]);
+ // A fresh Start slow plan already has its own two-minute entry. Preserve
+ // the independent routine shortcut if it is in use or has recorded history.
+ const showEntry=checked||!!h.entryTrackedMs||state.entryTimer?.date===currentDate||!isSlowGoalBlock(d.blocks[0],d);
+ const recordedBreaks=manualBreakEntries(d).filter(r=>r.kind==='manual'),recordedWork=manualWorkEntries(d).filter(r=>!r.blockId||!d.blocks.some(b=>b.id===r.blockId)),signature=JSON.stringify([currentDate,d.selectedId,d.timelineStart,h.entryMinutes,checked,showEntry,state.timer?.blockId||null,Math.floor(programDurationMs(d)/60000),recordedBreaks.map(r=>[r.id,r.start,r.end,r.pending]),recordedWork.map(r=>[r.id,r.start,r.end,r.durationMs]),d.blocks.map((b,i)=>[b.id,b.title,b.output,b.type,b.minutes,b.done,b.remainingMs,slots[i].start,slots[i].end,b.startMinute,Math.floor(blockExtraBreakMs(d,b)/60000),b.workExtraMs||0])]);
  if(signature===minimalPlanSignature)return;
  minimalPlanSignature=signature;
  const currentFocus=document.activeElement?.closest('[data-mini-block]')?.dataset.miniBlock;
  const scroll=$('minimalPlan').parentElement.scrollTop;
  const entryTitle=checked?'Tiny action confirmed':`Start your ${h.entryMinutes}-minute entry action: ${state.routine.action}`;
- let html=`<div role="listitem"><button class="compact-block compact-entry ${checked?'is-done':''}" data-mini-entry aria-label="${escapeHtml(entryTitle)}" title="${escapeHtml(entryTitle)}" ${currentDate>dateKey()?'disabled':''}><span class="compact-block-time">${escapeHtml(d.timelineStart||'09:00')}</span><span class="compact-block-icon">${icon('leaf')}</span><span class="compact-block-duration">${h.entryMinutes}′</span><span class="compact-block-status">${checked?icon('check'):''}</span></button></div>`;
+ let html=!showEntry?'':`<div role="listitem"><button class="compact-block compact-entry ${checked?'is-done':''}" data-mini-entry aria-label="${escapeHtml(entryTitle)}" title="${escapeHtml(entryTitle)}" ${currentDate>dateKey()?'disabled':''}><span class="compact-block-time">${escapeHtml(d.timelineStart||'09:00')}</span><span class="compact-block-icon">${icon('leaf')}</span><span class="compact-block-duration">${h.entryMinutes}′</span><span class="compact-block-status">${checked?icon('check'):''}</span></button></div>`;
  const rows=d.blocks.map((b,i)=>{
   const active=d.selectedId===b.id,running=runningFor(b),slot=slots[i],time=plainTimelineTime(slot.start);
   const stateLabel=b.done?'Completed':running?'Running':b.remainingMs<b.minutes*60000?'Paused':'Planned';
@@ -5315,7 +5358,9 @@ ThesisCloud.attach({
  }
  function parseActivity(){
   const category=$('dmActivityCategory').value,custom=$('dmRhythm').value==='custom';
-  const r=custom?{id:'custom',work:Number($('dmCustomWork').value),rest:Number($('dmCustomRest').value),long:Number($('dmCustomLong').value),every:Number($('dmCustomEvery').value)}:$('dmRhythm').value==='progressive'&&edit?.rhythm?.id==='progressive'?edit.rhythm:{id:$('dmRhythm').value};
+  const r=custom?{id:'custom',work:Number($('dmCustomWork').value),rest:Number($('dmCustomRest').value),long:Number($('dmCustomLong').value),every:Number($('dmCustomEvery').value)}:$('dmRhythm').value==='progressive'
+   ? (edit?.rhythm?.id==='progressive'?edit.rhythm:{id:'progressive',...D.quickPlanSettings(state.ui?.quickPlan).slow})
+   : {id:$('dmRhythm').value};
   const spec={id:edit?.id||'preview',title:$('dmActivityName').value,category,start:validTime($('dmActivityStart').value)?timeToMinutes($('dmActivityStart').value):-1,duration:Number($('dmActivityDuration').value),rhythm:category==='work'?r:{id:'continuous'},workType:$('dmWorkType').value,kind:$('dmActivityKind').value,fixed:$('dmActivityPinned').checked};
   return D.activity(spec);
  }
@@ -5326,7 +5371,7 @@ ThesisCloud.attach({
   if(edit?.locked&&edit.id){const ids=new Set(children(edit.id).map(b=>b.id)),spans=scheduleSlots(getDay()).filter(s=>ids.has(s.id));if(spans.length){const start=Math.min(...spans.map(s=>s.start)),end=Math.max(...spans.map(s=>s.end));$('dmActivityPreview').innerHTML=`<b>${E(plainTimelineTime(start))} → ${E(plainTimelineTime(end))}</b><span>${duration((end-start)*60000)} in your program, including recorded extra time.</span>`;return;}}
   const a=parseActivity();if(!a){$('dmActivityPreview').textContent='Choose a valid time and duration within this day.';return;}
   const parts=D.segments(a),focus=parts.filter(b=>FOCUS_TYPES.has(b.type)).reduce((n,b)=>n+b.minutes,0),rest=a.duration-focus;
-  $('dmActivityPreview').innerHTML=`<b>${minuteText(a.start)} → ${a.start+a.duration===1440?'24:00':minuteText(a.start+a.duration)}</b><span>${a.category==='work'?`${focus} min focused work · ${rest} min breaks · ${parts.length} intervals`:`${a.duration} min · not counted as focused work`}</span><div class="dm-preview-strip">${parts.map(b=>`<span style="flex:${b.minutes}" class="${FOCUS_TYPES.has(b.type)?'work':'rest'}" title="${b.minutes} min"></span>`).join('')}</div>`;
+  $('dmActivityPreview').innerHTML=`<b>${minuteText(a.start)} → ${a.start+a.duration===1440?'24:00':minuteText(a.start+a.duration)}</b><span>${a.category==='work'?`${focus} min focused work · ${rest} min breaks · ${parts.length} intervals`:`${a.duration} min · not counted as focused work`}</span><div class="dm-preview-strip">${parts.map(b=>`<span style="flex:${b.minutes}" class="${FOCUS_TYPES.has(b.type)?'work':'rest'}" title="${E(b.title)} · ${b.minutes} min"></span>`).join('')}</div>`;
  }
  function openActivity(id=null,start=null){
   const a=id?activities().find(x=>x.id===id):null;if(id&&!a){toast('This activity no longer exists.');return;}
@@ -5470,6 +5515,7 @@ ThesisCloud.attach({
 (()=>{
  'use strict';
  const P=MetronPlannerEngine,D=MetronCore,E=escapeHtml;
+ const slowBreak=()=>D.quickPlanSettings(state.ui?.quickPlan).slow.introBreak;
  const thumbs={up:'<path d="M7 10v11H3V10h4Zm0 0 5-8c2 0 2 2 1 6h6c2 0 3 1 2 4l-2 7c0 1-1 2-3 2H7"/>',down:'<path d="M7 14V3H3v11h4Zm0 0 5 8c2 0 2-2 1-6h6c2 0 3-1 2-4l-2-7c0-1-1-2-3-2H7"/>',dash:'<path d="M5 12h14"/>'};
  const glyph=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${thumbs[k]}</svg>`;
  let view=null,feedbackView=null,frame=0,signature='';
@@ -5543,7 +5589,7 @@ ThesisCloud.attach({
  }
  function generatePreview(mode){
   const occupied=preserved(view.date,mode),notBefore=targetNotBefore(view.date);
-  view.mode=mode;view.preview=P.makePlan(view.profile,view.date,occupied,data(),{notBefore});
+  view.mode=mode;view.preview=P.makePlan(view.profile,view.date,occupied,data(),{notBefore,introBreak:slowBreak()});
   Object.assign(view.preview,{occupied,notBefore,fingerprint:fingerprint(view.date),owner:state,mode,edited:false,replaced:items(view.date).length-occupied.length});
   view.tab='preview';view.dirty=true;render();
  }
@@ -5569,6 +5615,7 @@ ThesisCloud.attach({
    $('aiBudgetBreakdown').textContent='Enter a valid start time and duration to update the totals.';
    $('aiPreviewUnplaced').innerHTML='';return;
   }
+  P.prepareSlowStart(x.plan,slowBreak());
   const b=P.workBudget(view.profile,x.date,x.occupied,x.plan),time=n=>duration(n*60000);
   $('aiPreviewWork').textContent=`${time(b.totalMinutes)} of ${time(b.targetMinutes)}`;
   $('aiPreviewFocus').textContent=time(b.focusMinutes);
@@ -5611,6 +5658,7 @@ ThesisCloud.attach({
  function commitPlan(){
   if(!guardProgramBreak(view?.preview?.date))return;
   capturePreview();const x=view.preview;if(!x||ThesisCloud.locked)return;
+  P.prepareSlowStart(x.plan,slowBreak());
   const error=s=>$('aiPreviewError').textContent=s;
   if(x.owner!==state||x.fingerprint!==fingerprint(x.date)){error('The calendar or feedback changed while this preview was open. Go back and regenerate; nothing has been overwritten.');return;}
   const issues=P.validatePlan(x.plan,x.occupied,{dayStart:Math.max(view.profile.dayStart,targetNotBefore(x.date)),dayEnd:view.profile.dayEnd});
@@ -5947,7 +5995,8 @@ ThesisCloud.attach({
     const next = block !== getSelected();
     const label = next ? 'NEXT FOCUS' : currentDate === dateKey() ? 'TODAY’S DIRECTION' : 'BLOCK DIRECTION';
     minimalSetText('minimalDirectionLabel', label);
-    const title = selected?.text || (next ? 'What will you work on next?' : 'What are you working towards?');
+    const goalStep = isSlowGoalBlock(block);
+    const title = selected?.text || (goalStep ? 'What’s one thing you want to do today?' : next ? 'What will you work on next?' : 'What are you working towards?');
     minimalSetText('minimalGoalText', title);
     const button = $g('minimalGoal');
     button.classList.toggle('empty', !selected);
@@ -5959,7 +6008,7 @@ ThesisCloud.attach({
     const recent = selected ? [] : recentGoalChoices(currentDate);
     const preview = recent.slice(0, Math.max(1, limit - goals.length));
     quickContext = { owner: state, date: currentDate, block, recent: preview, goals };
-    const key = JSON.stringify([currentDate, dateKey(), block.id, selected?.id, goals, preview, recent.length]);
+    const key = JSON.stringify([currentDate, dateKey(), block.id, goalStep, selected?.id, goals, preview, recent.length]);
     if (key === quickKey) return;
     quickKey = key;
     quick.hidden = !!selected;
@@ -5968,7 +6017,7 @@ ThesisCloud.attach({
     quick.innerHTML = goals.slice(0, limit).map(goal => directionButton(goal, null, true)).join('')
       + preview.map(recentButton).join('')
       + (more ? `<button type="button" class="direction-option direction-more" id="minimalGoalAll">${recent.length ? 'More goals' : 'All ' + goals.length + ' goals'}</button>` : '')
-      + `<button type="button" class="direction-option direction-other" id="minimalGoalQuickOther">${icon('plus')}Something else</button>`;
+      + `<button type="button" class="direction-option direction-other" id="minimalGoalQuickOther">${icon('plus')}${goalStep ? 'Write a goal' : 'Something else'}</button>`;
   }
 
   function directionError(message = '') {
@@ -7589,6 +7638,7 @@ ThesisCloud.attach({
   const mins = n => duration(n * 60000);
   const time = n => n === 1440 ? '24:00' : `${String(Math.floor(n / 60)).padStart(2, '0')}:${String(n % 60).padStart(2, '0')}`;
   const nowMinute = () => new Date().getHours() * 60 + new Date().getMinutes();
+  const slowFields = [['IntroBreak','introBreak'],['Work','work'],['Step','step'],['Max','max'],['Rest','rest'],['Long','long'],['Every','every']];
   const settings = () => Q.normalizeSettings(state.ui?.quickPlan);
   let context = null, frame = 0, errorText = '';
   const hub = document.createElement('section');
@@ -7597,7 +7647,7 @@ ThesisCloud.attach({
     <div class="qp-choices">
       <button type="button" id="qpTwoHours" class="qp-choice"><span class="qp-card-icon">${icon('clock')}</span><strong>Next 2 hours</strong><span>Work and breaks, ready to add.</span><small>Choose a rhythm →</small></button>
       <button type="button" id="qpThreeHours" class="qp-choice"><span class="qp-card-icon">${icon('calendar')}</span><strong>Next 3 hours</strong><span>A little more room to focus.</span><small>Choose a rhythm →</small></button>
-      <button type="button" id="qpSlow" class="qp-choice qp-gentle"><span class="qp-card-icon">${icon('sun')}</span><strong>Start slow</strong><span>Short rounds that gradually grow.</span><small id="qpSlowHint">10 → 15 → 20 minutes</small></button>
+      <button type="button" id="qpSlow" class="qp-choice qp-gentle"><span class="qp-card-icon">${icon('sun')}</span><strong>Start slow</strong><span>Write one goal, then warm up.</span><small id="qpSlowHint">2 → 5 → 10 → 15 min</small></button>
     </div><div class="qp-hub-actions"><button type="button" class="qp-action primary" id="qpAddBlock">${icon('plus')} Add a block</button><button type="button" class="qp-action" id="qpRepeat" hidden>${icon('copy')} Same plan again</button><span class="qp-muted" id="qpHubHint">Fits around your existing blocks.</span></div>`;
   $q('planView').prepend(hub);
   const bar = document.createElement('section');
@@ -7616,7 +7666,7 @@ ThesisCloud.attach({
     <div id="qpPreview" class="qp-preview" aria-live="polite"></div><p id="qpNotice" class="qp-notice" role="status"></p>
     <button type="button" id="qpShortBlock" class="qp-link" hidden>Add a shorter block instead</button>
     <details id="qpOptions" class="qp-options"><summary>Change name or start time</summary><div class="qp-options-body"><label>Name <span class="qp-muted">optional</span><input id="qpName" maxlength="120" placeholder="What are you working on?"></label><div class="qp-fields"><label>Start<select id="qpStartMode"><option value="now">Start now · replace remaining work</option><option value="after">After my plan · keep existing blocks</option><option value="custom">Choose a time · keep existing blocks</option></select></label><label id="qpStartLabel" hidden>At<input id="qpStartTime" type="time"></label></div></div></details>
-    <details id="qpSlowOptions" class="qp-options" hidden><summary>Adjust Start slow</summary><div class="qp-options-body qp-slow-fields"><label>First work block · min<input id="qpSlowWork" type="number" min="1" max="60" step="1"></label><label>Increase each time · min<input id="qpSlowStep" type="number" min="1" max="30" step="1"></label><label>Maximum work block · min<input id="qpSlowMax" type="number" min="1" max="180" step="1"></label><label>Short break · min<input id="qpSlowRest" type="number" min="1" max="30" step="1"></label><label>Long break · min<input id="qpSlowLong" type="number" min="2" max="60" step="1"></label><label>Long break after<select id="qpSlowEvery"><option value="3">3 work blocks</option><option value="4">4 work blocks</option><option value="5">5 work blocks</option></select></label></div></details>
+    <details id="qpSlowOptions" class="qp-options" hidden><summary>Adjust Start slow</summary><div class="qp-options-body qp-slow-fields"><label>Break after goal<select id="qpSlowIntroBreak"><option value="2">2 min</option><option value="3">3 min</option><option value="4">4 min</option><option value="5">5 min</option></select></label><label>First round · min<input id="qpSlowWork" type="number" min="1" max="60" step="1"></label><label>Increase each time · min<input id="qpSlowStep" type="number" min="1" max="30" step="1"></label><label>Maximum work block · min<input id="qpSlowMax" type="number" min="1" max="180" step="1"></label><label>Short break · min<input id="qpSlowRest" type="number" min="1" max="30" step="1"></label><label>Long break · min<input id="qpSlowLong" type="number" min="2" max="60" step="1"></label><label>Long break after<select id="qpSlowEvery"><option value="3">3 work blocks</option><option value="4">4 work blocks</option><option value="5">5 work blocks</option></select></label></div></details>
     <details id="qpIntervals" class="qp-options"><summary>See every work block and break</summary><ol id="qpIntervalList" class="qp-interval-list"></ol></details>
     <p id="qpError" class="qp-error" role="alert"></p></div>
     <footer class="qp-dialog-foot"><span id="qpFootnote">Your existing blocks stay in place.</span><div><button type="button" class="qp-action" id="qpApplyStart" hidden>Add &amp; start</button><button type="submit" class="qp-action primary" id="qpApply">Add plan</button></div></footer></form>`;
@@ -7655,7 +7705,7 @@ ThesisCloud.attach({
   function fill() {
     const s = context.settings;
     $q('qpLength').value = s.minutes; $q('qpPreset').value = s.preset;
-    for (const [suffix,key] of [['Work','work'],['Step','step'],['Max','max'],['Rest','rest'],['Long','long'],['Every','every']]) $q('qpSlow' + suffix).value = s.slow[key];
+    for (const [suffix,key] of slowFields) $q('qpSlow' + suffix).value = s.slow[key];
     $q('qpName').value = ''; $q('qpStartMode').value = context.placement;
     $q('qpStartMode').querySelector('[value="now"]').disabled = context.mode === 'block' || context.date !== dateKey();
     $q('qpStartTime').value = time(context.customStart ?? baseMinute());
@@ -7684,9 +7734,9 @@ ThesisCloud.attach({
     const activeSlow = context.mode !== 'block' && !context.shortPlan && $q('qpPreset').value === 'slow';
     const slow = {...context.settings.slow};
     if (activeSlow) {
-      for (const [suffix,key] of [['Work','work'],['Step','step'],['Max','max'],['Rest','rest'],['Long','long'],['Every','every']]) slow[key] = Number($q('qpSlow' + suffix).value);
+      for (const [suffix,key] of slowFields) slow[key] = Number($q('qpSlow' + suffix).value);
       const good = (n,min,max) => Number.isInteger(n) && n >= min && n <= max;
-      if (!good(slow.work,1,60) || !good(slow.step,1,30) || !good(slow.max,slow.work,180) ||
+      if (!good(slow.introBreak,2,5) || !good(slow.work,1,60) || !good(slow.step,1,30) || !good(slow.max,slow.work,180) ||
           !good(slow.rest,1,30) || !good(slow.long,slow.rest + 1,60) || ![3,4,5].includes(slow.every)) {
         throw Error('Check Start slow: use whole minutes, a maximum at least as long as the first block, and a long break longer than the short break.');
       }
@@ -7749,7 +7799,7 @@ ThesisCloud.attach({
     message('');
     const block = context.mode === 'block', single = block || context.shortPlan, mode = startMode(), now = mode === 'now';
     const slow = !single && $q('qpPreset').value === 'slow';
-    $q('qpTitle').textContent = context.shortPlan ? 'Start with one work block.' : block ? 'Add one block.' : slow ? 'Ease into your next few hours.' : 'Your next few hours, sorted.';
+    $q('qpTitle').textContent = context.shortPlan ? 'Start with one work block.' : block ? 'Add one block.' : slow ? 'Start with one small goal.' : 'Your next few hours, sorted.';
     $q('qpDate').textContent = prettyDate(context.date, {weekday:'long', day:'numeric', month:'short'});
     $q('qpPlacementChoices').hidden = block || context.date !== dateKey();
     $q('qpNowTime').textContent = time(nowMinute());
@@ -7759,7 +7809,7 @@ ThesisCloud.attach({
     $q('qpBlockFields').classList.toggle('qp-single-field',context.shortPlan);
     $q('qpBlockCategory').closest('label').hidden = context.shortPlan;
     $q('qpBlockMinutes').disabled = !single; $q('qpBlockCategory').disabled = !block;
-    for (const id of ['qpSlowWork','qpSlowStep','qpSlowMax','qpSlowRest','qpSlowLong','qpSlowEvery']) $q(id).disabled = !slow;
+    for (const [suffix] of slowFields) $q('qpSlow' + suffix).disabled = !slow;
     $q('qpSlowOptions').hidden = !slow; $q('qpStartLabel').hidden = $q('qpStartMode').value !== 'custom';
     $q('qpStartTime').disabled = $q('qpStartMode').value !== 'custom'; $q('qpIntervals').hidden = true;
     $q('qpApply').textContent = now ? 'Start now' : single ? 'Add block' : 'Add plan'; $q('qpApply').disabled = true;
@@ -7795,10 +7845,13 @@ ThesisCloud.attach({
         return;
       }
       const {activity:a,segments,session,placement} = p;
-      const work = segments.filter(x=>FOCUS_TYPES.has(x.type));
+      const rounds = slow ? segments.slice(4).filter(x=>FOCUS_TYPES.has(x.type)) : [];
       const details = a.category === 'work' ? `${mins(session.focusMinutes)} work · ${mins(session.breakMinutes)} breaks`
         : `${mins(a.duration)} ${a.category === 'relax' ? 'break' : 'personal time'}`;
-      const progression = slow ? `<p class="qp-progression">${work.map(x=>x.minutes).join(' → ')} <span>min work</span></p><p class="qp-muted">${session.rhythm.rest} min between rounds · ${session.rhythm.long} min after every ${session.rhythm.every} work blocks.</p>` : '';
+      const progression = slow ? `
+        <div class="qp-intro">${[0,2].map(i=>`<strong>${segments[i].minutes} min</strong><span>${E(segments[i].title)}</span><span>${segments[i+1].minutes} min break</span>`).join('')}</div>
+        <p class="qp-progression">${rounds.map(x=>x.minutes).join(' → ')} <span>min focus</span></p>
+        <p class="qp-muted">${session.rhythm.rest} min between rounds · ${session.rhythm.long} min after every ${session.rhythm.every} rounds.</p>` : '';
       $q('qpPreview').innerHTML = `<div class="qp-preview-heading"><strong>${time(a.start)}–${time(placement.end)}</strong><span>${E(mins(a.duration))} planned</span></div><p>${E(details)}</p>${progression}<div class="qp-strip" aria-label="${E(details)}">${segments.map(x=>`<span class="${FOCUS_TYPES.has(x.type)?'work':'rest'}" style="flex:${x.minutes}" title="${E(x.title)} · ${x.minutes} min"></span>`).join('')}</div>`;
       const notices = [];
       if (now) {
@@ -7809,11 +7862,14 @@ ThesisCloud.attach({
       else notices.push(`Starts at your chosen time, ${time(a.start)}. Existing blocks stay.`);
       if (session.freeMinutes) notices.push(`${mins(session.freeMinutes)} of your ${mins(session.requestedMinutes)} window stays free so work rounds and breaks remain complete.`);
       $q('qpNotice').textContent = notices.join(' ');
-      for (const x of segments) {
+      for (const [index,x] of segments.entries()) {
         const li = document.createElement('li');
         li.className = FOCUS_TYPES.has(x.type) ? 'work' : 'rest';
         const stamp = document.createElement('time'); stamp.textContent = time(a.start + x.offset);
-        const name = document.createElement('span'); name.textContent = x.type === 'break' ? x.title.split(' · ')[0] : a.category === 'work' ? `Work · ${x.minutes} min` : a.title;
+        const name = document.createElement('span');
+        if (x.type === 'break') name.textContent = x.title.split(' · ')[0];
+        else if (slow && index < 4 || a.category !== 'work') name.textContent = x.title;
+        else name.textContent = `Work · ${x.minutes} min`;
         const length = document.createElement('small'); length.textContent = `${x.minutes} min`;
         li.append(stamp,name,length); $q('qpIntervalList').append(li);
       }
@@ -7879,7 +7935,7 @@ ThesisCloud.attach({
   function refresh() {
     const s = settings(), past = currentDate < dateKey(), locked = blocked();
     $q('qpHubDate').textContent = prettyDate(currentDate, {weekday:'short', day:'numeric', month:'short'});
-    $q('qpSlowHint').textContent = [0,1,2].map(n=>Math.min(s.slow.max,s.slow.work+n*s.slow.step)).join(' → ') + ' minutes';
+    $q('qpSlowHint').textContent = [2,5,s.slow.work,Math.min(s.slow.max,s.slow.work+s.slow.step)].join(' → ') + ' min';
     for (const id of ['qpRepeat','qpFocusRepeat']) $q(id).hidden = !s.used;
     for (const b of [...hub.querySelectorAll('button'),...bar.querySelectorAll('button')]) b.disabled = past || locked;
     $q('qpHubHint').textContent = past ? 'Choose today or a future day to add a plan.' : currentDate === dateKey() ? 'Start fresh now, or continue after your plan.' : 'Choose when your next plan should start.';

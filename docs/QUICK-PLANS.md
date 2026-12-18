@@ -21,9 +21,17 @@ Today's plan preview has two prominent choices:
 |---|---|---|
 | Steady | 50-minute rounds | 10 minutes |
 | Short rounds | 25-minute rounds | 5 minutes; 15 after every fourth round |
-| Start slow | Default 10 → 15 → 20 → 25 → 30 → 35 → 40 minutes, then capped at 40 | Default 5 minutes; 15 after every fourth round |
+| Start slow | Write one goal for 2 minutes, warm up for 5 minutes, then focus for 10 → 15 → 20 → 25 → 30 → 35 → 40 minutes | 2–5 minutes after the goal, 5 minutes after warm-up, then 5 minutes between rounds and 15 after every fourth round by default |
 
-**Adjust Start slow** exposes first work duration, increment, cap, short break, long break and a long-break frequency of **3, 4 or 5** work blocks. Complete work/break cycles are fitted inside the requested two- or three-hour horizon. The quick planner does not shorten a final focus round into a smaller one or silently stretch the breaks. Remaining time is shown as free space: with the defaults, a two-hour horizon contains a 100-minute session and 20 free minutes; a three-hour horizon contains 175 planned minutes and 5 free minutes.
+### Start slow
+
+Use **Write a goal** in Focus to add one thing you want to get done today, or choose an existing goal. For the warm-up, try the smallest part of the task, such as opening the document and reading the last paragraph. Goal writing and warm-up are timed work. Only confirmed allocations count towards a goal. Breaks stay separate.
+
+The first break defaults to 2 minutes. In **Adjust Start slow**, choose 2, 3, 4 or 5 minutes under **Break after goal**. The first regular round, increment, cap, short break, long break and long-break frequency (3, 4 or 5 rounds) remain adjustable. The two opening tasks do not advance the count towards a long break. **Same plan again** remembers the last confirmed settings.
+
+The quick planner fits complete regular rounds and their breaks inside the chosen window. With defaults, the first regular round begins 14 minutes after the start. A two-hour window holds 114 planned minutes with 6 minutes free. A three-hour window holds 149 planned minutes with 31 minutes free because the next 35-minute round and its break need 40 minutes.
+
+A full-day proposal splits work into several activities and includes the opening steps once, at the beginning of its first Start slow activity. A separate new Start slow session has its own opening steps. Saved activities from older versions keep their original intervals and recorded times.
 
 Planning does not record elapsed time. Existing timer controls continue to govern each interval, and the next interval does not start automatically. Work and breaks remain separate in recorded totals and optional Friends sharing.
 

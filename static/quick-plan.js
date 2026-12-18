@@ -7,6 +7,7 @@
   const mins = n => duration(n * 60000);
   const time = n => n === 1440 ? '24:00' : `${String(Math.floor(n / 60)).padStart(2, '0')}:${String(n % 60).padStart(2, '0')}`;
   const nowMinute = () => new Date().getHours() * 60 + new Date().getMinutes();
+  const slowFields = [['IntroBreak','introBreak'],['Work','work'],['Step','step'],['Max','max'],['Rest','rest'],['Long','long'],['Every','every']];
   const settings = () => Q.normalizeSettings(state.ui?.quickPlan);
   let context = null, frame = 0, errorText = '';
   const hub = document.createElement('section');
@@ -15,7 +16,7 @@
     <div class="qp-choices">
       <button type="button" id="qpTwoHours" class="qp-choice"><span class="qp-card-icon">${icon('clock')}</span><strong>Next 2 hours</strong><span>Work and breaks, ready to add.</span><small>Choose a rhythm →</small></button>
       <button type="button" id="qpThreeHours" class="qp-choice"><span class="qp-card-icon">${icon('calendar')}</span><strong>Next 3 hours</strong><span>A little more room to focus.</span><small>Choose a rhythm →</small></button>
-      <button type="button" id="qpSlow" class="qp-choice qp-gentle"><span class="qp-card-icon">${icon('sun')}</span><strong>Start slow</strong><span>Short rounds that gradually grow.</span><small id="qpSlowHint">10 → 15 → 20 minutes</small></button>
+      <button type="button" id="qpSlow" class="qp-choice qp-gentle"><span class="qp-card-icon">${icon('sun')}</span><strong>Start slow</strong><span>Write one goal, then warm up.</span><small id="qpSlowHint">2 → 5 → 10 → 15 min</small></button>
     </div><div class="qp-hub-actions"><button type="button" class="qp-action primary" id="qpAddBlock">${icon('plus')} Add a block</button><button type="button" class="qp-action" id="qpRepeat" hidden>${icon('copy')} Same plan again</button><span class="qp-muted" id="qpHubHint">Fits around your existing blocks.</span></div>`;
   $q('planView').prepend(hub);
   const bar = document.createElement('section');
@@ -34,7 +35,7 @@
     <div id="qpPreview" class="qp-preview" aria-live="polite"></div><p id="qpNotice" class="qp-notice" role="status"></p>
     <button type="button" id="qpShortBlock" class="qp-link" hidden>Add a shorter block instead</button>
     <details id="qpOptions" class="qp-options"><summary>Change name or start time</summary><div class="qp-options-body"><label>Name <span class="qp-muted">optional</span><input id="qpName" maxlength="120" placeholder="What are you working on?"></label><div class="qp-fields"><label>Start<select id="qpStartMode"><option value="now">Start now · replace remaining work</option><option value="after">After my plan · keep existing blocks</option><option value="custom">Choose a time · keep existing blocks</option></select></label><label id="qpStartLabel" hidden>At<input id="qpStartTime" type="time"></label></div></div></details>
-    <details id="qpSlowOptions" class="qp-options" hidden><summary>Adjust Start slow</summary><div class="qp-options-body qp-slow-fields"><label>First work block · min<input id="qpSlowWork" type="number" min="1" max="60" step="1"></label><label>Increase each time · min<input id="qpSlowStep" type="number" min="1" max="30" step="1"></label><label>Maximum work block · min<input id="qpSlowMax" type="number" min="1" max="180" step="1"></label><label>Short break · min<input id="qpSlowRest" type="number" min="1" max="30" step="1"></label><label>Long break · min<input id="qpSlowLong" type="number" min="2" max="60" step="1"></label><label>Long break after<select id="qpSlowEvery"><option value="3">3 work blocks</option><option value="4">4 work blocks</option><option value="5">5 work blocks</option></select></label></div></details>
+    <details id="qpSlowOptions" class="qp-options" hidden><summary>Adjust Start slow</summary><div class="qp-options-body qp-slow-fields"><label>Break after goal<select id="qpSlowIntroBreak"><option value="2">2 min</option><option value="3">3 min</option><option value="4">4 min</option><option value="5">5 min</option></select></label><label>First round · min<input id="qpSlowWork" type="number" min="1" max="60" step="1"></label><label>Increase each time · min<input id="qpSlowStep" type="number" min="1" max="30" step="1"></label><label>Maximum work block · min<input id="qpSlowMax" type="number" min="1" max="180" step="1"></label><label>Short break · min<input id="qpSlowRest" type="number" min="1" max="30" step="1"></label><label>Long break · min<input id="qpSlowLong" type="number" min="2" max="60" step="1"></label><label>Long break after<select id="qpSlowEvery"><option value="3">3 work blocks</option><option value="4">4 work blocks</option><option value="5">5 work blocks</option></select></label></div></details>
     <details id="qpIntervals" class="qp-options"><summary>See every work block and break</summary><ol id="qpIntervalList" class="qp-interval-list"></ol></details>
     <p id="qpError" class="qp-error" role="alert"></p></div>
     <footer class="qp-dialog-foot"><span id="qpFootnote">Your existing blocks stay in place.</span><div><button type="button" class="qp-action" id="qpApplyStart" hidden>Add &amp; start</button><button type="submit" class="qp-action primary" id="qpApply">Add plan</button></div></footer></form>`;
@@ -73,7 +74,7 @@
   function fill() {
     const s = context.settings;
     $q('qpLength').value = s.minutes; $q('qpPreset').value = s.preset;
-    for (const [suffix,key] of [['Work','work'],['Step','step'],['Max','max'],['Rest','rest'],['Long','long'],['Every','every']]) $q('qpSlow' + suffix).value = s.slow[key];
+    for (const [suffix,key] of slowFields) $q('qpSlow' + suffix).value = s.slow[key];
     $q('qpName').value = ''; $q('qpStartMode').value = context.placement;
     $q('qpStartMode').querySelector('[value="now"]').disabled = context.mode === 'block' || context.date !== dateKey();
     $q('qpStartTime').value = time(context.customStart ?? baseMinute());
@@ -102,9 +103,9 @@
     const activeSlow = context.mode !== 'block' && !context.shortPlan && $q('qpPreset').value === 'slow';
     const slow = {...context.settings.slow};
     if (activeSlow) {
-      for (const [suffix,key] of [['Work','work'],['Step','step'],['Max','max'],['Rest','rest'],['Long','long'],['Every','every']]) slow[key] = Number($q('qpSlow' + suffix).value);
+      for (const [suffix,key] of slowFields) slow[key] = Number($q('qpSlow' + suffix).value);
       const good = (n,min,max) => Number.isInteger(n) && n >= min && n <= max;
-      if (!good(slow.work,1,60) || !good(slow.step,1,30) || !good(slow.max,slow.work,180) ||
+      if (!good(slow.introBreak,2,5) || !good(slow.work,1,60) || !good(slow.step,1,30) || !good(slow.max,slow.work,180) ||
           !good(slow.rest,1,30) || !good(slow.long,slow.rest + 1,60) || ![3,4,5].includes(slow.every)) {
         throw Error('Check Start slow: use whole minutes, a maximum at least as long as the first block, and a long break longer than the short break.');
       }
@@ -167,7 +168,7 @@
     message('');
     const block = context.mode === 'block', single = block || context.shortPlan, mode = startMode(), now = mode === 'now';
     const slow = !single && $q('qpPreset').value === 'slow';
-    $q('qpTitle').textContent = context.shortPlan ? 'Start with one work block.' : block ? 'Add one block.' : slow ? 'Ease into your next few hours.' : 'Your next few hours, sorted.';
+    $q('qpTitle').textContent = context.shortPlan ? 'Start with one work block.' : block ? 'Add one block.' : slow ? 'Start with one small goal.' : 'Your next few hours, sorted.';
     $q('qpDate').textContent = prettyDate(context.date, {weekday:'long', day:'numeric', month:'short'});
     $q('qpPlacementChoices').hidden = block || context.date !== dateKey();
     $q('qpNowTime').textContent = time(nowMinute());
@@ -177,7 +178,7 @@
     $q('qpBlockFields').classList.toggle('qp-single-field',context.shortPlan);
     $q('qpBlockCategory').closest('label').hidden = context.shortPlan;
     $q('qpBlockMinutes').disabled = !single; $q('qpBlockCategory').disabled = !block;
-    for (const id of ['qpSlowWork','qpSlowStep','qpSlowMax','qpSlowRest','qpSlowLong','qpSlowEvery']) $q(id).disabled = !slow;
+    for (const [suffix] of slowFields) $q('qpSlow' + suffix).disabled = !slow;
     $q('qpSlowOptions').hidden = !slow; $q('qpStartLabel').hidden = $q('qpStartMode').value !== 'custom';
     $q('qpStartTime').disabled = $q('qpStartMode').value !== 'custom'; $q('qpIntervals').hidden = true;
     $q('qpApply').textContent = now ? 'Start now' : single ? 'Add block' : 'Add plan'; $q('qpApply').disabled = true;
@@ -213,10 +214,13 @@
         return;
       }
       const {activity:a,segments,session,placement} = p;
-      const work = segments.filter(x=>FOCUS_TYPES.has(x.type));
+      const rounds = slow ? segments.slice(4).filter(x=>FOCUS_TYPES.has(x.type)) : [];
       const details = a.category === 'work' ? `${mins(session.focusMinutes)} work · ${mins(session.breakMinutes)} breaks`
         : `${mins(a.duration)} ${a.category === 'relax' ? 'break' : 'personal time'}`;
-      const progression = slow ? `<p class="qp-progression">${work.map(x=>x.minutes).join(' → ')} <span>min work</span></p><p class="qp-muted">${session.rhythm.rest} min between rounds · ${session.rhythm.long} min after every ${session.rhythm.every} work blocks.</p>` : '';
+      const progression = slow ? `
+        <div class="qp-intro">${[0,2].map(i=>`<strong>${segments[i].minutes} min</strong><span>${E(segments[i].title)}</span><span>${segments[i+1].minutes} min break</span>`).join('')}</div>
+        <p class="qp-progression">${rounds.map(x=>x.minutes).join(' → ')} <span>min focus</span></p>
+        <p class="qp-muted">${session.rhythm.rest} min between rounds · ${session.rhythm.long} min after every ${session.rhythm.every} rounds.</p>` : '';
       $q('qpPreview').innerHTML = `<div class="qp-preview-heading"><strong>${time(a.start)}–${time(placement.end)}</strong><span>${E(mins(a.duration))} planned</span></div><p>${E(details)}</p>${progression}<div class="qp-strip" aria-label="${E(details)}">${segments.map(x=>`<span class="${FOCUS_TYPES.has(x.type)?'work':'rest'}" style="flex:${x.minutes}" title="${E(x.title)} · ${x.minutes} min"></span>`).join('')}</div>`;
       const notices = [];
       if (now) {
@@ -227,11 +231,14 @@
       else notices.push(`Starts at your chosen time, ${time(a.start)}. Existing blocks stay.`);
       if (session.freeMinutes) notices.push(`${mins(session.freeMinutes)} of your ${mins(session.requestedMinutes)} window stays free so work rounds and breaks remain complete.`);
       $q('qpNotice').textContent = notices.join(' ');
-      for (const x of segments) {
+      for (const [index,x] of segments.entries()) {
         const li = document.createElement('li');
         li.className = FOCUS_TYPES.has(x.type) ? 'work' : 'rest';
         const stamp = document.createElement('time'); stamp.textContent = time(a.start + x.offset);
-        const name = document.createElement('span'); name.textContent = x.type === 'break' ? x.title.split(' · ')[0] : a.category === 'work' ? `Work · ${x.minutes} min` : a.title;
+        const name = document.createElement('span');
+        if (x.type === 'break') name.textContent = x.title.split(' · ')[0];
+        else if (slow && index < 4 || a.category !== 'work') name.textContent = x.title;
+        else name.textContent = `Work · ${x.minutes} min`;
         const length = document.createElement('small'); length.textContent = `${x.minutes} min`;
         li.append(stamp,name,length); $q('qpIntervalList').append(li);
       }
@@ -297,7 +304,7 @@
   function refresh() {
     const s = settings(), past = currentDate < dateKey(), locked = blocked();
     $q('qpHubDate').textContent = prettyDate(currentDate, {weekday:'short', day:'numeric', month:'short'});
-    $q('qpSlowHint').textContent = [0,1,2].map(n=>Math.min(s.slow.max,s.slow.work+n*s.slow.step)).join(' → ') + ' minutes';
+    $q('qpSlowHint').textContent = [2,5,s.slow.work,Math.min(s.slow.max,s.slow.work+s.slow.step)].join(' → ') + ' min';
     for (const id of ['qpRepeat','qpFocusRepeat']) $q(id).hidden = !s.used;
     for (const b of [...hub.querySelectorAll('button'),...bar.querySelectorAll('button')]) b.disabled = past || locked;
     $q('qpHubHint').textContent = past ? 'Choose today or a future day to add a plan.' : currentDate === dateKey() ? 'Start fresh now, or continue after your plan.' : 'Choose when your next plan should start.';

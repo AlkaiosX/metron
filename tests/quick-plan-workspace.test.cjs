@@ -242,24 +242,92 @@ test('an active tiny-action timer remains intact when a normal plan is added', a
   assert.equal(f.totals().todayMs, 30000);
 });
 
+test('Start slow shows the actual steps and remembers only the confirmed first break', async t => {
+  const f = await fixture(t);
+  seed(f);
+  f.click('#qpFocusSlow');
+  const before = f.state(), record = f.w.localStorage.getItem('metron.local.record');
+  const first = f.q('#qpSlowIntroBreak');
+  assert.equal(first.value,'2');
+  assert.deepEqual([...first.options].map(opt=>Number(opt.value)),[2,3,4,5]);
+  for (const n of [2,3,4,5]) {
+    f.change('#qpSlowIntroBreak',n);
+    const p = f.preview().preview;
+    assert.equal(p.activity.duration, 112+n);
+    assert.deepEqual(p.segments.slice(0,5).map(x=>x.offset),[0,2,2+n,7+n,12+n]);
+    assert.match(f.q('#qpPreview .qp-intro').textContent,/Write today’s goal/);
+    assert.match(f.q('#qpPreview .qp-intro').textContent,/Warm-up/);
+    assert.equal(f.q('#qpIntervalList li:first-child span').textContent,'Write today’s goal');
+    assert.equal(f.q('#qpIntervalList li:nth-child(3) span').textContent,'Warm-up');
+    assertUntouched(f,before,record,'preview');
+  }
+  f.click('#qpApplyStart'); // Save the current preview with timers paused.
+  const saved = f.saved().data, d = dayOf(saved);
+  assert.equal(saved.timer,null);
+  assert.equal(saved.ui.quickPlan.slow.introBreak,5);
+  assert.equal(d.blocks[1].minutes,5);
+  assert.equal(f.q('#minimalPlan [data-mini-entry]'), null);
+  assert.equal(f.q('#minimalGoalQuickOther').textContent.trim(),'Write a goal');
+  assert.equal(f.summary().today.focusMs,0);
+  const restored = await fixture(t,{record:f.w.localStorage.getItem('metron.local.record')});
+  restored.click('#qpFocusRepeat');
+  assert.equal(restored.q('#qpSlowIntroBreak').value,'5');
+  restored.change('#qpPreset','pomodoro');
+  assert.equal(restored.q('#qpSlowIntroBreak').disabled,true);
+  assert.equal(restored.q('.qp-intro'),null);
+  assert.equal(restored.preview().preview.segments[0].minutes,25);
+});
+
+test('Start slow can fit exactly up to midnight, never overruns by a minute', async t => {
+  const f = await fixture(t,{now:new Date('2026-12-09T22:06:00').getTime()});
+  seed(f);
+  const before=f.state(),record=f.w.localStorage.getItem('metron.local.record');
+  f.click('#qpFocusSlow');
+  assert.equal(f.preview().preview.placement.end,1440);
+  f.change('#qpSlowIntroBreak',3);
+  assert.equal(f.preview().preview.activity,null);
+  assert.equal(f.q('#qpApply').disabled,true);
+  f.submit('#qpForm');
+  assertUntouched(f,before,record,'would cross midnight');
+});
+
+test('calendar Start slow uses the opening steps and keeps them when editing a new session', async t => {
+  const f=await fixture(t);
+  seed(f);
+  f.w.Metron.openActivity(null,810);
+  f.input('#dmActivityName','A fresh start');
+  f.input('#dmActivityDuration',60);
+  f.change('#dmRhythm','progressive');
+  f.submit('#dmActivityForm');
+  const group=plansOf(f.state())[0];
+  assert.equal(group.rhythm.introBreak,2);
+  assert.deepEqual(dayOf(f.state()).blocks.slice(0,5).map(b=>b.minutes),[2,2,5,5,10]);
+  f.w.Metron.openActivity(group.id);
+  f.input('#dmActivityDuration',8);
+  f.submit('#dmActivityForm');
+  assert.deepEqual(dayOf(f.state()).blocks.map(b=>b.minutes),[2,2,4]);
+  assert.equal(f.summary().today.focusMs,0);
+});
+
 test('progressive cycles survive saved-state normalization and Friends counts only the focus intervals', async t => {
   const f = await fixture(t);
   seed(f);
   f.click('#qpSlow'); appendMode(f);
   f.change('#qpSlowMax', 30);
-  assert.equal(f.preview().preview.session.freeMinutes, 20);
+  assert.equal(f.preview().preview.session.freeMinutes, 6);
   f.click('#qpApply');
   const activity = plansOf(f.state())[0], blocks = dayOf(f.state()).blocks;
   assert.equal(activity.rhythm.id, 'progressive');
-  assert.equal(activity.duration, 100);
+  assert.equal(activity.duration, 114);
   assert.deepEqual(blocks.map(b => [b.type, b.minutes]), [
+    ['planning', 2], ['break', 2], ['writing', 5], ['break', 5],
     ['writing', 10], ['break', 5], ['writing', 15], ['break', 5],
     ['writing', 20], ['break', 5], ['writing', 25], ['break', 15]
   ]);
   f.click('#minimalToggle');
-  f.advance(10 * 60000);
+  f.advance(2 * 60000);
   assert.equal(f.state().timer, null, 'finishing a focus interval never auto-starts the break');
-  assert.equal(f.summary().today.focusMs, 10 * 60000);
+  assert.equal(f.summary().today.focusMs, 2 * 60000);
   f.eval(`selectBlock(${JSON.stringify(blocks[1].id)})`);
   assert.equal(f.q('#completionFeedbackDialog').open, true, 'the completed work needs a check-in before its break');
   assert.equal(f.state().timer, null);
@@ -267,10 +335,10 @@ test('progressive cycles survive saved-state normalization and Friends counts on
   assert.equal(f.eval('pendingBlockFeedback()'), null);
   f.eval(`selectBlock(${JSON.stringify(blocks[1].id)})`);
   f.click('#minimalToggle');
-  f.advance(5 * 60000);
+  f.advance(2 * 60000);
   assert.equal(f.state().timer, null);
-  assert.equal(f.summary().today.focusMs, 10 * 60000);
-  assert.equal(f.totals().todayMs, 10 * 60000, 'break time is not published as focus');
+  assert.equal(f.summary().today.focusMs, 2 * 60000);
+  assert.equal(f.totals().todayMs, 2 * 60000, 'break time is not published as focus');
 
   const restored = await fixture(t, { record: f.w.localStorage.getItem('metron.local.record'), now: f.clock.now });
   assert.deepEqual(plansOf(restored.state()), plansOf(f.state()));
@@ -282,7 +350,7 @@ test('progressive cycles survive saved-state normalization and Friends counts on
   assert.equal(restored.state().timer.blockId, blocks[2].id, 'readiness explicitly starts the next focus interval');
   restored.advance(2 * 60000);
   restored.click('#minimalToggle');
-  assert.equal(restored.summary().today.focusMs, 12 * 60000);
+  assert.equal(restored.summary().today.focusMs, 4 * 60000);
   assert.equal(restored.w.MetronFriends.snapshot().phase, 'idle');
 });
 

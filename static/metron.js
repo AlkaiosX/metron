@@ -79,7 +79,9 @@
  }
  function parseActivity(){
   const category=$('dmActivityCategory').value,custom=$('dmRhythm').value==='custom';
-  const r=custom?{id:'custom',work:Number($('dmCustomWork').value),rest:Number($('dmCustomRest').value),long:Number($('dmCustomLong').value),every:Number($('dmCustomEvery').value)}:$('dmRhythm').value==='progressive'&&edit?.rhythm?.id==='progressive'?edit.rhythm:{id:$('dmRhythm').value};
+  const r=custom?{id:'custom',work:Number($('dmCustomWork').value),rest:Number($('dmCustomRest').value),long:Number($('dmCustomLong').value),every:Number($('dmCustomEvery').value)}:$('dmRhythm').value==='progressive'
+   ? (edit?.rhythm?.id==='progressive'?edit.rhythm:{id:'progressive',...D.quickPlanSettings(state.ui?.quickPlan).slow})
+   : {id:$('dmRhythm').value};
   const spec={id:edit?.id||'preview',title:$('dmActivityName').value,category,start:validTime($('dmActivityStart').value)?timeToMinutes($('dmActivityStart').value):-1,duration:Number($('dmActivityDuration').value),rhythm:category==='work'?r:{id:'continuous'},workType:$('dmWorkType').value,kind:$('dmActivityKind').value,fixed:$('dmActivityPinned').checked};
   return D.activity(spec);
  }
@@ -90,7 +92,7 @@
   if(edit?.locked&&edit.id){const ids=new Set(children(edit.id).map(b=>b.id)),spans=scheduleSlots(getDay()).filter(s=>ids.has(s.id));if(spans.length){const start=Math.min(...spans.map(s=>s.start)),end=Math.max(...spans.map(s=>s.end));$('dmActivityPreview').innerHTML=`<b>${E(plainTimelineTime(start))} → ${E(plainTimelineTime(end))}</b><span>${duration((end-start)*60000)} in your program, including recorded extra time.</span>`;return;}}
   const a=parseActivity();if(!a){$('dmActivityPreview').textContent='Choose a valid time and duration within this day.';return;}
   const parts=D.segments(a),focus=parts.filter(b=>FOCUS_TYPES.has(b.type)).reduce((n,b)=>n+b.minutes,0),rest=a.duration-focus;
-  $('dmActivityPreview').innerHTML=`<b>${minuteText(a.start)} → ${a.start+a.duration===1440?'24:00':minuteText(a.start+a.duration)}</b><span>${a.category==='work'?`${focus} min focused work · ${rest} min breaks · ${parts.length} intervals`:`${a.duration} min · not counted as focused work`}</span><div class="dm-preview-strip">${parts.map(b=>`<span style="flex:${b.minutes}" class="${FOCUS_TYPES.has(b.type)?'work':'rest'}" title="${b.minutes} min"></span>`).join('')}</div>`;
+  $('dmActivityPreview').innerHTML=`<b>${minuteText(a.start)} → ${a.start+a.duration===1440?'24:00':minuteText(a.start+a.duration)}</b><span>${a.category==='work'?`${focus} min focused work · ${rest} min breaks · ${parts.length} intervals`:`${a.duration} min · not counted as focused work`}</span><div class="dm-preview-strip">${parts.map(b=>`<span style="flex:${b.minutes}" class="${FOCUS_TYPES.has(b.type)?'work':'rest'}" title="${E(b.title)} · ${b.minutes} min"></span>`).join('')}</div>`;
  }
  function openActivity(id=null,start=null){
   const a=id?activities().find(x=>x.id===id):null;if(id&&!a){toast('This activity no longer exists.');return;}

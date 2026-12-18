@@ -124,7 +124,8 @@
     const next = block !== getSelected();
     const label = next ? 'NEXT FOCUS' : currentDate === dateKey() ? 'TODAY’S DIRECTION' : 'BLOCK DIRECTION';
     minimalSetText('minimalDirectionLabel', label);
-    const title = selected?.text || (next ? 'What will you work on next?' : 'What are you working towards?');
+    const goalStep = isSlowGoalBlock(block);
+    const title = selected?.text || (goalStep ? 'What’s one thing you want to do today?' : next ? 'What will you work on next?' : 'What are you working towards?');
     minimalSetText('minimalGoalText', title);
     const button = $g('minimalGoal');
     button.classList.toggle('empty', !selected);
@@ -136,7 +137,7 @@
     const recent = selected ? [] : recentGoalChoices(currentDate);
     const preview = recent.slice(0, Math.max(1, limit - goals.length));
     quickContext = { owner: state, date: currentDate, block, recent: preview, goals };
-    const key = JSON.stringify([currentDate, dateKey(), block.id, selected?.id, goals, preview, recent.length]);
+    const key = JSON.stringify([currentDate, dateKey(), block.id, goalStep, selected?.id, goals, preview, recent.length]);
     if (key === quickKey) return;
     quickKey = key;
     quick.hidden = !!selected;
@@ -145,7 +146,7 @@
     quick.innerHTML = goals.slice(0, limit).map(goal => directionButton(goal, null, true)).join('')
       + preview.map(recentButton).join('')
       + (more ? `<button type="button" class="direction-option direction-more" id="minimalGoalAll">${recent.length ? 'More goals' : 'All ' + goals.length + ' goals'}</button>` : '')
-      + `<button type="button" class="direction-option direction-other" id="minimalGoalQuickOther">${icon('plus')}Something else</button>`;
+      + `<button type="button" class="direction-option direction-other" id="minimalGoalQuickOther">${icon('plus')}${goalStep ? 'Write a goal' : 'Something else'}</button>`;
   }
 
   function directionError(message = '') {

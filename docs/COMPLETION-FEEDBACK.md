@@ -45,8 +45,8 @@ Observed context uses the current timer run's start, stop and active tracked tim
 paused time and earlier runs are excluded from its duration. When reliable timing
 is absent, the rating has `context: null` and is excluded from timing comparisons.
 The model never assumes that a scheduled interval happened at its scheduled time.
-Progressive intervals retain their own focus lengths (for example 15 or 20 minutes),
-rather than all being capped by Start slow's first 10-minute interval.
+Each Start slow interval retains its own focus length, including the 2-minute
+goal, 5-minute warm-up and regular focus rounds.
 
 Optional details can be added later in Feedback history. Erasing planner data also
 removes answered block check-ins and their observed timing, while leaving focus

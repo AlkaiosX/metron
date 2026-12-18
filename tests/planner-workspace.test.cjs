@@ -135,6 +135,26 @@ function propose(f, mode = 'keep') {
   assert.ok(f.q('#aiApplyPlan'));
 }
 
+test('full-day Start slow includes the intro only once, including after a draft edit', async t => {
+  const f=await fixture(t);
+  f.click('#dmAIPlanner');
+  f.click('[data-go="setup"]');
+  f.input('#aiExisting','replace');
+  f.input('#aiWorkHours','8');
+  f.input('#aiRhythm','progressive');
+  f.click('#aiGenerate');
+  assert.ok(f.document.querySelectorAll('[data-draft-rhythm]').length>=3);
+  f.input('[data-draft-rhythm]','balanced');
+  f.click('#aiApplyPlan');
+  const groups=plain(f.eval('state.planner.days[currentDate]')).filter(a=>a.rhythm.id==='progressive');
+  assert.ok(groups.length>=2);
+  assert.equal(groups[0].rhythm.introBreak,2);
+  assert.ok(groups.slice(1).every(a=>a.rhythm.introBreak===undefined));
+  const blocks=plain(f.eval('getDay().blocks'));
+  assert.deepEqual(blocks.filter(b=>b.activityId===groups[0].id).slice(0,5).map(b=>b.minutes),[2,2,5,5,10]);
+  assert.equal(blocks.filter(b=>b.title==='Write today’s goal').length,1);
+});
+
 test('fresh default preview exposes actual kept times and the remaining grid shortfall', async t => {
   const f = await fixture(t), before = calendar(f);
   propose(f);

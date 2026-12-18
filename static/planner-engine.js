@@ -4,6 +4,7 @@
    See docs/PLANNER.md for weights, thresholds, matching and limitations. */
 (function(root){
  'use strict';
+ const D=typeof module!=='undefined'&&module.exports?require('./metron-core.js'):root.MetronCore;
  const VERSION='1.1.1';
  const CFG=Object.freeze({halfLifeDays:28,retentionDays:180,prior:4,minDays:3,minN:4,minEffective:2.5,minContrast:.25,maxRatings:2000,maxExperiments:100,grid:15,sequenceWindow:120});
  const CATS=['work','relax','cooking','exercise','life','other'];
@@ -37,14 +38,29 @@
  function normalRhythm(r){
   const known={continuous:[120,0],pomodoro:[25,5],balanced:[50,10],gentle:[15,5],deep:[90,15]};
   if(r?.id==='progressive'){
-   const work=int(r.work??r.start,1,60,10),rest=int(r.rest,1,30,5);
-   return {id:'progressive',work,step:int(r.step,1,30,5),max:int(r.max,work,180,Math.max(work,40)),rest,long:int(r.long,rest+1,60,Math.max(rest+1,15)),every:[3,4,5].includes(r.every)?r.every:4};
+   return {id:'progressive',...D.progressiveSettings(r)};
   }
   const k=Object.hasOwn(known,r?.id)?r.id:r?.id==='custom'?'custom':'balanced';
   return k==='custom'?{id:k,work:int(r.work,1,180,25),rest:int(r.rest,1,60,5),long:int(r.long,1,60,15),every:int(r.every,2,12,4)}:{id:k};
  }
  function rhythmTimes(r){r=normalRhythm(r);const m={continuous:[720,0],pomodoro:[25,5],balanced:[50,10],gentle:[15,5],deep:[90,15]};return ['custom','progressive'].includes(r.id)?[r.work,r.rest]:m[r.id];}
- function focusMinutes(a){if(a.category!=='work')return 0;const r=normalRhythm(a.rhythm),[w,b]=rhythmTimes(r);if(!b)return a.duration;let at=0,total=0,round=0;while(at<a.duration){const target=r.id==='progressive'?Math.min(r.max,w+round*r.step):w,n=Math.min(target,a.duration-at);total+=n;at+=n;round++;if(at>=a.duration)break;const br=r.id==='pomodoro'&&round%4===0?15:['custom','progressive'].includes(r.id)&&round%r.every===0?r.long:b;at+=Math.min(br,a.duration-at);}return total;}
+ function focusMinutes(a){
+  if(a.category!=='work')return 0;
+  const r=normalRhythm(a.rhythm);
+  if(r.id==='progressive'){
+   const parts=D.segments({id:'budget',category:'work',start:0,duration:a.duration,rhythm:r});
+   return parts.reduce((sum,s)=>sum+(s.type==='break'?0:s.minutes),0);
+  }
+  const [w,b]=rhythmTimes(r);if(!b)return a.duration;
+  let at=0,total=0,round=0;
+  while(at<a.duration){
+   const n=Math.min(w,a.duration-at);total+=n;at+=n;round++;
+   if(at>=a.duration)break;
+   const br=r.id==='pomodoro'&&round%4===0?15:r.id==='custom'&&round%r.every===0?r.long:b;
+   at+=Math.min(br,a.duration-at);
+  }
+  return total;
+ }
  // A work budget includes its breaks. Grouped activities already contain theirs;
  // legacy timer breaks are separate rows and belong to the immediately preceding
  // work chain, including a final break. Free gaps and personal rest do not count.
@@ -157,6 +173,15 @@
   return [...new Set(issues)];
  }
  function candidateSlots(duration,min,max,busy){const out=[];for(let s=Math.ceil(min/CFG.grid)*CFG.grid;s+duration<=max;s+=CFG.grid)if(!busy.some(b=>overlaps({start:s,duration},b)))out.push(s);return out;}
+ // A single day proposal may split a rhythm into multiple activities. Give
+ // only the earliest Start slow activity the opening tasks, even after edits.
+ function prepareSlowStart(plan,introBreak){
+  const slow=plan.filter(a=>a.category==='work'&&a.rhythm?.id==='progressive').sort((a,b)=>a.start-b.start);
+  for(const [index,a] of slow.entries()){
+   const {introBreak:previous,...rounds}=a.rhythm;
+   a.rhythm=index===0?{...rounds,introBreak:int(introBreak,2,5,2)}:rounds;
+  }
+ }
  function makePlan(profile,date,occupied=[],history={},options={}){
   if(!dayOK(date))throw Error('Choose a valid date.');const p=normalProfile(profile),rows=observations(history,options.now||today()),plan=[],unplaced=[],notes=[],busy=occupied.map(a=>({...a}));
   const cache=new Map();function predict(c){const k=[bin(c.start),c.weekday,lengthBin(c.focusLength),c.previousKnown,c.previous?.kind||'none'].join('|');if(!cache.has(k))cache.set(k,prediction(c,rows));return cache.get(k);}
@@ -189,6 +214,7 @@
    add({title:'Focused work',category:'work',kind:'work',start:scored[0].start,duration:d,rhythm:p.rhythm,fixed:false,preferenceId:'',workType:'writing'});remaining-=d;
   }
   plan.sort((a,b)=>a.start-b.start);
+  prepareSlowStart(plan,options.introBreak??p.rhythm.introBreak);
   if(!rows.length)notes.push('Editable template, not a population average or a personalised prediction.');else notes.push('Suggestions use only your opted-in feedback. Patterns are tentative associations.');
   if(!p.workDays.includes(dow))notes.push('This is not one of your selected workdays. No new work was added.');
   if(options.notBefore>p.dayStart)notes.push('Only the remaining part of this day is being planned.');
@@ -226,6 +252,6 @@
   return {before:a,after:b,delta,ready,status,caveat:'Before/after observation, not a randomised comparison. Task difficulty, sleep, time and other changes can explain differences.'};
  }
  function fmt(m){return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');}
- const api={VERSION,CFG,CATALOG,KINDS,TAGS,PRESETS,BINS,BIN_LABELS,WEEK,today,dayOK,age,weekday,bin,lengthBin,fmt,normalRhythm,rhythmTimes,focusMinutes,workAccounting,workBudget,normalProfile,context,normalFeedback,normalize,upsert,observations,summary,contrast,analyze,prediction,validatePlan,makePlan,proposeChanges,experimentReport};
+ const api={VERSION,CFG,CATALOG,KINDS,TAGS,PRESETS,BINS,BIN_LABELS,WEEK,today,dayOK,age,weekday,bin,lengthBin,fmt,normalRhythm,rhythmTimes,focusMinutes,workAccounting,workBudget,normalProfile,context,normalFeedback,normalize,upsert,observations,summary,contrast,analyze,prediction,validatePlan,makePlan,prepareSlowStart,proposeChanges,experimentReport};
  root.MetronPlannerEngine=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

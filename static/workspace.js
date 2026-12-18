@@ -2475,16 +2475,24 @@ const MINIMAL_VIEWS=[
 let minimalPlanSignature='';
 function minimalGlyph(type){return ({writing:'edit',analysis:'code',reading:'book',planning:'compass',admin:'note',break:'coffee'})[type]||'clock';}
 function minimalSetText(id,value){const node=$(id);if(node&&node.textContent!==String(value))node.textContent=String(value);}
+function isSlowGoalBlock(block,day=getDay()){
+ if(!block?.activityId||block.type!=='planning')return false;
+ const group=state.planner.days[currentDate]?.find(a=>a.id===block.activityId);
+ return !!group?.rhythm?.introBreak&&day.blocks.find(b=>b.activityId===group.id)===block;
+}
 function renderMinimalPlan(){
  if(!$('minimalPlan'))return;
  const d=getDay(),h=getHabit(),slots=scheduleSlots(d),checked=hasCheckIn(currentDate);
- const recordedBreaks=manualBreakEntries(d).filter(r=>r.kind==='manual'),recordedWork=manualWorkEntries(d).filter(r=>!r.blockId||!d.blocks.some(b=>b.id===r.blockId)),signature=JSON.stringify([currentDate,d.selectedId,d.timelineStart,h.entryMinutes,checked,state.timer?.blockId||null,Math.floor(programDurationMs(d)/60000),recordedBreaks.map(r=>[r.id,r.start,r.end,r.pending]),recordedWork.map(r=>[r.id,r.start,r.end,r.durationMs]),d.blocks.map((b,i)=>[b.id,b.title,b.output,b.type,b.minutes,b.done,b.remainingMs,slots[i].start,slots[i].end,b.startMinute,Math.floor(blockExtraBreakMs(d,b)/60000),b.workExtraMs||0])]);
+ // A fresh Start slow plan already has its own two-minute entry. Preserve
+ // the independent routine shortcut if it is in use or has recorded history.
+ const showEntry=checked||!!h.entryTrackedMs||state.entryTimer?.date===currentDate||!isSlowGoalBlock(d.blocks[0],d);
+ const recordedBreaks=manualBreakEntries(d).filter(r=>r.kind==='manual'),recordedWork=manualWorkEntries(d).filter(r=>!r.blockId||!d.blocks.some(b=>b.id===r.blockId)),signature=JSON.stringify([currentDate,d.selectedId,d.timelineStart,h.entryMinutes,checked,showEntry,state.timer?.blockId||null,Math.floor(programDurationMs(d)/60000),recordedBreaks.map(r=>[r.id,r.start,r.end,r.pending]),recordedWork.map(r=>[r.id,r.start,r.end,r.durationMs]),d.blocks.map((b,i)=>[b.id,b.title,b.output,b.type,b.minutes,b.done,b.remainingMs,slots[i].start,slots[i].end,b.startMinute,Math.floor(blockExtraBreakMs(d,b)/60000),b.workExtraMs||0])]);
  if(signature===minimalPlanSignature)return;
  minimalPlanSignature=signature;
  const currentFocus=document.activeElement?.closest('[data-mini-block]')?.dataset.miniBlock;
  const scroll=$('minimalPlan').parentElement.scrollTop;
  const entryTitle=checked?'Tiny action confirmed':`Start your ${h.entryMinutes}-minute entry action: ${state.routine.action}`;
- let html=`<div role="listitem"><button class="compact-block compact-entry ${checked?'is-done':''}" data-mini-entry aria-label="${escapeHtml(entryTitle)}" title="${escapeHtml(entryTitle)}" ${currentDate>dateKey()?'disabled':''}><span class="compact-block-time">${escapeHtml(d.timelineStart||'09:00')}</span><span class="compact-block-icon">${icon('leaf')}</span><span class="compact-block-duration">${h.entryMinutes}′</span><span class="compact-block-status">${checked?icon('check'):''}</span></button></div>`;
+ let html=!showEntry?'':`<div role="listitem"><button class="compact-block compact-entry ${checked?'is-done':''}" data-mini-entry aria-label="${escapeHtml(entryTitle)}" title="${escapeHtml(entryTitle)}" ${currentDate>dateKey()?'disabled':''}><span class="compact-block-time">${escapeHtml(d.timelineStart||'09:00')}</span><span class="compact-block-icon">${icon('leaf')}</span><span class="compact-block-duration">${h.entryMinutes}′</span><span class="compact-block-status">${checked?icon('check'):''}</span></button></div>`;
  const rows=d.blocks.map((b,i)=>{
   const active=d.selectedId===b.id,running=runningFor(b),slot=slots[i],time=plainTimelineTime(slot.start);
   const stateLabel=b.done?'Completed':running?'Running':b.remainingMs<b.minutes*60000?'Paused':'Planned';
